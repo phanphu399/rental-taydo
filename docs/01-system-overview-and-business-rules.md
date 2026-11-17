@@ -13,12 +13,12 @@
 
 Cần Thơ là trung tâm kinh tế - giáo dục - y tế của Đồng bằng sông Cửu Long, với nhu cầu thuê phòng và mặt bằng rất lớn nhưng phân mảnh:
 
-| Cụm nhu cầu | Điểm mốc tiêu biểu | Đặc điểm nguồn cung | Nhu cầu chính |
-|---|---|---|---|
-| Sinh viên | ĐH Cần Thơ (khu I, II, III), ĐH Y Dược Cần Thơ, ĐH FPT Cần Thơ, CĐ Cần Thơ | Khu trọ tự phát trong hẻm, nhà dân chia phòng, KTX tư nhân | Giá rẻ 1–2,5 triệu/tháng, gần trường, có chỗ để xe, giờ giấc linh hoạt |
-| Người đi làm | Ninh Kiều, Cái Răng, Bình Thủy | Căn hộ mini, studio, nhà nguyên căn | 3–7 triệu/tháng, riêng tư, có máy lạnh, gần chợ/trục đường lớn |
-| Kinh doanh nhỏ | Trục 30/4, Mậu Thân, Nguyễn Văn Cừ, Hòa Bình, KDC Hồng Loan, KDC Nam Long | Nhà mặt tiền, shophouse, kiosk chợ | Mặt tiền ≥ 4m, lộ giới rõ, giá 8–40 triệu/tháng |
-| Đầu tư / sang nhượng | Quận Ninh Kiều, Cái Răng, Bình Thủy | Nhà phố, đất nền, dự án | Pháp lý rõ, giá 1–20 tỷ, thông tin chính chủ |
+| Cụm nhu cầu          | Điểm mốc tiêu biểu                                                         | Đặc điểm nguồn cung                                        | Nhu cầu chính                                                          |
+| -------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Sinh viên            | ĐH Cần Thơ (khu I, II, III), ĐH Y Dược Cần Thơ, ĐH FPT Cần Thơ, CĐ Cần Thơ | Khu trọ tự phát trong hẻm, nhà dân chia phòng, KTX tư nhân | Giá rẻ 1–2,5 triệu/tháng, gần trường, có chỗ để xe, giờ giấc linh hoạt |
+| Người đi làm         | Ninh Kiều, Cái Răng, Bình Thủy                                             | Căn hộ mini, studio, nhà nguyên căn                        | 3–7 triệu/tháng, riêng tư, có máy lạnh, gần chợ/trục đường lớn         |
+| Kinh doanh nhỏ       | Trục 30/4, Mậu Thân, Nguyễn Văn Cừ, Hòa Bình, KDC Hồng Loan, KDC Nam Long  | Nhà mặt tiền, shophouse, kiosk chợ                         | Mặt tiền ≥ 4m, lộ giới rõ, giá 8–40 triệu/tháng                        |
+| Đầu tư / sang nhượng | Quận Ninh Kiều, Cái Răng, Bình Thủy                                        | Nhà phố, đất nền, dự án                                    | Pháp lý rõ, giá 1–20 tỷ, thông tin chính chủ                           |
 
 ### 1.2. Vấn đề của thị trường hiện tại
 
@@ -89,15 +89,16 @@ flowchart LR
 
 ### 2.2. Ngoài phạm vi giai đoạn 1
 
-| Hạng mục | Lý do | Giai đoạn dự kiến |
-|---|---|---|
-| Cổng đăng nhập cho chủ nhà/môi giới tự đăng tin | Phá vỡ mô hình curated, cần kiểm soát chất lượng trước | Giai đoạn 3 (sau khi có quy trình ổn định) |
-| Thanh toán online, đặt cọc giữ chỗ | Rủi ro pháp lý và đối soát | Giai đoạn 4 |
-| Hợp đồng điện tử, chữ ký số | Cần tích hợp đối tác | Giai đoạn 4 |
-| App mobile native | Web mobile-first đủ dùng | Giai đoạn 4 |
-| Chat realtime trong app | Zalo là kênh chính | Giai đoạn 3 |
-| Định giá tự động bằng AI | Chưa đủ dữ liệu | Giai đoạn 5 |
-| Quảng cáo trả phí của chủ nhà | Xung đột với curated | Không ưu tiên |
+| Hạng mục                                        | Lý do                                                                             | Giai đoạn dự kiến                          |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------ |
+| Cổng đăng nhập cho chủ nhà/môi giới tự đăng tin | Phá vỡ mô hình curated, cần kiểm soát chất lượng trước                            | Giai đoạn 3 (sau khi có quy trình ổn định) |
+| Thanh toán online, đặt cọc giữ chỗ              | Rủi ro pháp lý và đối soát                                                        | Giai đoạn 4                                |
+| Hợp đồng điện tử, chữ ký số                     | Cần tích hợp đối tác                                                              | Giai đoạn 4                                |
+| App mobile native                               | Web mobile-first đủ dùng                                                          | Giai đoạn 4                                |
+| Chat realtime trong app                         | Zalo là kênh chính                                                                | Giai đoạn 3                                |
+| Định giá tự động bằng AI                        | Chưa đủ dữ liệu                                                                   | Giai đoạn 5                                |
+| Quảng cáo trả phí của chủ nhà                   | Xung đột với curated                                                              | Không ưu tiên                              |
+| Hóa đơn điện tử (e-invoice) cho phí môi giới    | Ngoài phạm vi giai đoạn 1–2; kế toán đối soát thủ công từ dữ liệu hoa hồng nội bộ | Xem lại sau Phase 6 (Quyết định D-03)      |
 
 ---
 
@@ -105,46 +106,46 @@ flowchart LR
 
 ### 3.1. Bảng actor
 
-| Actor | Định danh kỹ thuật | Là tài khoản đăng nhập? | Mục tiêu chính | Quyền hạn tóm tắt |
-|---|---|---|---|---|
-| Khách vãng lai | `Visitor` | Không | Tìm phòng/mặt bằng phù hợp, xem thông tin, để lại nhu cầu | Chỉ đọc dữ liệu public + tạo lead |
-| Người tìm thuê/mua | `Customer` | Không bắt buộc (chỉ cần SĐT khi tạo lead) | Xem tin, đặt lịch, được tư vấn | Như Visitor + theo dõi trạng thái lead qua mã tra cứu |
-| Nhân viên thu thập nguồn | `Supply Collector` | Có (`SUPPLY_COLLECTOR`) | Thu thập, nhập liệu thực địa, cập nhật tình trạng phòng | Tạo/sửa property, unit, listing của mình; upload media; submit duyệt; không duyệt, không reveal SĐT |
-| Kiểm duyệt viên | `Moderator` | Có (`MODERATOR`) | Đảm bảo tin đúng, đủ, không trùng, không vi phạm | Duyệt/từ chối tin không phải của mình; yêu cầu chỉnh sửa; tạm ẩn; xác minh lại; xem dữ liệu nội bộ (SĐT vẫn mask) |
-| Nhân viên xử lý khách | `Contact Operator` / `Sales` | Có (`CONTACT_OPERATOR`) | Nhận lead, tư vấn, dẫn xem, chốt | Claim lead, reveal SĐT/địa chỉ thật của lead đã claim, ghi hoạt động, cập nhật trạng thái lead |
-| Quản trị viên vận hành | `Admin` | Có (`ADMIN`) | Vận hành toàn hệ thống trong tỉnh | Quản lý user (trừ Super Admin), partner, property, listing, moderation, lead, media, xem audit, cấu hình |
-| Quản trị tối cao | `Super Admin` | Có (`SUPER_ADMIN`) | Quản trị hệ thống, phân quyền, cấu hình cấp cao | Toàn quyền + quản lý role + export audit; vẫn bị ràng buộc bởi 6 luật cấm và dual control |
-| Chủ nhà | `Owner` (Partner type) | **Không** ở giai đoạn 1 | Cho thuê/bán tài sản, nhận khách qua agency | Là **bản ghi dữ liệu** trong `partners`, không có mật khẩu, không đăng nhập |
-| Môi giới liên kết | `Partner Broker` (Partner type) | **Không** ở giai đoạn 1 | Cung cấp nguồn, nhận hoa hồng | Là **bản ghi dữ liệu** trong `partners`, có mã số, mức hoa hồng, ghi chú nội bộ |
-| Tiến trình hệ thống | `System Worker` | Không (service principal) | Chạy cron TTL, media, nhắc việc | Chỉ được ghi các bảng được whitelist; mọi hành động ghi audit với `is_system = true` |
+| Actor                    | Định danh kỹ thuật              | Là tài khoản đăng nhập?                   | Mục tiêu chính                                            | Quyền hạn tóm tắt                                                                                                 |
+| ------------------------ | ------------------------------- | ----------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Khách vãng lai           | `Visitor`                       | Không                                     | Tìm phòng/mặt bằng phù hợp, xem thông tin, để lại nhu cầu | Chỉ đọc dữ liệu public + tạo lead                                                                                 |
+| Người tìm thuê/mua       | `Customer`                      | Không bắt buộc (chỉ cần SĐT khi tạo lead) | Xem tin, đặt lịch, được tư vấn                            | Như Visitor + theo dõi trạng thái lead qua mã tra cứu                                                             |
+| Nhân viên thu thập nguồn | `Supply Collector`              | Có (`SUPPLY_COLLECTOR`)                   | Thu thập, nhập liệu thực địa, cập nhật tình trạng phòng   | Tạo/sửa property, unit, listing của mình; upload media; submit duyệt; không duyệt, không reveal SĐT               |
+| Kiểm duyệt viên          | `Moderator`                     | Có (`MODERATOR`)                          | Đảm bảo tin đúng, đủ, không trùng, không vi phạm          | Duyệt/từ chối tin không phải của mình; yêu cầu chỉnh sửa; tạm ẩn; xác minh lại; xem dữ liệu nội bộ (SĐT vẫn mask) |
+| Nhân viên xử lý khách    | `Contact Operator` / `Sales`    | Có (`CONTACT_OPERATOR`)                   | Nhận lead, tư vấn, dẫn xem, chốt                          | Claim lead, reveal SĐT/địa chỉ thật của lead đã claim, ghi hoạt động, cập nhật trạng thái lead                    |
+| Quản trị viên vận hành   | `Admin`                         | Có (`ADMIN`)                              | Vận hành toàn hệ thống trong tỉnh                         | Quản lý user (trừ Super Admin), partner, property, listing, moderation, lead, media, xem audit, cấu hình          |
+| Quản trị tối cao         | `Super Admin`                   | Có (`SUPER_ADMIN`)                        | Quản trị hệ thống, phân quyền, cấu hình cấp cao           | Toàn quyền + quản lý role + export audit; vẫn bị ràng buộc bởi 6 luật cấm và dual control                         |
+| Chủ nhà                  | `Owner` (Partner type)          | **Không** ở giai đoạn 1                   | Cho thuê/bán tài sản, nhận khách qua agency               | Là **bản ghi dữ liệu** trong `partners`, không có mật khẩu, không đăng nhập                                       |
+| Môi giới liên kết        | `Partner Broker` (Partner type) | **Không** ở giai đoạn 1                   | Cung cấp nguồn, nhận hoa hồng                             | Là **bản ghi dữ liệu** trong `partners`, có mã số, mức hoa hồng, ghi chú nội bộ                                   |
+| Tiến trình hệ thống      | `System Worker`                 | Không (service principal)                 | Chạy cron TTL, media, nhắc việc                           | Chỉ được ghi các bảng được whitelist; mọi hành động ghi audit với `is_system = true`                              |
 
 ### 3.2. Ma trận Use Case × Actor
 
 Ký hiệu: `✓` được phép · `—` không được phép · `△` có điều kiện (ghi chú bên dưới)
 
-| Use case | Visitor | Collector | Moderator | Contact Operator | Admin | Super Admin |
-|---|---|---|---|---|---|---|
-| Xem tin public | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Tìm quanh điểm mốc | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Gửi lead | ✓ | — | — | — | — | — |
-| Tạo property/unit | — | ✓ | — | — | ✓ | ✓ |
-| Sửa property/unit | — | △ chỉ bản ghi mình tạo | — | — | ✓ | ✓ |
-| Tạo listing DRAFT | — | ✓ | — | — | ✓ | ✓ |
-| Submit duyệt | — | △ chỉ listing của mình | — | — | ✓ | ✓ |
-| Duyệt / từ chối | — | — | △ không phải tin mình tạo | — | △ không phải tin mình tạo | △ không phải tin mình tạo |
-| Yêu cầu chỉnh sửa | — | — | ✓ | — | ✓ | ✓ |
-| Xác minh lại (re-verify) | — | △ đề xuất | ✓ | — | ✓ | ✓ |
-| Tạm ẩn / archive tin | — | — | ✓ | — | ✓ | ✓ |
-| Xem lead queue | — | — | — | ✓ | ✓ | ✓ |
-| Claim lead | — | — | — | ✓ | ✓ | ✓ |
-| Reveal SĐT/địa chỉ thật | — | — | — | △ chỉ lead mình claim, phải ghi audit | △ có quyền + audit | △ có quyền + audit |
-| Cập nhật trạng thái lead | — | — | — | △ lead mình claim | ✓ | ✓ |
-| Quản lý partner | — | △ tạo mới, sửa thông tin cơ bản, không xem SĐT đầy đủ | △ xem mask | △ xem mask | ✓ | ✓ |
-| Xem audit log | — | — | △ chỉ log của tin mình | — | ✓ | ✓ |
-| Quản lý user | — | — | — | — | △ trừ Super Admin | ✓ |
-| Gán/thu hồi role | — | — | — | — | — | ✓ |
-| Cấu hình hệ thống | — | — | — | — | △ cấu hình vận hành | ✓ |
-| Export dữ liệu | — | — | — | — | △ không gồm SĐT | ✓ có audit |
+| Use case                 | Visitor | Collector                                             | Moderator                 | Contact Operator                      | Admin                     | Super Admin               |
+| ------------------------ | ------- | ----------------------------------------------------- | ------------------------- | ------------------------------------- | ------------------------- | ------------------------- |
+| Xem tin public           | ✓       | ✓                                                     | ✓                         | ✓                                     | ✓                         | ✓                         |
+| Tìm quanh điểm mốc       | ✓       | ✓                                                     | ✓                         | ✓                                     | ✓                         | ✓                         |
+| Gửi lead                 | ✓       | —                                                     | —                         | —                                     | —                         | —                         |
+| Tạo property/unit        | —       | ✓                                                     | —                         | —                                     | ✓                         | ✓                         |
+| Sửa property/unit        | —       | △ chỉ bản ghi mình tạo                                | —                         | —                                     | ✓                         | ✓                         |
+| Tạo listing DRAFT        | —       | ✓                                                     | —                         | —                                     | ✓                         | ✓                         |
+| Submit duyệt             | —       | △ chỉ listing của mình                                | —                         | —                                     | ✓                         | ✓                         |
+| Duyệt / từ chối          | —       | —                                                     | △ không phải tin mình tạo | —                                     | △ không phải tin mình tạo | △ không phải tin mình tạo |
+| Yêu cầu chỉnh sửa        | —       | —                                                     | ✓                         | —                                     | ✓                         | ✓                         |
+| Xác minh lại (re-verify) | —       | △ đề xuất                                             | ✓                         | —                                     | ✓                         | ✓                         |
+| Tạm ẩn / archive tin     | —       | —                                                     | ✓                         | —                                     | ✓                         | ✓                         |
+| Xem lead queue           | —       | —                                                     | —                         | ✓                                     | ✓                         | ✓                         |
+| Claim lead               | —       | —                                                     | —                         | ✓                                     | ✓                         | ✓                         |
+| Reveal SĐT/địa chỉ thật  | —       | —                                                     | —                         | △ chỉ lead mình claim, phải ghi audit | △ có quyền + audit        | △ có quyền + audit        |
+| Cập nhật trạng thái lead | —       | —                                                     | —                         | △ lead mình claim                     | ✓                         | ✓                         |
+| Quản lý partner          | —       | △ tạo mới, sửa thông tin cơ bản, không xem SĐT đầy đủ | △ xem mask                | △ xem mask                            | ✓                         | ✓                         |
+| Xem audit log            | —       | —                                                     | △ chỉ log của tin mình    | —                                     | ✓                         | ✓                         |
+| Quản lý user             | —       | —                                                     | —                         | —                                     | △ trừ Super Admin         | ✓                         |
+| Gán/thu hồi role         | —       | —                                                     | —                         | —                                     | —                         | ✓                         |
+| Cấu hình hệ thống        | —       | —                                                     | —                         | —                                     | △ cấu hình vận hành       | ✓                         |
+| Export dữ liệu           | —       | —                                                     | —                         | —                                     | △ không gồm SĐT           | ✓ có audit                |
 
 **Ghi chú điều kiện:**
 
@@ -167,12 +168,12 @@ Ký hiệu: `✓` được phép · `—` không được phép · `△` có đi
 
 ### 4.1. Bốn dòng sản phẩm
 
-| Mã | Tên hiển thị | Loại giao dịch | Đơn vị trưng bày | Đặc thù bắt buộc |
-|---|---|---|---|---|
-| `BOARDING_ROOM` | Phòng trọ / KTX / Sleepbox | `RENT` | Hạng phòng (unit) | Giá điện, nước, giờ giấc, số người tối đa, có gác không |
-| `APARTMENT_HOUSE` | Căn hộ mini / Studio / Nhà nguyên căn | `RENT` | Căn/nhà (unit) | Nội thất, số phòng ngủ, tiền cọc, thời hạn hợp đồng tối thiểu |
-| `COMMERCIAL_SPACE` | Mặt bằng kinh doanh / Văn phòng | `RENT` hoặc `SALE` | Mặt bằng/tầng (unit) | Bề ngang mặt tiền, lộ giới, tải trọng sàn, giờ mở cửa, PCCC |
-| `SALE_TRANSFER` | Bất động sản mua bán / Sang nhượng | `SALE` | Tài sản (property) hoặc unit | Pháp lý, diện tích đất, hướng, quy hoạch, hoa hồng |
+| Mã                 | Tên hiển thị                          | Loại giao dịch     | Đơn vị trưng bày             | Đặc thù bắt buộc                                              |
+| ------------------ | ------------------------------------- | ------------------ | ---------------------------- | ------------------------------------------------------------- |
+| `BOARDING_ROOM`    | Phòng trọ / KTX / Sleepbox            | `RENT`             | Hạng phòng (unit)            | Giá điện, nước, giờ giấc, số người tối đa, có gác không       |
+| `APARTMENT_HOUSE`  | Căn hộ mini / Studio / Nhà nguyên căn | `RENT`             | Căn/nhà (unit)               | Nội thất, số phòng ngủ, tiền cọc, thời hạn hợp đồng tối thiểu |
+| `COMMERCIAL_SPACE` | Mặt bằng kinh doanh / Văn phòng       | `RENT` hoặc `SALE` | Mặt bằng/tầng (unit)         | Bề ngang mặt tiền, lộ giới, tải trọng sàn, giờ mở cửa, PCCC   |
+| `SALE_TRANSFER`    | Bất động sản mua bán / Sang nhượng    | `SALE`             | Tài sản (property) hoặc unit | Pháp lý, diện tích đất, hướng, quy hoạch, hoa hồng            |
 
 ### 4.2. Mô hình phân cấp ba tầng
 
@@ -208,6 +209,28 @@ graph TB
 
 ---
 
+## 4.3. Chính sách hoa hồng (Quyết định D-04 — 17/11/2026)
+
+Hoa hồng được mô hình hóa linh hoạt, không hardcode theo từng tin:
+
+- `commission_type`: `PERCENT_FIRST_MONTH` | `PERCENT_TOTAL` | `FIXED_AMOUNT`.
+- `commission_value`: phần trăm hoặc số tiền VND tùy type.
+- `commission_min_amount`: sàn hoa hồng (áp dụng cho phòng trọ).
+- Có thể override ở `properties`, `sale_listing_details`; mặc định lấy theo `partners`, cuối cùng là mặc định theo dòng sản phẩm.
+
+| Dòng sản phẩm      | Mặc định                                                       |
+| ------------------ | -------------------------------------------------------------- |
+| `BOARDING_ROOM`    | 50% tiền thuê tháng đầu, tối thiểu 500.000 VND                 |
+| `APARTMENT_HOUSE`  | 100% tháng đầu nếu hợp đồng ≥ 12 tháng; 50% nếu 6–11 tháng     |
+| `COMMERCIAL_SPACE` | 100% tiền thuê tháng đầu                                       |
+| `SALE_TRANSFER`    | 2% tổng giá trị giao dịch, hoặc `FIXED_AMOUNT` theo thỏa thuận |
+
+`leads.expected_commission` được tính tại thời điểm claim; `leads.actual_commission` chỉ ghi khi lead `CLOSED_WON` và có audit. Không có hóa đơn điện tử ở giai đoạn 1–2.
+
+Chi tiết phân giải, công thức và ràng buộc dữ liệu: [`03` mục 10.4](./03-database-and-api-design.md#104-chính-sách-hoa-hồng-quyết-định-d-04--17112026).
+
+---
+
 ## 5. Hai mươi hai quy tắc nghiệp vụ (BR-01 → BR-22)
 
 Mỗi quy tắc gồm: **Phát biểu** — **Lý do** — **Cưỡng chế (enforcement)** — **Kiểm thử**.
@@ -236,11 +259,11 @@ Mỗi quy tắc gồm: **Phát biểu** — **Lý do** — **Cưỡng chế (enf
 **Phát biểu:**
 
 | `property_category` | `listing_type` hợp lệ |
-|---|---|
-| `BOARDING_ROOM` | Chỉ `RENT` |
-| `APARTMENT_HOUSE` | Chỉ `RENT` |
-| `COMMERCIAL_SPACE` | `RENT` hoặc `SALE` |
-| `SALE_TRANSFER` | Chỉ `SALE` |
+| ------------------- | --------------------- |
+| `BOARDING_ROOM`     | Chỉ `RENT`            |
+| `APARTMENT_HOUSE`   | Chỉ `RENT`            |
+| `COMMERCIAL_SPACE`  | `RENT` hoặc `SALE`    |
+| `SALE_TRANSFER`     | Chỉ `SALE`            |
 
 **Lý do:** Ngăn dữ liệu vô nghĩa (ví dụ "bán phòng trọ theo tháng") và giúp bộ lọc public chính xác.
 
@@ -321,17 +344,17 @@ WHERE listing_type = 'RENT'
 
 **Danh mục `reason_code` khi từ chối:**
 
-| Mã | Ý nghĩa |
-|---|---|
+| Mã                  | Ý nghĩa                                            |
+| ------------------- | -------------------------------------------------- |
 | `INSUFFICIENT_INFO` | Thiếu thông tin bắt buộc (giá, diện tích, địa chỉ) |
-| `WRONG_CATEGORY` | Sai loại hình/loại giao dịch |
-| `DUPLICATE` | Trùng tài sản/tin đã có |
-| `UNVERIFIED_SUPPLY` | Không xác minh được nguồn/chủ nhà |
-| `LOW_QUALITY_MEDIA` | Ảnh mờ, thiếu, không đúng thực tế |
-| `PRICE_ANOMALY` | Giá bất thường so với thị trường |
-| `LEGAL_RISK` | Pháp lý không rõ (đặc biệt SALE_TRANSFER) |
-| `POLICY_VIOLATION` | Nội dung vi phạm quy định |
-| `OTHER` | Khác, bắt buộc ghi chú |
+| `WRONG_CATEGORY`    | Sai loại hình/loại giao dịch                       |
+| `DUPLICATE`         | Trùng tài sản/tin đã có                            |
+| `UNVERIFIED_SUPPLY` | Không xác minh được nguồn/chủ nhà                  |
+| `LOW_QUALITY_MEDIA` | Ảnh mờ, thiếu, không đúng thực tế                  |
+| `PRICE_ANOMALY`     | Giá bất thường so với thị trường                   |
+| `LEGAL_RISK`        | Pháp lý không rõ (đặc biệt SALE_TRANSFER)          |
+| `POLICY_VIOLATION`  | Nội dung vi phạm quy định                          |
+| `OTHER`             | Khác, bắt buộc ghi chú                             |
 
 **Lý do:** Chống gian lận nội bộ, đảm bảo chất lượng nguồn hàng — đây là lợi thế cạnh tranh cốt lõi.
 
@@ -345,12 +368,12 @@ WHERE listing_type = 'RENT'
 
 **Phát biểu:** Mỗi Listing `PUBLISHED` có `expires_at`:
 
-| Loại | TTL mặc định | Ghi chú |
-|---|---|---|
-| `BOARDING_ROOM` | 7 ngày | Biến động nhanh, sinh viên hỏi nhiều |
-| `APARTMENT_HOUSE` | 10 ngày | Ít biến động hơn |
-| `COMMERCIAL_SPACE` | 10 ngày | Chủ nhà thường báo muộn |
-| `SALE_TRANSFER` | 10 ngày | Giá trị lớn, cần xác minh kỹ |
+| Loại               | TTL mặc định | Ghi chú                              |
+| ------------------ | ------------ | ------------------------------------ |
+| `BOARDING_ROOM`    | 7 ngày       | Biến động nhanh, sinh viên hỏi nhiều |
+| `APARTMENT_HOUSE`  | 10 ngày      | Ít biến động hơn                     |
+| `COMMERCIAL_SPACE` | 10 ngày      | Chủ nhà thường báo muộn              |
+| `SALE_TRANSFER`    | 10 ngày      | Giá trị lớn, cần xác minh kỹ         |
 
 `expires_at = verified_at + TTL`. Khi duyệt lần đầu, `verified_at = now()`. Admin có thể cấu hình TTL trong khoảng 7–10 ngày, không được ngoài khoảng này nếu chưa có ADR mới.
 
@@ -680,20 +703,20 @@ stateDiagram-v2
 
 **Bảng chuyển trạng thái & điều kiện:**
 
-| Từ | Sang | Ai được làm | Điều kiện | Ghi log |
-|---|---|---|---|---|
-| `DRAFT` | `PENDING_REVIEW` | Collector (chủ tin), Admin | Đủ trường bắt buộc, ≥1 ảnh READY | `moderation_logs: SUBMIT` |
-| `PENDING_REVIEW` | `PUBLISHED` | Moderator/Admin khác người tạo | Không self-approve; đủ điều kiện sản phẩm; dual approval nếu giá ≥ 10 tỷ | `APPROVE` + `audit_logs` |
-| `PENDING_REVIEW` | `REJECTED` | Moderator/Admin | Có `reason_code`; `OTHER` cần note ≥ 20 ký tự | `REJECT` |
-| `PENDING_REVIEW` | `DRAFT` | Moderator/Admin | Yêu cầu chỉnh sửa | `REQUEST_CHANGES` |
-| `PUBLISHED` | `NEEDS_VERIFICATION` | System (cron) | `now() ≥ expires_at` | `AUTO_EXPIRE` |
-| `NEEDS_VERIFICATION` | `PUBLISHED` | Moderator/Admin/Collector được giao | Có evidence; khác người tạo nếu do TTL | `REVERIFY` |
-| `NEEDS_VERIFICATION` | `ARCHIVED` | System (cron) | Quá 72h | `AUTO_ARCHIVE` |
-| `PUBLISHED` | `PAUSED` | Moderator/Admin | Chủ động tạm ẩn | `UNPUBLISH` |
-| `PAUSED` | `PUBLISHED` | Moderator/Admin | Còn hạn, còn phòng | `REPUBLISH` |
-| `PUBLISHED`/`RENTED_SOLD` | `ARCHIVED` | Moderator/Admin | Ngừng cung cấp | `ARCHIVE` |
-| `PUBLISHED` | `RENTED_SOLD` | System (BR-10) hoặc Admin | `available_room_count = 0` | `AUTO_SOLD_OUT` |
-| `RENTED_SOLD` | `PUBLISHED` | Moderator/Admin | Còn phòng + còn hạn | `REOPEN` |
+| Từ                        | Sang                 | Ai được làm                         | Điều kiện                                                                | Ghi log                   |
+| ------------------------- | -------------------- | ----------------------------------- | ------------------------------------------------------------------------ | ------------------------- |
+| `DRAFT`                   | `PENDING_REVIEW`     | Collector (chủ tin), Admin          | Đủ trường bắt buộc, ≥1 ảnh READY                                         | `moderation_logs: SUBMIT` |
+| `PENDING_REVIEW`          | `PUBLISHED`          | Moderator/Admin khác người tạo      | Không self-approve; đủ điều kiện sản phẩm; dual approval nếu giá ≥ 10 tỷ | `APPROVE` + `audit_logs`  |
+| `PENDING_REVIEW`          | `REJECTED`           | Moderator/Admin                     | Có `reason_code`; `OTHER` cần note ≥ 20 ký tự                            | `REJECT`                  |
+| `PENDING_REVIEW`          | `DRAFT`              | Moderator/Admin                     | Yêu cầu chỉnh sửa                                                        | `REQUEST_CHANGES`         |
+| `PUBLISHED`               | `NEEDS_VERIFICATION` | System (cron)                       | `now() ≥ expires_at`                                                     | `AUTO_EXPIRE`             |
+| `NEEDS_VERIFICATION`      | `PUBLISHED`          | Moderator/Admin/Collector được giao | Có evidence; khác người tạo nếu do TTL                                   | `REVERIFY`                |
+| `NEEDS_VERIFICATION`      | `ARCHIVED`           | System (cron)                       | Quá 72h                                                                  | `AUTO_ARCHIVE`            |
+| `PUBLISHED`               | `PAUSED`             | Moderator/Admin                     | Chủ động tạm ẩn                                                          | `UNPUBLISH`               |
+| `PAUSED`                  | `PUBLISHED`          | Moderator/Admin                     | Còn hạn, còn phòng                                                       | `REPUBLISH`               |
+| `PUBLISHED`/`RENTED_SOLD` | `ARCHIVED`           | Moderator/Admin                     | Ngừng cung cấp                                                           | `ARCHIVE`                 |
+| `PUBLISHED`               | `RENTED_SOLD`        | System (BR-10) hoặc Admin           | `available_room_count = 0`                                               | `AUTO_SOLD_OUT`           |
+| `RENTED_SOLD`             | `PUBLISHED`          | Moderator/Admin                     | Còn phòng + còn hạn                                                      | `REOPEN`                  |
 
 **Bất biến:**
 
@@ -729,16 +752,16 @@ stateDiagram-v2
 
 **Quy tắc chuyển trạng thái Lead:**
 
-| Từ | Sang | Ai | Bắt buộc |
-|---|---|---|---|
-| `NEW` | `CLAIMED` | Operator/Admin | Có quyền tỉnh; lead chưa bị claim; set `claim_expires_at = now() + 24h` |
-| `CLAIMED` | `CONTACTED` | Người claim | Ghi `first_contacted_at`, kênh liên hệ, kết quả |
-| `CLAIMED`/`CONTACTED` | `NEW` (release) | Người claim/Admin | Ghi lý do; `claimed_by = null`; ghi activity `RELEASED` |
-| `CONTACTED` | `VIEWING_SCHEDULED` | Người claim | Có `desired_viewing_at`, địa điểm (nội bộ) |
-| `VIEWING_SCHEDULED` | `VIEWING_DONE` | Người claim | Ghi kết quả buổi xem |
-| `VIEWING_DONE`/`CONTACTED` | `CLOSED_WON` | Người claim/Admin | Ghi `deal_value`, `closed_at` |
-| Bất kỳ trạng thái mở | `CLOSED_LOST` | Người claim/Admin | `lost_reason` bắt buộc |
-| `NEW` quá 7 ngày | `CLOSED_LOST` | System | `NO_RESPONSE` |
+| Từ                         | Sang                | Ai                | Bắt buộc                                                                |
+| -------------------------- | ------------------- | ----------------- | ----------------------------------------------------------------------- |
+| `NEW`                      | `CLAIMED`           | Operator/Admin    | Có quyền tỉnh; lead chưa bị claim; set `claim_expires_at = now() + 24h` |
+| `CLAIMED`                  | `CONTACTED`         | Người claim       | Ghi `first_contacted_at`, kênh liên hệ, kết quả                         |
+| `CLAIMED`/`CONTACTED`      | `NEW` (release)     | Người claim/Admin | Ghi lý do; `claimed_by = null`; ghi activity `RELEASED`                 |
+| `CONTACTED`                | `VIEWING_SCHEDULED` | Người claim       | Có `desired_viewing_at`, địa điểm (nội bộ)                              |
+| `VIEWING_SCHEDULED`        | `VIEWING_DONE`      | Người claim       | Ghi kết quả buổi xem                                                    |
+| `VIEWING_DONE`/`CONTACTED` | `CLOSED_WON`        | Người claim/Admin | Ghi `deal_value`, `closed_at`                                           |
+| Bất kỳ trạng thái mở       | `CLOSED_LOST`       | Người claim/Admin | `lost_reason` bắt buộc                                                  |
+| `NEW` quá 7 ngày           | `CLOSED_LOST`       | System            | `NO_RESPONSE`                                                           |
 
 **Bất biến:**
 
@@ -875,18 +898,18 @@ LIMIT $4 OFFSET $5;
 
 ## 8. Chỉ số đo lường (KPI) & kiểm soát chất lượng
 
-| Chỉ số | Định nghĩa | Mục tiêu giai đoạn 1 |
-|---|---|---|
-| Tỷ lệ tin còn hạn | `PUBLISHED / (PUBLISHED + NEEDS_VERIFICATION + ARCHIVED do TTL)` | ≥ 90% |
-| Thời gian duyệt trung vị | Từ `SUBMIT` đến `APPROVED` | ≤ 4 giờ làm việc |
-| Tỷ lệ từ chối | `REJECTED / SUBMITTED` | 10–20% (thấp quá = duyệt ẩu) |
-| Tỷ lệ trùng phát hiện | Số lần `DUPLICATE_*` / tổng tạo property | 3–8% |
-| Lead được claim trong 1h | `CLAIMED trong 60 phút / NEW` | ≥ 80% |
-| Lead → viewing | `VIEWING_DONE / CLAIMED` | ≥ 35% |
-| Viewing → chốt | `CLOSED_WON / VIEWING_DONE` | ≥ 25% |
-| Tỷ lệ reveal có audit | `audit CONTACT_REVEAL / số lần trả SĐT` | 100% (bắt buộc) |
-| Rò rỉ SĐT public | Số phát hiện | 0 (bắt buộc) |
-| Ảnh thiếu watermark | Số phát hiện | 0 (bắt buộc) |
+| Chỉ số                   | Định nghĩa                                                       | Mục tiêu giai đoạn 1         |
+| ------------------------ | ---------------------------------------------------------------- | ---------------------------- |
+| Tỷ lệ tin còn hạn        | `PUBLISHED / (PUBLISHED + NEEDS_VERIFICATION + ARCHIVED do TTL)` | ≥ 90%                        |
+| Thời gian duyệt trung vị | Từ `SUBMIT` đến `APPROVED`                                       | ≤ 4 giờ làm việc             |
+| Tỷ lệ từ chối            | `REJECTED / SUBMITTED`                                           | 10–20% (thấp quá = duyệt ẩu) |
+| Tỷ lệ trùng phát hiện    | Số lần `DUPLICATE_*` / tổng tạo property                         | 3–8%                         |
+| Lead được claim trong 1h | `CLAIMED trong 60 phút / NEW`                                    | ≥ 80%                        |
+| Lead → viewing           | `VIEWING_DONE / CLAIMED`                                         | ≥ 35%                        |
+| Viewing → chốt           | `CLOSED_WON / VIEWING_DONE`                                      | ≥ 25%                        |
+| Tỷ lệ reveal có audit    | `audit CONTACT_REVEAL / số lần trả SĐT`                          | 100% (bắt buộc)              |
+| Rò rỉ SĐT public         | Số phát hiện                                                     | 0 (bắt buộc)                 |
+| Ảnh thiếu watermark      | Số phát hiện                                                     | 0 (bắt buộc)                 |
 
 **Cảnh báo tự động:**
 
@@ -899,39 +922,39 @@ LIMIT $4 OFFSET $5;
 
 ## 9. Câu hỏi nghiệp vụ đã chốt (Decision Log)
 
-| Mã | Câu hỏi | Quyết định | Lý do |
-|---|---|---|---|
-| D-01 | Chủ nhà có được tự đăng tin? | Không, giai đoạn 1 | Bảo vệ chất lượng & nguồn hàng |
-| D-02 | Khách có cần tài khoản? | Không | Giảm ma sát, tăng chuyển đổi |
-| D-03 | Giá hiển thị chính xác đến đâu? | Đến 1.000đ, theo tháng | Tránh số lẻ gây nhiễu |
-| D-04 | Có hiển thị số nhà? | Không, chỉ đường + phường | Bảo vệ chủ nhà |
-| D-05 | Bán kính làm lệch tọa độ? | 100–200m, cố định 150m hiển thị | Cân bằng giữa hữu ích và bảo mật |
-| D-06 | TTL tối đa? | 10 ngày, tối thiểu 7 | Chống tin cũ mà không quá phiền |
-| D-07 | Claim giữ bao lâu? | 24 giờ | Đủ để liên hệ, tránh giữ lead vô ích |
-| D-08 | Ai được xem SĐT? | Người claim + Admin có audit | Tối thiểu hóa |
-| D-09 | Có cho "giá thương lượng" với nhà trọ? | Không | Chống câu khách |
-| D-10 | Có hiển thị hoa hồng? | Không bao giờ | Bảo vệ biên lợi nhuận |
-| D-11 | Tin hết hạn trả 404 hay 410? | 410 + gợi ý tin tương tự | Giữ SEO, báo đúng trạng thái |
-| D-12 | Có cho đăng lại tin ARCHIVED? | Không, tạo bản mới | Giữ lịch sử sạch |
-| D-13 | SALE_TRANSFER tối thiểu bao nhiêu ảnh? | 5 ảnh + 1 giấy tờ private | Giá trị lớn, cần kỹ |
-| D-14 | Có tự động duyệt tin không? | Không ở giai đoạn 1 | Chất lượng là ưu tiên |
-| D-15 | Xử lý lead trùng thế nào? | Gộp vào lead cũ trong 24h | Tránh sale gọi trùng |
+| Mã   | Câu hỏi                                | Quyết định                      | Lý do                                |
+| ---- | -------------------------------------- | ------------------------------- | ------------------------------------ |
+| D-01 | Chủ nhà có được tự đăng tin?           | Không, giai đoạn 1              | Bảo vệ chất lượng & nguồn hàng       |
+| D-02 | Khách có cần tài khoản?                | Không                           | Giảm ma sát, tăng chuyển đổi         |
+| D-03 | Giá hiển thị chính xác đến đâu?        | Đến 1.000đ, theo tháng          | Tránh số lẻ gây nhiễu                |
+| D-04 | Có hiển thị số nhà?                    | Không, chỉ đường + phường       | Bảo vệ chủ nhà                       |
+| D-05 | Bán kính làm lệch tọa độ?              | 100–200m, cố định 150m hiển thị | Cân bằng giữa hữu ích và bảo mật     |
+| D-06 | TTL tối đa?                            | 10 ngày, tối thiểu 7            | Chống tin cũ mà không quá phiền      |
+| D-07 | Claim giữ bao lâu?                     | 24 giờ                          | Đủ để liên hệ, tránh giữ lead vô ích |
+| D-08 | Ai được xem SĐT?                       | Người claim + Admin có audit    | Tối thiểu hóa                        |
+| D-09 | Có cho "giá thương lượng" với nhà trọ? | Không                           | Chống câu khách                      |
+| D-10 | Có hiển thị hoa hồng?                  | Không bao giờ                   | Bảo vệ biên lợi nhuận                |
+| D-11 | Tin hết hạn trả 404 hay 410?           | 410 + gợi ý tin tương tự        | Giữ SEO, báo đúng trạng thái         |
+| D-12 | Có cho đăng lại tin ARCHIVED?          | Không, tạo bản mới              | Giữ lịch sử sạch                     |
+| D-13 | SALE_TRANSFER tối thiểu bao nhiêu ảnh? | 5 ảnh + 1 giấy tờ private       | Giá trị lớn, cần kỹ                  |
+| D-14 | Có tự động duyệt tin không?            | Không ở giai đoạn 1             | Chất lượng là ưu tiên                |
+| D-15 | Xử lý lead trùng thế nào?              | Gộp vào lead cũ trong 24h       | Tránh sale gọi trùng                 |
 
 ---
 
 ## 10. Rủi ro nghiệp vụ & biện pháp
 
-| Rủi ro | Khả năng | Tác động | Biện pháp |
-|---|---|---|---|
-| Nhân viên tự duyệt tin kém | Trung bình | Cao | Luật 4 + dual approval + audit + KPI |
-| Chủ nhà bị môi giới ngoài cắt cầu | Cao | Cao | Ẩn SĐT/địa chỉ, watermark, hợp đồng ký gửi |
-| Tin hết hạn vẫn hiển thị do cron lỗi | Thấp | Cao | Alert khi job không chạy > 2h; hiển thị `verified_at` public |
-| Ảnh bị lấy cắp | Cao | Trung bình | Watermark + chặn hotlink qua CDN |
-| Lead bị bỏ rơi | Trung bình | Cao | Claim 24h, auto-release, cảnh báo 48h |
-| Dữ liệu giả do collector nhập ẩu | Trung bình | Cao | Checklist duyệt + KPI + hậu kiểm mẫu 10% |
-| Mở tỉnh mới làm loãng chất lượng | Trung bình | Trung bình | Điều kiện seed tối thiểu, playbook mở tỉnh |
-| Lộ giấy tờ pháp lý | Thấp | Rất cao | Bucket private + signed URL + audit + pentest |
-| Giá ảo để câu khách | Cao | Cao | Kiểm tra biên giá + phạt nội bộ + báo cáo |
+| Rủi ro                               | Khả năng   | Tác động   | Biện pháp                                                    |
+| ------------------------------------ | ---------- | ---------- | ------------------------------------------------------------ |
+| Nhân viên tự duyệt tin kém           | Trung bình | Cao        | Luật 4 + dual approval + audit + KPI                         |
+| Chủ nhà bị môi giới ngoài cắt cầu    | Cao        | Cao        | Ẩn SĐT/địa chỉ, watermark, hợp đồng ký gửi                   |
+| Tin hết hạn vẫn hiển thị do cron lỗi | Thấp       | Cao        | Alert khi job không chạy > 2h; hiển thị `verified_at` public |
+| Ảnh bị lấy cắp                       | Cao        | Trung bình | Watermark + chặn hotlink qua CDN                             |
+| Lead bị bỏ rơi                       | Trung bình | Cao        | Claim 24h, auto-release, cảnh báo 48h                        |
+| Dữ liệu giả do collector nhập ẩu     | Trung bình | Cao        | Checklist duyệt + KPI + hậu kiểm mẫu 10%                     |
+| Mở tỉnh mới làm loãng chất lượng     | Trung bình | Trung bình | Điều kiện seed tối thiểu, playbook mở tỉnh                   |
+| Lộ giấy tờ pháp lý                   | Thấp       | Rất cao    | Bucket private + signed URL + audit + pentest                |
+| Giá ảo để câu khách                  | Cao        | Cao        | Kiểm tra biên giá + phạt nội bộ + báo cáo                    |
 
 ---
 

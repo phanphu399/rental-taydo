@@ -12,19 +12,19 @@
 
 ### 1.1. Định danh & kiểu dữ liệu
 
-| Hạng mục | Quy ước |
-|---|---|
+| Hạng mục   | Quy ước                                                                        |
+| ---------- | ------------------------------------------------------------------------------ |
 | Khóa chính | `id uuid` sinh bằng UUID v7 (hàm `uuid_generate_v7()` cài trong migration đầu) |
-| Khóa ngoại | `<entity>_id uuid`, có FK + `ON DELETE RESTRICT` (mặc định) |
-| Thời gian | `timestamptz`, lưu UTC; API trả ISO-8601 |
-| Tiền | `bigint` đơn vị VND, không thập phân; TS dùng `number` (an toàn dưới 9×10^15) |
-| Diện tích | `numeric(8,2)` m² |
-| Tọa độ | `geography(Point, 4326)`; luôn `ST_MakePoint(lng, lat)` |
-| Chuỗi ngắn | `varchar(n)`; mô tả dài `text` |
-| JSON | `jsonb` + GIN index khi cần lọc |
-| Enum | PostgreSQL enum, giá trị `SCREAMING_SNAKE_CASE` |
-| Xóa mềm | `deleted_at timestamptz`; mọi query public lọc `IS NULL` |
-| Audit cột | `created_at`, `updated_at`, `created_by`, `updated_by` (nếu có) |
+| Khóa ngoại | `<entity>_id uuid`, có FK + `ON DELETE RESTRICT` (mặc định)                    |
+| Thời gian  | `timestamptz`, lưu UTC; API trả ISO-8601                                       |
+| Tiền       | `bigint` đơn vị VND, không thập phân; TS dùng `number` (an toàn dưới 9×10^15)  |
+| Diện tích  | `numeric(8,2)` m²                                                              |
+| Tọa độ     | `geography(Point, 4326)`; luôn `ST_MakePoint(lng, lat)`                        |
+| Chuỗi ngắn | `varchar(n)`; mô tả dài `text`                                                 |
+| JSON       | `jsonb` + GIN index khi cần lọc                                                |
+| Enum       | PostgreSQL enum, giá trị `SCREAMING_SNAKE_CASE`                                |
+| Xóa mềm    | `deleted_at timestamptz`; mọi query public lọc `IS NULL`                       |
+| Audit cột  | `created_at`, `updated_at`, `created_by`, `updated_by` (nếu có)                |
 
 ### 1.2. Extension & hàm bắt buộc
 
@@ -80,17 +80,17 @@ Không cho phép client gửi `updated_at`; service luôn để trigger xử lý
 
 ### 1.4. Quy ước đặt tên
 
-| Đối tượng | Mẫu | Ví dụ |
-|---|---|---|
-| Bảng | số nhiều, snake_case | `property_units` |
-| Cột | snake_case | `available_room_count` |
-| PK | `id` | `id` |
-| FK | `<singular>_id` | `property_id` |
-| Unique | `uq_<table>_<cols>` | `uq_listings_province_slug` |
-| Index | `idx_<table>_<cols>` | `idx_listings_price` |
-| Check | `ck_<table>_<rule>` | `ck_property_units_availability` |
-| Enum | `<table>_<column>_enum` | `listings_status_enum` |
-| Trigger | `trg_<table>_<action>` | `trg_audit_logs_append_only` |
+| Đối tượng | Mẫu                     | Ví dụ                            |
+| --------- | ----------------------- | -------------------------------- |
+| Bảng      | số nhiều, snake_case    | `property_units`                 |
+| Cột       | snake_case              | `available_room_count`           |
+| PK        | `id`                    | `id`                             |
+| FK        | `<singular>_id`         | `property_id`                    |
+| Unique    | `uq_<table>_<cols>`     | `uq_listings_province_slug`      |
+| Index     | `idx_<table>_<cols>`    | `idx_listings_price`             |
+| Check     | `ck_<table>_<rule>`     | `ck_property_units_availability` |
+| Enum      | `<table>_<column>_enum` | `listings_status_enum`           |
+| Trigger   | `trg_<table>_<action>`  | `trg_audit_logs_append_only`     |
 
 ### 1.5. Tiền tệ & làm tròn
 
@@ -232,7 +232,8 @@ erDiagram
         text phone_hash UK
         text phone_encrypted
         text phone_last4
-        numeric commission_rate
+        text commission_type
+        numeric commission_value
         uuid province_id FK
         uuid created_by
     }
@@ -373,30 +374,30 @@ erDiagram
 
 Chỉ nhân sự nội bộ có tài khoản. Khách không có bảng riêng ở giai đoạn 1; thông tin khách nằm trong `leads`.
 
-| Cột | Kiểu | Null | Mặc định | Ràng buộc / ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `email` | `citext` | Không | — | Unique (partial, `deleted_at IS NULL`); chuẩn hóa lowercase |
-| `password_hash` | `text` | Không | — | Argon2id; không bao giờ trả ra API |
-| `full_name` | `text` | Không | — | 2–120 ký tự |
-| `phone_hash` | `text` | Có | `NULL` | HMAC-SHA256(SĐT chuẩn hóa); dùng so trùng nội bộ |
-| `phone_encrypted` | `text` | Có | `NULL` | AES-256-GCM, format `v1:iv:tag:ciphertext` |
-| `phone_last4` | `varchar(4)` | Có | `NULL` | Hiển thị nhận diện |
-| `avatar_url` | `text` | Có | `NULL` | URL CDN public |
-| `status` | `users_status_enum` | Không | `'ACTIVE'` | `ACTIVE`, `SUSPENDED`, `DEACTIVATED` |
-| `two_factor_enabled` | `boolean` | Không | `false` | |
-| `two_factor_secret_encrypted` | `text` | Có | `NULL` | AES-256-GCM |
-| `two_factor_confirmed_at` | `timestamptz` | Có | `NULL` | |
-| `last_totp_counter` | `bigint` | Có | `NULL` | Chống replay TOTP |
-| `token_version` | `integer` | Không | `1` | Tăng khi đổi mật khẩu/thu hồi phiên |
-| `failed_login_count` | `integer` | Không | `0` | Reset khi đăng nhập thành công |
-| `locked_until` | `timestamptz` | Có | `NULL` | |
-| `must_change_password` | `boolean` | Không | `true` | Bắt buộc đổi lần đầu |
-| `password_changed_at` | `timestamptz` | Có | `NULL` | |
-| `last_login_at` | `timestamptz` | Có | `NULL` | |
-| `created_at` | `timestamptz` | Không | `now()` | |
-| `updated_at` | `timestamptz` | Không | `now()` | Trigger |
-| `deleted_at` | `timestamptz` | Có | `NULL` | Xóa mềm; không đăng nhập được |
+| Cột                           | Kiểu                | Null  | Mặc định             | Ràng buộc / ghi chú                                         |
+| ----------------------------- | ------------------- | ----- | -------------------- | ----------------------------------------------------------- |
+| `id`                          | `uuid`              | Không | `uuid_generate_v7()` | PK                                                          |
+| `email`                       | `citext`            | Không | —                    | Unique (partial, `deleted_at IS NULL`); chuẩn hóa lowercase |
+| `password_hash`               | `text`              | Không | —                    | Argon2id; không bao giờ trả ra API                          |
+| `full_name`                   | `text`              | Không | —                    | 2–120 ký tự                                                 |
+| `phone_hash`                  | `text`              | Có    | `NULL`               | HMAC-SHA256(SĐT chuẩn hóa); dùng so trùng nội bộ            |
+| `phone_encrypted`             | `text`              | Có    | `NULL`               | AES-256-GCM, format `v1:iv:tag:ciphertext`                  |
+| `phone_last4`                 | `varchar(4)`        | Có    | `NULL`               | Hiển thị nhận diện                                          |
+| `avatar_url`                  | `text`              | Có    | `NULL`               | URL CDN public                                              |
+| `status`                      | `users_status_enum` | Không | `'ACTIVE'`           | `ACTIVE`, `SUSPENDED`, `DEACTIVATED`                        |
+| `two_factor_enabled`          | `boolean`           | Không | `false`              |                                                             |
+| `two_factor_secret_encrypted` | `text`              | Có    | `NULL`               | AES-256-GCM                                                 |
+| `two_factor_confirmed_at`     | `timestamptz`       | Có    | `NULL`               |                                                             |
+| `last_totp_counter`           | `bigint`            | Có    | `NULL`               | Chống replay TOTP                                           |
+| `token_version`               | `integer`           | Không | `1`                  | Tăng khi đổi mật khẩu/thu hồi phiên                         |
+| `failed_login_count`          | `integer`           | Không | `0`                  | Reset khi đăng nhập thành công                              |
+| `locked_until`                | `timestamptz`       | Có    | `NULL`               |                                                             |
+| `must_change_password`        | `boolean`           | Không | `true`               | Bắt buộc đổi lần đầu                                        |
+| `password_changed_at`         | `timestamptz`       | Có    | `NULL`               |                                                             |
+| `last_login_at`               | `timestamptz`       | Có    | `NULL`               |                                                             |
+| `created_at`                  | `timestamptz`       | Không | `now()`              |                                                             |
+| `updated_at`                  | `timestamptz`       | Không | `now()`              | Trigger                                                     |
+| `deleted_at`                  | `timestamptz`       | Có    | `NULL`               | Xóa mềm; không đăng nhập được                               |
 
 **Index:**
 
@@ -420,27 +421,27 @@ ALTER TABLE users ADD CONSTRAINT ck_users_failed_count
 
 ### 3.2. `roles`
 
-| Cột | Kiểu | Null | Mặc định | Ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `code` | `varchar(50)` | Không | — | Unique; `SUPER_ADMIN`, `ADMIN`, `MODERATOR`, `SUPPLY_COLLECTOR`, `CONTACT_OPERATOR` |
-| `name` | `text` | Không | — | Tên hiển thị tiếng Việt |
-| `description` | `text` | Có | `NULL` | |
-| `is_system` | `boolean` | Không | `true` | Không cho xóa role hệ thống |
-| `created_at` | `timestamptz` | Không | `now()` | |
-| `updated_at` | `timestamptz` | Không | `now()` | Trigger |
+| Cột           | Kiểu          | Null  | Mặc định             | Ghi chú                                                                             |
+| ------------- | ------------- | ----- | -------------------- | ----------------------------------------------------------------------------------- |
+| `id`          | `uuid`        | Không | `uuid_generate_v7()` | PK                                                                                  |
+| `code`        | `varchar(50)` | Không | —                    | Unique; `SUPER_ADMIN`, `ADMIN`, `MODERATOR`, `SUPPLY_COLLECTOR`, `CONTACT_OPERATOR` |
+| `name`        | `text`        | Không | —                    | Tên hiển thị tiếng Việt                                                             |
+| `description` | `text`        | Có    | `NULL`               |                                                                                     |
+| `is_system`   | `boolean`     | Không | `true`               | Không cho xóa role hệ thống                                                         |
+| `created_at`  | `timestamptz` | Không | `now()`              |                                                                                     |
+| `updated_at`  | `timestamptz` | Không | `now()`              | Trigger                                                                             |
 
 **Seed 5 role hệ thống** (idempotent, `ON CONFLICT (code) DO NOTHING`). Không cho tạo role tùy ý ở Phase 1 để tránh lệch ma trận RBAC.
 
 ### 3.3. `user_roles`
 
-| Cột | Kiểu | Null | Mặc định | Ghi chú |
-|---|---|---|---|---|
-| `user_id` | `uuid` | Không | — | FK `users(id)` |
-| `role_id` | `uuid` | Không | — | FK `roles(id)` |
-| `granted_by` | `uuid` | Có | `NULL` | FK `users(id)`; null nếu seed |
-| `granted_at` | `timestamptz` | Không | `now()` | |
-| `expires_at` | `timestamptz` | Có | `NULL` | Role tạm thời |
+| Cột          | Kiểu          | Null  | Mặc định | Ghi chú                       |
+| ------------ | ------------- | ----- | -------- | ----------------------------- |
+| `user_id`    | `uuid`        | Không | —        | FK `users(id)`                |
+| `role_id`    | `uuid`        | Không | —        | FK `roles(id)`                |
+| `granted_by` | `uuid`        | Có    | `NULL`   | FK `users(id)`; null nếu seed |
+| `granted_at` | `timestamptz` | Không | `now()`  |                               |
+| `expires_at` | `timestamptz` | Có    | `NULL`   | Role tạm thời                 |
 
 PK `(user_id, role_id)`. Index `idx_user_roles_role_id (role_id)`.
 
@@ -448,46 +449,46 @@ PK `(user_id, role_id)`. Index `idx_user_roles_role_id (role_id)`.
 
 ### 3.4. `user_province_scopes`
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `user_id` | `uuid` | Không | FK `users(id)` |
-| `province_id` | `uuid` | Không | FK `provinces(id)` |
-| `created_at` | `timestamptz` | Không | `now()` |
+| Cột           | Kiểu          | Null  | Ghi chú            |
+| ------------- | ------------- | ----- | ------------------ |
+| `user_id`     | `uuid`        | Không | FK `users(id)`     |
+| `province_id` | `uuid`        | Không | FK `provinces(id)` |
+| `created_at`  | `timestamptz` | Không | `now()`            |
 
 PK `(user_id, province_id)`. Nếu user không có dòng nào và không phải `ADMIN`/`SUPER_ADMIN` → không truy cập được resource tỉnh nào (fail closed).
 
 ### 3.5. `sessions`
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `uuid` | Không | PK; chính là `sid` trong JWT |
-| `user_id` | `uuid` | Không | FK `users(id)` |
-| `ip` | `inet` | Có | |
-| `user_agent` | `text` | Có | Cắt 500 ký tự |
-| `created_at` | `timestamptz` | Không | |
-| `last_used_at` | `timestamptz` | Không | Cập nhật mỗi refresh |
-| `expires_at` | `timestamptz` | Không | |
-| `revoked_at` | `timestamptz` | Có | |
-| `revoke_reason` | `text` | Có | `LOGOUT`, `REUSE_DETECTED`, `ADMIN_REVOKE`, `MAX_SESSIONS` |
+| Cột             | Kiểu          | Null  | Ghi chú                                                    |
+| --------------- | ------------- | ----- | ---------------------------------------------------------- |
+| `id`            | `uuid`        | Không | PK; chính là `sid` trong JWT                               |
+| `user_id`       | `uuid`        | Không | FK `users(id)`                                             |
+| `ip`            | `inet`        | Có    |                                                            |
+| `user_agent`    | `text`        | Có    | Cắt 500 ký tự                                              |
+| `created_at`    | `timestamptz` | Không |                                                            |
+| `last_used_at`  | `timestamptz` | Không | Cập nhật mỗi refresh                                       |
+| `expires_at`    | `timestamptz` | Không |                                                            |
+| `revoked_at`    | `timestamptz` | Có    |                                                            |
+| `revoke_reason` | `text`        | Có    | `LOGOUT`, `REUSE_DETECTED`, `ADMIN_REVOKE`, `MAX_SESSIONS` |
 
 **Index:** `idx_sessions_user_active (user_id, last_used_at DESC) WHERE revoked_at IS NULL`.
 
 ### 3.6. `refresh_tokens`
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `uuid` | Không | PK |
-| `user_id` | `uuid` | Không | FK `users(id)` |
-| `session_id` | `uuid` | Không | FK `sessions(id)` |
-| `family_id` | `uuid` | Không | Nhóm token xoay vòng |
-| `token_hash` | `text` | Không | SHA-256(token); unique |
-| `user_agent` | `text` | Có | |
-| `ip` | `inet` | Có | |
-| `expires_at` | `timestamptz` | Không | |
-| `revoked_at` | `timestamptz` | Có | |
-| `replaced_by` | `uuid` | Có | FK `refresh_tokens(id)` |
-| `reuse_detected` | `boolean` | Không | Mặc định `false` |
-| `created_at` | `timestamptz` | Không | |
+| Cột              | Kiểu          | Null  | Ghi chú                 |
+| ---------------- | ------------- | ----- | ----------------------- |
+| `id`             | `uuid`        | Không | PK                      |
+| `user_id`        | `uuid`        | Không | FK `users(id)`          |
+| `session_id`     | `uuid`        | Không | FK `sessions(id)`       |
+| `family_id`      | `uuid`        | Không | Nhóm token xoay vòng    |
+| `token_hash`     | `text`        | Không | SHA-256(token); unique  |
+| `user_agent`     | `text`        | Có    |                         |
+| `ip`             | `inet`        | Có    |                         |
+| `expires_at`     | `timestamptz` | Không |                         |
+| `revoked_at`     | `timestamptz` | Có    |                         |
+| `replaced_by`    | `uuid`        | Có    | FK `refresh_tokens(id)` |
+| `reuse_detected` | `boolean`     | Không | Mặc định `false`        |
+| `created_at`     | `timestamptz` | Không |                         |
 
 **Index:** unique `token_hash`; `idx_refresh_tokens_family (family_id)`; `idx_refresh_tokens_session (session_id)`; `idx_refresh_tokens_expires (expires_at)` để job dọn.
 
@@ -499,54 +500,54 @@ PK `(user_id, province_id)`. Nếu user không có dòng nào và không phải 
 
 ### 4.1. `provinces`
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `uuid` | Không | PK |
-| `code` | `varchar(20)` | Không | Unique; mã đơn vị hành chính (ví dụ `CT` hoặc mã số) |
-| `name` | `text` | Không | "Cần Thơ" |
-| `slug` | `text` | Không | `can-tho`; unique |
-| `type` | `provinces_type_enum` | Không | `PROVINCE`, `CITY` |
-| `region` | `provinces_region_enum` | Không | `MEKONG_DELTA`, `SOUTHEAST`, `RED_RIVER_DELTA`, `CENTRAL`, `HIGHLANDS`, `OTHER` |
-| `boundary` | `geography(MultiPolygon,4326)` | Có | Ranh giới thô để kiểm tra điểm rơi |
-| `is_active` | `boolean` | Không | `true` |
-| `sort_order` | `integer` | Không | `0` |
-| `created_at` | `timestamptz` | Không | |
-| `updated_at` | `timestamptz` | Không | |
+| Cột          | Kiểu                           | Null  | Ghi chú                                                                         |
+| ------------ | ------------------------------ | ----- | ------------------------------------------------------------------------------- |
+| `id`         | `uuid`                         | Không | PK                                                                              |
+| `code`       | `varchar(20)`                  | Không | Unique; mã đơn vị hành chính (ví dụ `CT` hoặc mã số)                            |
+| `name`       | `text`                         | Không | "Cần Thơ"                                                                       |
+| `slug`       | `text`                         | Không | `can-tho`; unique                                                               |
+| `type`       | `provinces_type_enum`          | Không | `PROVINCE`, `CITY`                                                              |
+| `region`     | `provinces_region_enum`        | Không | `MEKONG_DELTA`, `SOUTHEAST`, `RED_RIVER_DELTA`, `CENTRAL`, `HIGHLANDS`, `OTHER` |
+| `boundary`   | `geography(MultiPolygon,4326)` | Có    | Ranh giới thô để kiểm tra điểm rơi                                              |
+| `is_active`  | `boolean`                      | Không | `true`                                                                          |
+| `sort_order` | `integer`                      | Không | `0`                                                                             |
+| `created_at` | `timestamptz`                  | Không |                                                                                 |
+| `updated_at` | `timestamptz`                  | Không |                                                                                 |
 
 **Index:** unique `code`, unique `slug`, GiST `boundary`, `(is_active, sort_order)`.
 
 ### 4.2. `districts`
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `uuid` | Không | PK |
-| `province_id` | `uuid` | Không | FK `provinces(id)` |
-| `code` | `varchar(20)` | Không | Unique toàn quốc |
-| `name` | `text` | Không | "Ninh Kiều" |
-| `slug` | `text` | Không | |
-| `boundary` | `geography(MultiPolygon,4326)` | Có | |
-| `is_active` | `boolean` | Không | `true` |
-| `sort_order` | `integer` | Không | `0` |
-| `created_at` | `timestamptz` | Không | |
-| `updated_at` | `timestamptz` | Không | |
+| Cột           | Kiểu                           | Null  | Ghi chú            |
+| ------------- | ------------------------------ | ----- | ------------------ |
+| `id`          | `uuid`                         | Không | PK                 |
+| `province_id` | `uuid`                         | Không | FK `provinces(id)` |
+| `code`        | `varchar(20)`                  | Không | Unique toàn quốc   |
+| `name`        | `text`                         | Không | "Ninh Kiều"        |
+| `slug`        | `text`                         | Không |                    |
+| `boundary`    | `geography(MultiPolygon,4326)` | Có    |                    |
+| `is_active`   | `boolean`                      | Không | `true`             |
+| `sort_order`  | `integer`                      | Không | `0`                |
+| `created_at`  | `timestamptz`                  | Không |                    |
+| `updated_at`  | `timestamptz`                  | Không |                    |
 
 Unique `(province_id, slug)`, unique `code`. Index `idx_districts_province (province_id, sort_order)`.
 
 ### 4.3. `wards`
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `uuid` | Không | PK |
-| `district_id` | `uuid` | Không | FK `districts(id)` |
-| `province_id` | `uuid` | Không | FK `provinces(id)`; denormalize để lọc nhanh |
-| `code` | `varchar(20)` | Không | Unique toàn quốc |
-| `name` | `text` | Không | "An Khánh" |
-| `slug` | `text` | Không | |
-| `boundary` | `geography(MultiPolygon,4326)` | Có | |
-| `is_active` | `boolean` | Không | `true` |
-| `sort_order` | `integer` | Không | `0` |
-| `created_at` | `timestamptz` | Không | |
-| `updated_at` | `timestamptz` | Không | |
+| Cột           | Kiểu                           | Null  | Ghi chú                                      |
+| ------------- | ------------------------------ | ----- | -------------------------------------------- |
+| `id`          | `uuid`                         | Không | PK                                           |
+| `district_id` | `uuid`                         | Không | FK `districts(id)`                           |
+| `province_id` | `uuid`                         | Không | FK `provinces(id)`; denormalize để lọc nhanh |
+| `code`        | `varchar(20)`                  | Không | Unique toàn quốc                             |
+| `name`        | `text`                         | Không | "An Khánh"                                   |
+| `slug`        | `text`                         | Không |                                              |
+| `boundary`    | `geography(MultiPolygon,4326)` | Có    |                                              |
+| `is_active`   | `boolean`                      | Không | `true`                                       |
+| `sort_order`  | `integer`                      | Không | `0`                                          |
+| `created_at`  | `timestamptz`                  | Không |                                              |
+| `updated_at`  | `timestamptz`                  | Không |                                              |
 
 Unique `(district_id, slug)`, unique `code`. Index `(province_id, district_id, sort_order)`.
 
@@ -554,23 +555,23 @@ Unique `(district_id, slug)`, unique `code`. Index `(province_id, district_id, s
 
 ### 4.4. `landmarks`
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `uuid` | Không | PK |
-| `province_id` | `uuid` | Không | FK `provinces(id)` |
-| `district_id` | `uuid` | Không | FK `districts(id)` |
-| `ward_id` | `uuid` | Có | FK `wards(id)` |
-| `name` | `text` | Không | "Đại học Y Dược Cần Thơ" |
-| `slug` | `text` | Không | `dai-hoc-y-duoc-can-tho` |
-| `category` | `landmarks_category_enum` | Không | Xem dưới |
-| `aliases` | `text[]` | Không | `'{}'`; tên viết tắt, tên cũ, không dấu |
-| `location` | `geography(Point,4326)` | Không | Tâm điểm mốc |
-| `address` | `text` | Có | Địa chỉ công khai của landmark |
-| `description` | `text` | Có | |
-| `is_featured` | `boolean` | Không | `false` |
-| `sort_order` | `integer` | Không | `0` |
-| `created_at` | `timestamptz` | Không | |
-| `updated_at` | `timestamptz` | Không | |
+| Cột           | Kiểu                      | Null  | Ghi chú                                 |
+| ------------- | ------------------------- | ----- | --------------------------------------- |
+| `id`          | `uuid`                    | Không | PK                                      |
+| `province_id` | `uuid`                    | Không | FK `provinces(id)`                      |
+| `district_id` | `uuid`                    | Không | FK `districts(id)`                      |
+| `ward_id`     | `uuid`                    | Có    | FK `wards(id)`                          |
+| `name`        | `text`                    | Không | "Đại học Y Dược Cần Thơ"                |
+| `slug`        | `text`                    | Không | `dai-hoc-y-duoc-can-tho`                |
+| `category`    | `landmarks_category_enum` | Không | Xem dưới                                |
+| `aliases`     | `text[]`                  | Không | `'{}'`; tên viết tắt, tên cũ, không dấu |
+| `location`    | `geography(Point,4326)`   | Không | Tâm điểm mốc                            |
+| `address`     | `text`                    | Có    | Địa chỉ công khai của landmark          |
+| `description` | `text`                    | Có    |                                         |
+| `is_featured` | `boolean`                 | Không | `false`                                 |
+| `sort_order`  | `integer`                 | Không | `0`                                     |
+| `created_at`  | `timestamptz`             | Không |                                         |
+| `updated_at`  | `timestamptz`             | Không |                                         |
 
 **Enum `landmarks_category_enum`:** `UNIVERSITY`, `COLLEGE`, `HIGH_SCHOOL`, `MARKET`, `HOSPITAL`, `MALL`, `SUPERMARKET`, `INDUSTRIAL_ZONE`, `OFFICE_PARK`, `BUS_STATION`, `AIRPORT`, `PARK`, `ADMIN_CENTER`, `OTHER`.
 
@@ -586,20 +587,20 @@ CREATE INDEX idx_landmarks_name_trgm ON landmarks USING GIN (name gin_trgm_ops);
 
 **Seed Cần Thơ tối thiểu (Phase 2):**
 
-| Landmark | Category | Quận | Ghi chú |
-|---|---|---|---|
-| Đại học Cần Thơ | UNIVERSITY | Ninh Kiều | Khu I, II, III |
-| Đại học Y Dược Cần Thơ | UNIVERSITY | Ninh Kiều | |
-| Đại học FPT Cần Thơ | UNIVERSITY | Ninh Kiều/Bình Thủy | |
-| Cao đẳng Cần Thơ | COLLEGE | Ninh Kiều | |
-| Chợ Xuân Khánh | MARKET | Ninh Kiều | |
-| Chợ Cái Răng | MARKET | Cái Răng | |
-| Bệnh viện Đa khoa Trung ương Cần Thơ | HOSPITAL | Ninh Kiều | |
-| Bệnh viện Đại học Y Dược | HOSPITAL | Ninh Kiều | |
-| Vincom Xuân Khánh | MALL | Ninh Kiều | |
-| KDC Hồng Loan | OTHER | Cái Răng | |
-| KDC Nam Long | OTHER | Cái Răng | |
-| Bến xe Trung tâm Cần Thơ | BUS_STATION | Bình Thủy | |
+| Landmark                             | Category    | Quận                | Ghi chú        |
+| ------------------------------------ | ----------- | ------------------- | -------------- |
+| Đại học Cần Thơ                      | UNIVERSITY  | Ninh Kiều           | Khu I, II, III |
+| Đại học Y Dược Cần Thơ               | UNIVERSITY  | Ninh Kiều           |                |
+| Đại học FPT Cần Thơ                  | UNIVERSITY  | Ninh Kiều/Bình Thủy |                |
+| Cao đẳng Cần Thơ                     | COLLEGE     | Ninh Kiều           |                |
+| Chợ Xuân Khánh                       | MARKET      | Ninh Kiều           |                |
+| Chợ Cái Răng                         | MARKET      | Cái Răng            |                |
+| Bệnh viện Đa khoa Trung ương Cần Thơ | HOSPITAL    | Ninh Kiều           |                |
+| Bệnh viện Đại học Y Dược             | HOSPITAL    | Ninh Kiều           |                |
+| Vincom Xuân Khánh                    | MALL        | Ninh Kiều           |                |
+| KDC Hồng Loan                        | OTHER       | Cái Răng            |                |
+| KDC Nam Long                         | OTHER       | Cái Răng            |                |
+| Bến xe Trung tâm Cần Thơ             | BUS_STATION | Bình Thủy           |                |
 
 Tọa độ seed lấy từ nguồn chính thức, làm tròn 6 chữ số; kiểm tra `ST_Y` trong [8, 24] và `ST_X` trong [102, 110.5].
 
@@ -609,39 +610,40 @@ Tọa độ seed lấy từ nguồn chính thức, làm tròn 6 chữ số; ki�
 
 Đây là **danh bạ CRM**, không phải tài khoản đăng nhập. Mọi trường liên hệ đều được mã hóa hoặc băm.
 
-| Cột | Kiểu | Null | Mặc định | Ràng buộc / ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `code` | `varchar(24)` | Không | — | Unique; format `PT-YYYY-NNNNNN` |
-| `type` | `partners_type_enum` | Không | — | `OWNER`, `BROKER`, `BOTH` |
-| `full_name` | `text` | Không | — | 2–120 ký tự; **nội bộ** |
-| `display_name` | `text` | Không | — | Tên hiển thị nội bộ, có thể viết tắt |
-| `phone_hash` | `text` | Không | — | HMAC-SHA256(SĐT chuẩn hóa); unique partial |
-| `phone_encrypted` | `text` | Không | — | AES-256-GCM; chỉ giải mã qua reveal |
-| `phone_last4` | `varchar(4)` | Không | — | 4 số cuối để nhận diện |
-| `email_hash` | `text` | Có | `NULL` | HMAC-SHA256(email lowercase) |
-| `email_encrypted` | `text` | Có | `NULL` | AES-256-GCM |
-| `id_card_hash` | `text` | Có | `NULL` | HMAC-SHA256(CCCD); chống trùng |
-| `id_card_encrypted` | `text` | Có | `NULL` | AES-256-GCM |
-| `id_card_last4` | `varchar(4)` | Có | `NULL` | |
-| `address` | `text` | Có | `NULL` | Địa chỉ liên hệ nội bộ |
-| `province_id` | `uuid` | Không | — | FK `provinces(id)` |
-| `district_id` | `uuid` | Có | `NULL` | FK `districts(id)` |
-| `ward_id` | `uuid` | Có | `NULL` | FK `wards(id)` |
-| `commission_rate` | `numeric(5,2)` | Có | `NULL` | % hoa hồng (0–100); **nội bộ** |
-| `commission_months` | `numeric(4,2)` | Có | `NULL` | Số tháng hoa hồng thuê (0–24) |
-| `commission_note` | `text` | Có | `NULL` | Thỏa thuận cụ thể; **nội bộ** |
-| `bank_name` | `text` | Có | `NULL` | |
-| `bank_account_encrypted` | `text` | Có | `NULL` | AES-256-GCM |
-| `tax_code` | `varchar(20)` | Có | `NULL` | MST cá nhân/hộ kinh doanh nếu có |
-| `source` | `partners_source_enum` | Không | `'FIELD_VISIT'` | `FIELD_VISIT`, `REFERRAL`, `ZALO`, `FACEBOOK`, `WEBSITE`, `WALK_IN`, `OTHER` |
-| `trust_score` | `smallint` | Không | `50` | 0–100; đánh giá nội bộ |
-| `notes` | `text` | Có | `NULL` | Ghi chú nội bộ; **không bao giờ public** |
-| `created_by` | `uuid` | Không | — | FK `users(id)` |
-| `updated_by` | `uuid` | Có | `NULL` | FK `users(id)` |
-| `created_at` | `timestamptz` | Không | `now()` | |
-| `updated_at` | `timestamptz` | Không | `now()` | Trigger |
-| `deleted_at` | `timestamptz` | Có | `NULL` | Xóa mềm |
+| Cột                      | Kiểu                   | Null  | Mặc định             | Ràng buộc / ghi chú                                                                               |
+| ------------------------ | ---------------------- | ----- | -------------------- | ------------------------------------------------------------------------------------------------- |
+| `id`                     | `uuid`                 | Không | `uuid_generate_v7()` | PK                                                                                                |
+| `code`                   | `varchar(24)`          | Không | —                    | Unique; format `PT-YYYY-NNNNNN`                                                                   |
+| `type`                   | `partners_type_enum`   | Không | —                    | `OWNER`, `BROKER`, `BOTH`                                                                         |
+| `full_name`              | `text`                 | Không | —                    | 2–120 ký tự; **nội bộ**                                                                           |
+| `display_name`           | `text`                 | Không | —                    | Tên hiển thị nội bộ, có thể viết tắt                                                              |
+| `phone_hash`             | `text`                 | Không | —                    | HMAC-SHA256(SĐT chuẩn hóa); unique partial                                                        |
+| `phone_encrypted`        | `text`                 | Không | —                    | AES-256-GCM; chỉ giải mã qua reveal                                                               |
+| `phone_last4`            | `varchar(4)`           | Không | —                    | 4 số cuối để nhận diện                                                                            |
+| `email_hash`             | `text`                 | Có    | `NULL`               | HMAC-SHA256(email lowercase)                                                                      |
+| `email_encrypted`        | `text`                 | Có    | `NULL`               | AES-256-GCM                                                                                       |
+| `id_card_hash`           | `text`                 | Có    | `NULL`               | HMAC-SHA256(CCCD); chống trùng                                                                    |
+| `id_card_encrypted`      | `text`                 | Có    | `NULL`               | AES-256-GCM                                                                                       |
+| `id_card_last4`          | `varchar(4)`           | Có    | `NULL`               |                                                                                                   |
+| `address`                | `text`                 | Có    | `NULL`               | Địa chỉ liên hệ nội bộ                                                                            |
+| `province_id`            | `uuid`                 | Không | —                    | FK `provinces(id)`                                                                                |
+| `district_id`            | `uuid`                 | Có    | `NULL`               | FK `districts(id)`                                                                                |
+| `ward_id`                | `uuid`                 | Có    | `NULL`               | FK `wards(id)`                                                                                    |
+| `commission_type`        | `commission_type_enum` | Có    | `NULL`               | `PERCENT_FIRST_MONTH`, `PERCENT_TOTAL`, `FIXED_AMOUNT`; `NULL` = dùng mặc định theo dòng sản phẩm |
+| `commission_value`       | `numeric(14,2)`        | Có    | `NULL`               | % (0–100) khi type là `PERCENT_*`; VND khi `FIXED_AMOUNT` (0–5×10^9)                              |
+| `commission_min_amount`  | `bigint`               | Có    | `NULL`               | Sàn hoa hồng VND, ví dụ 500.000 cho phòng trọ; chỉ áp dụng khi type `PERCENT_*`                   |
+| `commission_note`        | `text`                 | Có    | `NULL`               | Thỏa thuận cụ thể; **nội bộ**                                                                     |
+| `bank_name`              | `text`                 | Có    | `NULL`               |                                                                                                   |
+| `bank_account_encrypted` | `text`                 | Có    | `NULL`               | AES-256-GCM                                                                                       |
+| `tax_code`               | `varchar(20)`          | Có    | `NULL`               | MST cá nhân/hộ kinh doanh nếu có                                                                  |
+| `source`                 | `partners_source_enum` | Không | `'FIELD_VISIT'`      | `FIELD_VISIT`, `REFERRAL`, `ZALO`, `FACEBOOK`, `WEBSITE`, `WALK_IN`, `OTHER`                      |
+| `trust_score`            | `smallint`             | Không | `50`                 | 0–100; đánh giá nội bộ                                                                            |
+| `notes`                  | `text`                 | Có    | `NULL`               | Ghi chú nội bộ; **không bao giờ public**                                                          |
+| `created_by`             | `uuid`                 | Không | —                    | FK `users(id)`                                                                                    |
+| `updated_by`             | `uuid`                 | Có    | `NULL`               | FK `users(id)`                                                                                    |
+| `created_at`             | `timestamptz`          | Không | `now()`              |                                                                                                   |
+| `updated_at`             | `timestamptz`          | Không | `now()`              | Trigger                                                                                           |
+| `deleted_at`             | `timestamptz`          | Có    | `NULL`               | Xóa mềm                                                                                           |
 
 **Ràng buộc:**
 
@@ -654,10 +656,21 @@ CREATE INDEX idx_partners_created_by ON partners (created_by);
 CREATE INDEX idx_partners_id_card_hash ON partners (id_card_hash)
   WHERE id_card_hash IS NOT NULL AND deleted_at IS NULL;
 
-ALTER TABLE partners ADD CONSTRAINT ck_partners_commission_rate
-  CHECK (commission_rate IS NULL OR (commission_rate >= 0 AND commission_rate <= 100));
-ALTER TABLE partners ADD CONSTRAINT ck_partners_commission_months
-  CHECK (commission_months IS NULL OR (commission_months >= 0 AND commission_months <= 24));
+ALTER TABLE partners ADD CONSTRAINT ck_partners_commission_value
+  CHECK (
+    commission_value IS NULL
+    OR (commission_type IN ('PERCENT_FIRST_MONTH','PERCENT_TOTAL')
+        AND commission_value >= 0 AND commission_value <= 100)
+    OR (commission_type = 'FIXED_AMOUNT'
+        AND commission_value >= 0 AND commission_value <= 5000000000)
+  );
+ALTER TABLE partners ADD CONSTRAINT ck_partners_commission_type_pair
+  CHECK (
+    (commission_type IS NULL AND commission_value IS NULL)
+    OR (commission_type IS NOT NULL AND commission_value IS NOT NULL)
+  );
+ALTER TABLE partners ADD CONSTRAINT ck_partners_commission_min
+  CHECK (commission_min_amount IS NULL OR commission_min_amount >= 0);
 ALTER TABLE partners ADD CONSTRAINT ck_partners_trust_score
   CHECK (trust_score BETWEEN 0 AND 100);
 ALTER TABLE partners ADD CONSTRAINT ck_partners_phone_last4
@@ -674,35 +687,38 @@ ALTER TABLE partners ADD CONSTRAINT ck_partners_phone_last4
 
 ### 6.1. `properties`
 
-| Cột | Kiểu | Null | Mặc định | Ràng buộc / ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `code` | `varchar(24)` | Không | — | Unique; format `PR-YYYY-NNNNNN` |
-| `partner_id` | `uuid` | Không | — | FK `partners(id)`; chủ sở hữu/người gửi nguồn |
-| `province_id` | `uuid` | Không | — | FK `provinces(id)` |
-| `district_id` | `uuid` | Không | — | FK `districts(id)` |
-| `ward_id` | `uuid` | Không | — | FK `wards(id)` |
-| `property_category` | `properties_category_enum` | Không | — | `BOARDING_ROOM`, `APARTMENT_HOUSE`, `COMMERCIAL_SPACE`, `SALE_TRANSFER` |
-| `name` | `text` | Không | — | Tên nội bộ, ví dụ "Khu trọ Hồng Loan A" |
-| `exact_address` | `text` | Không | — | Số nhà, hẻm, đường đầy đủ; **nội bộ** |
-| `public_address` | `text` | Không | — | Đường + phường + quận; đã che số nhà |
-| `exact_location` | `geography(Point,4326)` | Không | — | Tọa độ thật; **không bao giờ public** |
-| `public_location` | `geography(Point,4326)` | Không | — | Đã làm lệch 100–200m |
-| `public_radius_m` | `integer` | Không | `150` | CHECK 100–200 |
-| `landmark_id` | `uuid` | Có | `NULL` | FK `landmarks(id)`; landmark gần nhất |
-| `total_units` | `integer` | Không | `1` | Tổng số phòng/đơn vị; ≥ 0 |
-| `total_floors` | `integer` | Có | `NULL` | ≥ 0 |
-| `year_built` | `integer` | Có | `NULL` | 1900–2100 |
-| `frontage_m` | `numeric(5,2)` | Có | `NULL` | Bề ngang mặt tiền |
-| `alley_width_m` | `numeric(4,2)` | Có | `NULL` | Độ rộng hẻm/lộ giới |
-| `description_internal` | `text` | Có | `NULL` | Ghi chú thực địa, không public |
-| `status` | `properties_status_enum` | Không | `'ACTIVE'` | `ACTIVE`, `INACTIVE`, `MERGED`, `ARCHIVED` |
-| `merged_into_id` | `uuid` | Có | `NULL` | FK `properties(id)` khi gộp |
-| `created_by` | `uuid` | Không | — | FK `users(id)` |
-| `updated_by` | `uuid` | Có | `NULL` | FK `users(id)` |
-| `created_at` | `timestamptz` | Không | `now()` | |
-| `updated_at` | `timestamptz` | Không | `now()` | Trigger |
-| `deleted_at` | `timestamptz` | Có | `NULL` | |
+| Cột                     | Kiểu                       | Null  | Mặc định             | Ràng buộc / ghi chú                                                             |
+| ----------------------- | -------------------------- | ----- | -------------------- | ------------------------------------------------------------------------------- |
+| `id`                    | `uuid`                     | Không | `uuid_generate_v7()` | PK                                                                              |
+| `code`                  | `varchar(24)`              | Không | —                    | Unique; format `PR-YYYY-NNNNNN`                                                 |
+| `partner_id`            | `uuid`                     | Không | —                    | FK `partners(id)`; chủ sở hữu/người gửi nguồn                                   |
+| `province_id`           | `uuid`                     | Không | —                    | FK `provinces(id)`                                                              |
+| `district_id`           | `uuid`                     | Không | —                    | FK `districts(id)`                                                              |
+| `ward_id`               | `uuid`                     | Không | —                    | FK `wards(id)`                                                                  |
+| `property_category`     | `properties_category_enum` | Không | —                    | `BOARDING_ROOM`, `APARTMENT_HOUSE`, `COMMERCIAL_SPACE`, `SALE_TRANSFER`         |
+| `name`                  | `text`                     | Không | —                    | Tên nội bộ, ví dụ "Khu trọ Hồng Loan A"                                         |
+| `exact_address`         | `text`                     | Không | —                    | Số nhà, hẻm, đường đầy đủ; **nội bộ**                                           |
+| `public_address`        | `text`                     | Không | —                    | Đường + phường + quận; đã che số nhà                                            |
+| `exact_location`        | `geography(Point,4326)`    | Không | —                    | Tọa độ thật; **không bao giờ public**                                           |
+| `public_location`       | `geography(Point,4326)`    | Không | —                    | Đã làm lệch 100–200m                                                            |
+| `public_radius_m`       | `integer`                  | Không | `150`                | CHECK 100–200                                                                   |
+| `landmark_id`           | `uuid`                     | Có    | `NULL`               | FK `landmarks(id)`; landmark gần nhất                                           |
+| `total_units`           | `integer`                  | Không | `1`                  | Tổng số phòng/đơn vị; ≥ 0                                                       |
+| `total_floors`          | `integer`                  | Có    | `NULL`               | ≥ 0                                                                             |
+| `year_built`            | `integer`                  | Có    | `NULL`               | 1900–2100                                                                       |
+| `frontage_m`            | `numeric(5,2)`             | Có    | `NULL`               | Bề ngang mặt tiền                                                               |
+| `alley_width_m`         | `numeric(4,2)`             | Có    | `NULL`               | Độ rộng hẻm/lộ giới                                                             |
+| `commission_type`       | `commission_type_enum`     | Có    | `NULL`               | Ghi đè mức hoa hồng của partner cho riêng tài sản này; `NULL` = kế thừa partner |
+| `commission_value`      | `numeric(14,2)`            | Có    | `NULL`               | % hoặc VND theo `commission_type`; cùng ràng buộc với `partners`                |
+| `commission_min_amount` | `bigint`                   | Có    | `NULL`               | Sàn hoa hồng VND khi type `PERCENT_*`                                           |
+| `description_internal`  | `text`                     | Có    | `NULL`               | Ghi chú thực địa, không public                                                  |
+| `status`                | `properties_status_enum`   | Không | `'ACTIVE'`           | `ACTIVE`, `INACTIVE`, `MERGED`, `ARCHIVED`                                      |
+| `merged_into_id`        | `uuid`                     | Có    | `NULL`               | FK `properties(id)` khi gộp                                                     |
+| `created_by`            | `uuid`                     | Không | —                    | FK `users(id)`                                                                  |
+| `updated_by`            | `uuid`                     | Có    | `NULL`               | FK `users(id)`                                                                  |
+| `created_at`            | `timestamptz`              | Không | `now()`              |                                                                                 |
+| `updated_at`            | `timestamptz`              | Không | `now()`              | Trigger                                                                         |
+| `deleted_at`            | `timestamptz`              | Có    | `NULL`               |                                                                                 |
 
 **Ràng buộc & index:**
 
@@ -751,38 +767,38 @@ WHERE ST_Distance(exact_location, public_location) NOT BETWEEN 100 AND 200;
 
 ### 6.2. `property_units`
 
-| Cột | Kiểu | Null | Mặc định | Ràng buộc / ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `property_id` | `uuid` | Không | — | FK `properties(id)` |
-| `code` | `varchar(20)` | Không | — | Mã trong property: `P101`, `STUDIO-A` |
-| `name` | `text` | Không | — | "Phòng đôi 22m²" |
-| `unit_category` | `property_units_category_enum` | Không | — | Xem dưới |
-| `floor` | `integer` | Có | `NULL` | Tầng; 0 = trệt |
-| `area_m2` | `numeric(8,2)` | Không | — | > 0 |
-| `ceiling_height_m` | `numeric(4,2)` | Có | `NULL` | |
-| `max_occupants` | `smallint` | Không | `2` | ≥ 1 |
-| `standard_rent_price` | `bigint` | Có | `NULL` | Giá chuẩn/tháng (VND); null với unit chỉ để bán |
-| `deposit_amount` | `bigint` | Có | `NULL` | Tiền cọc |
-| `deposit_months` | `numeric(4,2)` | Có | `NULL` | Số tháng cọc |
-| `electricity_price_per_kwh` | `integer` | Có | `NULL` | VND/kWh |
-| `electricity_billing_mode` | `property_units_electricity_mode_enum` | Không | `'METER'` | `METER`, `STATE_RATE`, `INCLUDED`, `PER_PERSON` |
-| `water_price_per_m3` | `integer` | Có | `NULL` | VND/m³ |
-| `water_billing_mode` | `property_units_water_mode_enum` | Không | `'METER'` | `METER`, `PER_PERSON`, `INCLUDED` |
-| `water_price_per_person` | `integer` | Có | `NULL` | VND/người/tháng nếu `PER_PERSON` |
-| `internet_fee` | `integer` | Không | `0` | VND/tháng |
-| `parking_fee` | `integer` | Không | `0` | VND/tháng |
-| `service_fee` | `integer` | Không | `0` | VND/tháng |
-| `garbage_fee` | `integer` | Không | `0` | VND/tháng |
-| `furnished_level` | `property_units_furnished_enum` | Không | `'UNFURNISHED'` | `UNFURNISHED`, `BASIC`, `FULL`, `LUXURY` |
-| `amenities` | `jsonb` | Không | `'{}'` | `{ wifi, aircon, fridge, washingMachine, privateWc, balcony, window, mezzanine, kitchen, parking, elevator, securityCamera }` |
-| `total_room_count` | `integer` | Không | `1` | Số phòng vật lý cùng hạng |
-| `available_room_count` | `integer` | Không | `1` | Số phòng trống hiện tại |
-| `status` | `property_units_status_enum` | Không | `'AVAILABLE'` | `AVAILABLE`, `OCCUPIED`, `MAINTENANCE`, `INACTIVE` |
-| `sort_order` | `integer` | Không | `0` | |
-| `created_at` | `timestamptz` | Không | `now()` | |
-| `updated_at` | `timestamptz` | Không | `now()` | Trigger |
-| `deleted_at` | `timestamptz` | Có | `NULL` | |
+| Cột                         | Kiểu                                   | Null  | Mặc định             | Ràng buộc / ghi chú                                                                                                           |
+| --------------------------- | -------------------------------------- | ----- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | `uuid`                                 | Không | `uuid_generate_v7()` | PK                                                                                                                            |
+| `property_id`               | `uuid`                                 | Không | —                    | FK `properties(id)`                                                                                                           |
+| `code`                      | `varchar(20)`                          | Không | —                    | Mã trong property: `P101`, `STUDIO-A`                                                                                         |
+| `name`                      | `text`                                 | Không | —                    | "Phòng đôi 22m²"                                                                                                              |
+| `unit_category`             | `property_units_category_enum`         | Không | —                    | Xem dưới                                                                                                                      |
+| `floor`                     | `integer`                              | Có    | `NULL`               | Tầng; 0 = trệt                                                                                                                |
+| `area_m2`                   | `numeric(8,2)`                         | Không | —                    | > 0                                                                                                                           |
+| `ceiling_height_m`          | `numeric(4,2)`                         | Có    | `NULL`               |                                                                                                                               |
+| `max_occupants`             | `smallint`                             | Không | `2`                  | ≥ 1                                                                                                                           |
+| `standard_rent_price`       | `bigint`                               | Có    | `NULL`               | Giá chuẩn/tháng (VND); null với unit chỉ để bán                                                                               |
+| `deposit_amount`            | `bigint`                               | Có    | `NULL`               | Tiền cọc                                                                                                                      |
+| `deposit_months`            | `numeric(4,2)`                         | Có    | `NULL`               | Số tháng cọc                                                                                                                  |
+| `electricity_price_per_kwh` | `integer`                              | Có    | `NULL`               | VND/kWh                                                                                                                       |
+| `electricity_billing_mode`  | `property_units_electricity_mode_enum` | Không | `'METER'`            | `METER`, `STATE_RATE`, `INCLUDED`, `PER_PERSON`                                                                               |
+| `water_price_per_m3`        | `integer`                              | Có    | `NULL`               | VND/m³                                                                                                                        |
+| `water_billing_mode`        | `property_units_water_mode_enum`       | Không | `'METER'`            | `METER`, `PER_PERSON`, `INCLUDED`                                                                                             |
+| `water_price_per_person`    | `integer`                              | Có    | `NULL`               | VND/người/tháng nếu `PER_PERSON`                                                                                              |
+| `internet_fee`              | `integer`                              | Không | `0`                  | VND/tháng                                                                                                                     |
+| `parking_fee`               | `integer`                              | Không | `0`                  | VND/tháng                                                                                                                     |
+| `service_fee`               | `integer`                              | Không | `0`                  | VND/tháng                                                                                                                     |
+| `garbage_fee`               | `integer`                              | Không | `0`                  | VND/tháng                                                                                                                     |
+| `furnished_level`           | `property_units_furnished_enum`        | Không | `'UNFURNISHED'`      | `UNFURNISHED`, `BASIC`, `FULL`, `LUXURY`                                                                                      |
+| `amenities`                 | `jsonb`                                | Không | `'{}'`               | `{ wifi, aircon, fridge, washingMachine, privateWc, balcony, window, mezzanine, kitchen, parking, elevator, securityCamera }` |
+| `total_room_count`          | `integer`                              | Không | `1`                  | Số phòng vật lý cùng hạng                                                                                                     |
+| `available_room_count`      | `integer`                              | Không | `1`                  | Số phòng trống hiện tại                                                                                                       |
+| `status`                    | `property_units_status_enum`           | Không | `'AVAILABLE'`        | `AVAILABLE`, `OCCUPIED`, `MAINTENANCE`, `INACTIVE`                                                                            |
+| `sort_order`                | `integer`                              | Không | `0`                  |                                                                                                                               |
+| `created_at`                | `timestamptz`                          | Không | `now()`              |                                                                                                                               |
+| `updated_at`                | `timestamptz`                          | Không | `now()`              | Trigger                                                                                                                       |
+| `deleted_at`                | `timestamptz`                          | Có    | `NULL`               |                                                                                                                               |
 
 **Enum `property_units_category_enum`:**
 
@@ -849,53 +865,53 @@ ALTER TABLE property_units ADD CONSTRAINT ck_property_units_water_mode
 
 ### 7.1. `listings`
 
-| Cột | Kiểu | Null | Mặc định | Ràng buộc / ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `code` | `varchar(24)` | Không | — | Unique; `LS-YYYY-NNNNNN` |
-| `property_id` | `uuid` | Không | — | FK `properties(id)` |
-| `unit_id` | `uuid` | Có | `NULL` | FK `property_units(id)`; bắt buộc với RENT |
-| `listing_type` | `listings_type_enum` | Không | — | `RENT`, `SALE` |
-| `property_category` | `listings_category_enum` | Không | — | Snapshot từ property; validate BR-02 |
-| `title` | `text` | Không | — | 10–200 ký tự |
-| `slug` | `text` | Không | — | Unique theo tỉnh; regex slug |
-| `description` | `text` | Không | — | 50–5.000 ký tự; đã loại SĐT |
-| `price_amount` | `bigint` | Có | `NULL` | VND; null chỉ khi `price_note` = "Thương lượng" và category COMMERCIAL_SPACE |
-| `price_unit` | `listings_price_unit_enum` | Không | `'PER_MONTH'` | `PER_MONTH`, `PER_MONTH_PER_PERSON`, `TOTAL`, `PER_M2` |
-| `deposit_amount` | `bigint` | Có | `NULL` | |
-| `price_note` | `text` | Có | `NULL` | "Đã gồm phí quản lý", "Thương lượng" |
-| `area_m2` | `numeric(8,2)` | Không | — | > 0; snapshot từ unit/property |
-| `bedrooms` | `smallint` | Có | `NULL` | ≥ 0 |
-| `bathrooms` | `smallint` | Có | `NULL` | ≥ 0 |
-| `province_id` | `uuid` | Không | — | Denormalize để lọc |
-| `district_id` | `uuid` | Không | — | |
-| `ward_id` | `uuid` | Không | — | |
-| `public_address` | `text` | Không | — | Snapshot đã che |
-| `public_location` | `geography(Point,4326)` | Không | — | Snapshot từ property |
-| `public_radius_m` | `integer` | Không | `150` | CHECK 100–200 |
-| `status` | `listings_status_enum` | Không | `'DRAFT'` | Xem dưới |
-| `is_featured` | `boolean` | Không | `false` | Tin nổi bật |
-| `published_at` | `timestamptz` | Có | `NULL` | |
-| `verified_at` | `timestamptz` | Có | `NULL` | Lần xác minh gần nhất |
-| `verified_by` | `uuid` | Có | `NULL` | FK `users(id)`; **nội bộ** |
-| `expires_at` | `timestamptz` | Có | `NULL` | `verified_at + TTL` |
-| `needs_verification_since` | `timestamptz` | Có | `NULL` | Set khi vào NEEDS_VERIFICATION |
-| `rejection_reason_code` | `text` | Có | `NULL` | Mã lý do từ chối gần nhất |
-| `rejection_note` | `text` | Có | `NULL` | |
-| `archived_reason` | `text` | Có | `NULL` | `TTL_EXPIRED`, `SUPPLY_STOPPED`, `DUPLICATE`, `POLICY`, `OTHER` |
-| `seo_title` | `text` | Có | `NULL` | ≤ 70 ký tự |
-| `seo_description` | `text` | Có | `NULL` | ≤ 160 ký tự |
-| `og_image_url` | `text` | Có | `NULL` | URL CDN |
-| `view_count` | `bigint` | Không | `0` | Tăng không đồng bộ |
-| `lead_count` | `integer` | Không | `0` | Đếm lead không spam |
-| `version` | `integer` | Không | `1` | Optimistic locking |
-| `previous_listing_id` | `uuid` | Có | `NULL` | Khi tạo lại từ ARCHIVED |
-| `search_vector` | `tsvector` | Có | Generated | Cho FTS |
-| `created_by` | `uuid` | Không | — | FK `users(id)` |
-| `updated_by` | `uuid` | Có | `NULL` | FK `users(id)` |
-| `created_at` | `timestamptz` | Không | `now()` | |
-| `updated_at` | `timestamptz` | Không | `now()` | Trigger |
-| `deleted_at` | `timestamptz` | Có | `NULL` | |
+| Cột                        | Kiểu                       | Null  | Mặc định             | Ràng buộc / ghi chú                                                          |
+| -------------------------- | -------------------------- | ----- | -------------------- | ---------------------------------------------------------------------------- |
+| `id`                       | `uuid`                     | Không | `uuid_generate_v7()` | PK                                                                           |
+| `code`                     | `varchar(24)`              | Không | —                    | Unique; `LS-YYYY-NNNNNN`                                                     |
+| `property_id`              | `uuid`                     | Không | —                    | FK `properties(id)`                                                          |
+| `unit_id`                  | `uuid`                     | Có    | `NULL`               | FK `property_units(id)`; bắt buộc với RENT                                   |
+| `listing_type`             | `listings_type_enum`       | Không | —                    | `RENT`, `SALE`                                                               |
+| `property_category`        | `listings_category_enum`   | Không | —                    | Snapshot từ property; validate BR-02                                         |
+| `title`                    | `text`                     | Không | —                    | 10–200 ký tự                                                                 |
+| `slug`                     | `text`                     | Không | —                    | Unique theo tỉnh; regex slug                                                 |
+| `description`              | `text`                     | Không | —                    | 50–5.000 ký tự; đã loại SĐT                                                  |
+| `price_amount`             | `bigint`                   | Có    | `NULL`               | VND; null chỉ khi `price_note` = "Thương lượng" và category COMMERCIAL_SPACE |
+| `price_unit`               | `listings_price_unit_enum` | Không | `'PER_MONTH'`        | `PER_MONTH`, `PER_MONTH_PER_PERSON`, `TOTAL`, `PER_M2`                       |
+| `deposit_amount`           | `bigint`                   | Có    | `NULL`               |                                                                              |
+| `price_note`               | `text`                     | Có    | `NULL`               | "Đã gồm phí quản lý", "Thương lượng"                                         |
+| `area_m2`                  | `numeric(8,2)`             | Không | —                    | > 0; snapshot từ unit/property                                               |
+| `bedrooms`                 | `smallint`                 | Có    | `NULL`               | ≥ 0                                                                          |
+| `bathrooms`                | `smallint`                 | Có    | `NULL`               | ≥ 0                                                                          |
+| `province_id`              | `uuid`                     | Không | —                    | Denormalize để lọc                                                           |
+| `district_id`              | `uuid`                     | Không | —                    |                                                                              |
+| `ward_id`                  | `uuid`                     | Không | —                    |                                                                              |
+| `public_address`           | `text`                     | Không | —                    | Snapshot đã che                                                              |
+| `public_location`          | `geography(Point,4326)`    | Không | —                    | Snapshot từ property                                                         |
+| `public_radius_m`          | `integer`                  | Không | `150`                | CHECK 100–200                                                                |
+| `status`                   | `listings_status_enum`     | Không | `'DRAFT'`            | Xem dưới                                                                     |
+| `is_featured`              | `boolean`                  | Không | `false`              | Tin nổi bật                                                                  |
+| `published_at`             | `timestamptz`              | Có    | `NULL`               |                                                                              |
+| `verified_at`              | `timestamptz`              | Có    | `NULL`               | Lần xác minh gần nhất                                                        |
+| `verified_by`              | `uuid`                     | Có    | `NULL`               | FK `users(id)`; **nội bộ**                                                   |
+| `expires_at`               | `timestamptz`              | Có    | `NULL`               | `verified_at + TTL`                                                          |
+| `needs_verification_since` | `timestamptz`              | Có    | `NULL`               | Set khi vào NEEDS_VERIFICATION                                               |
+| `rejection_reason_code`    | `text`                     | Có    | `NULL`               | Mã lý do từ chối gần nhất                                                    |
+| `rejection_note`           | `text`                     | Có    | `NULL`               |                                                                              |
+| `archived_reason`          | `text`                     | Có    | `NULL`               | `TTL_EXPIRED`, `SUPPLY_STOPPED`, `DUPLICATE`, `POLICY`, `OTHER`              |
+| `seo_title`                | `text`                     | Có    | `NULL`               | ≤ 70 ký tự                                                                   |
+| `seo_description`          | `text`                     | Có    | `NULL`               | ≤ 160 ký tự                                                                  |
+| `og_image_url`             | `text`                     | Có    | `NULL`               | URL CDN                                                                      |
+| `view_count`               | `bigint`                   | Không | `0`                  | Tăng không đồng bộ                                                           |
+| `lead_count`               | `integer`                  | Không | `0`                  | Đếm lead không spam                                                          |
+| `version`                  | `integer`                  | Không | `1`                  | Optimistic locking                                                           |
+| `previous_listing_id`      | `uuid`                     | Có    | `NULL`               | Khi tạo lại từ ARCHIVED                                                      |
+| `search_vector`            | `tsvector`                 | Có    | Generated            | Cho FTS                                                                      |
+| `created_by`               | `uuid`                     | Không | —                    | FK `users(id)`                                                               |
+| `updated_by`               | `uuid`                     | Có    | `NULL`               | FK `users(id)`                                                               |
+| `created_at`               | `timestamptz`              | Không | `now()`              |                                                                              |
+| `updated_at`               | `timestamptz`              | Không | `now()`              | Trigger                                                                      |
+| `deleted_at`               | `timestamptz`              | Có    | `NULL`               |                                                                              |
 
 **Enum `listings_status_enum`:** `DRAFT`, `PENDING_REVIEW`, `PUBLISHED`, `REJECTED`, `NEEDS_VERIFICATION`, `PAUSED`, `RENTED_SOLD`, `ARCHIVED`.
 
@@ -1024,36 +1040,36 @@ Service vẫn phải set tường minh; trigger chỉ là lưới an toàn.
 
 ### 7.2. `rental_listing_details` (1-1 với listing RENT)
 
-| Cột | Kiểu | Null | Mặc định | Ghi chú |
-|---|---|---|---|---|
-| `listing_id` | `uuid` | Không | — | PK, FK `listings(id)` ON DELETE CASCADE |
-| `electricity_price` | `integer` | Có | `NULL` | VND/kWh; snapshot |
-| `electricity_billing_mode` | `rental_electricity_mode_enum` | Không | `'METER'` | `METER`, `STATE_RATE`, `INCLUDED`, `PER_PERSON` |
-| `water_price` | `integer` | Có | `NULL` | VND/m³ |
-| `water_billing_mode` | `rental_water_mode_enum` | Không | `'METER'` | `METER`, `PER_PERSON`, `INCLUDED` |
-| `water_price_per_person` | `integer` | Có | `NULL` | |
-| `internet_fee` | `integer` | Không | `0` | |
-| `parking_fee` | `integer` | Không | `0` | |
-| `service_fee` | `integer` | Không | `0` | |
-| `garbage_fee` | `integer` | Không | `0` | |
-| `deposit_months` | `numeric(4,2)` | Có | `NULL` | |
-| `min_lease_months` | `smallint` | Không | `6` | ≥ 1 |
-| `max_occupants` | `smallint` | Không | `2` | ≥ 1 |
-| `curfew_time` | `time` | Có | `NULL` | Giờ đóng cửa; null = không giới hạn |
-| `allow_foreigners` | `boolean` | Không | `false` | |
-| `allow_pets` | `boolean` | Không | `false` | |
-| `allow_cooking` | `boolean` | Không | `false` | |
-| `allow_business_registration` | `boolean` | Không | `false` | |
-| `has_private_wc` | `boolean` | Không | `false` | |
-| `has_balcony` | `boolean` | Không | `false` | |
-| `has_window` | `boolean` | Không | `false` | |
-| `has_mezzanine` | `boolean` | Không | `false` | Gác lửng |
-| `parking_type` | `rental_parking_enum` | Không | `'MOTORBIKE'` | `MOTORBIKE`, `CAR`, `NONE` |
-| `room_condition` | `rental_condition_enum` | Không | `'NORMAL'` | `NEW`, `GOOD`, `NORMAL`, `NEEDS_RENOVATION` |
-| `handover_date` | `date` | Có | `NULL` | Ngày có thể vào ở |
-| `amenities` | `jsonb` | Không | `'{}'` | Snapshot tiện ích |
-| `furniture` | `jsonb` | Không | `'{}'` | Danh sách nội thất |
-| `note` | `text` | Có | `NULL` | Ghi chú công khai thêm |
+| Cột                           | Kiểu                           | Null  | Mặc định      | Ghi chú                                         |
+| ----------------------------- | ------------------------------ | ----- | ------------- | ----------------------------------------------- |
+| `listing_id`                  | `uuid`                         | Không | —             | PK, FK `listings(id)` ON DELETE CASCADE         |
+| `electricity_price`           | `integer`                      | Có    | `NULL`        | VND/kWh; snapshot                               |
+| `electricity_billing_mode`    | `rental_electricity_mode_enum` | Không | `'METER'`     | `METER`, `STATE_RATE`, `INCLUDED`, `PER_PERSON` |
+| `water_price`                 | `integer`                      | Có    | `NULL`        | VND/m³                                          |
+| `water_billing_mode`          | `rental_water_mode_enum`       | Không | `'METER'`     | `METER`, `PER_PERSON`, `INCLUDED`               |
+| `water_price_per_person`      | `integer`                      | Có    | `NULL`        |                                                 |
+| `internet_fee`                | `integer`                      | Không | `0`           |                                                 |
+| `parking_fee`                 | `integer`                      | Không | `0`           |                                                 |
+| `service_fee`                 | `integer`                      | Không | `0`           |                                                 |
+| `garbage_fee`                 | `integer`                      | Không | `0`           |                                                 |
+| `deposit_months`              | `numeric(4,2)`                 | Có    | `NULL`        |                                                 |
+| `min_lease_months`            | `smallint`                     | Không | `6`           | ≥ 1                                             |
+| `max_occupants`               | `smallint`                     | Không | `2`           | ≥ 1                                             |
+| `curfew_time`                 | `time`                         | Có    | `NULL`        | Giờ đóng cửa; null = không giới hạn             |
+| `allow_foreigners`            | `boolean`                      | Không | `false`       |                                                 |
+| `allow_pets`                  | `boolean`                      | Không | `false`       |                                                 |
+| `allow_cooking`               | `boolean`                      | Không | `false`       |                                                 |
+| `allow_business_registration` | `boolean`                      | Không | `false`       |                                                 |
+| `has_private_wc`              | `boolean`                      | Không | `false`       |                                                 |
+| `has_balcony`                 | `boolean`                      | Không | `false`       |                                                 |
+| `has_window`                  | `boolean`                      | Không | `false`       |                                                 |
+| `has_mezzanine`               | `boolean`                      | Không | `false`       | Gác lửng                                        |
+| `parking_type`                | `rental_parking_enum`          | Không | `'MOTORBIKE'` | `MOTORBIKE`, `CAR`, `NONE`                      |
+| `room_condition`              | `rental_condition_enum`        | Không | `'NORMAL'`    | `NEW`, `GOOD`, `NORMAL`, `NEEDS_RENOVATION`     |
+| `handover_date`               | `date`                         | Có    | `NULL`        | Ngày có thể vào ở                               |
+| `amenities`                   | `jsonb`                        | Không | `'{}'`        | Snapshot tiện ích                               |
+| `furniture`                   | `jsonb`                        | Không | `'{}'`        | Danh sách nội thất                              |
+| `note`                        | `text`                         | Có    | `NULL`        | Ghi chú công khai thêm                          |
 
 **Check:** các phí ≥ 0; `min_lease_months >= 1`; `max_occupants >= 1`.
 
@@ -1061,29 +1077,30 @@ Service vẫn phải set tường minh; trigger chỉ là lưới an toàn.
 
 ### 7.3. `sale_listing_details` (1-1 với listing SALE)
 
-| Cột | Kiểu | Null | Mặc định | Ghi chú |
-|---|---|---|---|---|
-| `listing_id` | `uuid` | Không | — | PK, FK `listings(id)` ON DELETE CASCADE |
-| `land_area_m2` | `numeric(10,2)` | Có | `NULL` | Diện tích đất |
-| `floor_area_m2` | `numeric(10,2)` | Có | `NULL` | Diện tích sàn |
-| `frontage_m` | `numeric(5,2)` | Có | `NULL` | Bề ngang |
-| `alley_width_m` | `numeric(4,2)` | Có | `NULL` | |
-| `direction` | `sale_direction_enum` | Không | `'UNKNOWN'` | `N`, `S`, `E`, `W`, `NE`, `NW`, `SE`, `SW`, `UNKNOWN` |
-| `legal_status` | `sale_legal_status_enum` | Không | — | Xem dưới |
-| `planning_status` | `sale_planning_enum` | Không | `'UNKNOWN'` | `CLEAR`, `PLANNED`, `CHECKING`, `UNKNOWN` |
-| `floors` | `smallint` | Có | `NULL` | ≥ 0 |
-| `bedrooms` | `smallint` | Có | `NULL` | |
-| `bathrooms` | `smallint` | Có | `NULL` | |
-| `handover_status` | `sale_handover_enum` | Không | `'READY'` | `READY`, `RENOVATING`, `BUILT_TO_ORDER` |
-| `commission_rate` | `numeric(5,2)` | Có | `NULL` | % hoa hồng; **nội bộ** |
-| `commission_months` | `numeric(4,2)` | Có | `NULL` | |
-| `co_brokerage` | `boolean` | Không | `false` | Có môi giới hợp tác |
-| `transfer_fee_bearer` | `sale_fee_bearer_enum` | Không | `'BUYER'` | `BUYER`, `SELLER`, `SPLIT` |
-| `remaining_lease_months` | `integer` | Có | `NULL` | Cho sang nhượng |
-| `includes_equipment` | `boolean` | Không | `false` | |
-| `includes_inventory` | `boolean` | Không | `false` | |
-| `price_per_m2` | `bigint` | Có | `NULL` | Tính sẵn để lọc/sắp xếp |
-| `note` | `text` | Có | `NULL` | |
+| Cột                      | Kiểu                     | Null  | Mặc định    | Ghi chú                                                  |
+| ------------------------ | ------------------------ | ----- | ----------- | -------------------------------------------------------- |
+| `listing_id`             | `uuid`                   | Không | —           | PK, FK `listings(id)` ON DELETE CASCADE                  |
+| `land_area_m2`           | `numeric(10,2)`          | Có    | `NULL`      | Diện tích đất                                            |
+| `floor_area_m2`          | `numeric(10,2)`          | Có    | `NULL`      | Diện tích sàn                                            |
+| `frontage_m`             | `numeric(5,2)`           | Có    | `NULL`      | Bề ngang                                                 |
+| `alley_width_m`          | `numeric(4,2)`           | Có    | `NULL`      |                                                          |
+| `direction`              | `sale_direction_enum`    | Không | `'UNKNOWN'` | `N`, `S`, `E`, `W`, `NE`, `NW`, `SE`, `SW`, `UNKNOWN`    |
+| `legal_status`           | `sale_legal_status_enum` | Không | —           | Xem dưới                                                 |
+| `planning_status`        | `sale_planning_enum`     | Không | `'UNKNOWN'` | `CLEAR`, `PLANNED`, `CHECKING`, `UNKNOWN`                |
+| `floors`                 | `smallint`               | Có    | `NULL`      | ≥ 0                                                      |
+| `bedrooms`               | `smallint`               | Có    | `NULL`      |                                                          |
+| `bathrooms`              | `smallint`               | Có    | `NULL`      |                                                          |
+| `handover_status`        | `sale_handover_enum`     | Không | `'READY'`   | `READY`, `RENOVATING`, `BUILT_TO_ORDER`                  |
+| `commission_type`        | `commission_type_enum`   | Có    | `NULL`      | Ghi đè cho tin SALE; `NULL` = kế thừa property → partner |
+| `commission_value`       | `numeric(14,2)`          | Có    | `NULL`      | % hoặc VND theo type                                     |
+| `commission_months`      | `numeric(4,2)`           | Có    | `NULL`      | Chỉ dùng khi môi giới thuê dài hạn quy đổi sang SALE     |
+| `co_brokerage`           | `boolean`                | Không | `false`     | Có môi giới hợp tác                                      |
+| `transfer_fee_bearer`    | `sale_fee_bearer_enum`   | Không | `'BUYER'`   | `BUYER`, `SELLER`, `SPLIT`                               |
+| `remaining_lease_months` | `integer`                | Có    | `NULL`      | Cho sang nhượng                                          |
+| `includes_equipment`     | `boolean`                | Không | `false`     |                                                          |
+| `includes_inventory`     | `boolean`                | Không | `false`     |                                                          |
+| `price_per_m2`           | `bigint`                 | Có    | `NULL`      | Tính sẵn để lọc/sắp xếp                                  |
+| `note`                   | `text`                   | Có    | `NULL`      |                                                          |
 
 **Enum `sale_legal_status_enum`:** `SO_HONG`, `SO_DO`, `GIAY_TAY`, `DANG_CHO_SO`, `HOP_DONG_MUA_BAN`, `VI_BANG`, `UNKNOWN`.
 
@@ -1101,13 +1118,13 @@ Service vẫn phải set tường minh; trigger chỉ là lưới an toàn.
 
 ### 7.4. `listing_slug_history`
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `uuid` | Không | PK |
-| `listing_id` | `uuid` | Không | FK `listings(id)` |
-| `province_id` | `uuid` | Không | Để unique theo tỉnh |
-| `slug` | `text` | Không | Slug cũ |
-| `created_at` | `timestamptz` | Không | |
+| Cột           | Kiểu          | Null  | Ghi chú             |
+| ------------- | ------------- | ----- | ------------------- |
+| `id`          | `uuid`        | Không | PK                  |
+| `listing_id`  | `uuid`        | Không | FK `listings(id)`   |
+| `province_id` | `uuid`        | Không | Để unique theo tỉnh |
+| `slug`        | `text`        | Không | Slug cũ             |
+| `created_at`  | `timestamptz` | Không |                     |
 
 Unique `(province_id, slug)`. Dùng để redirect 301 khi slug đổi (BR-21). Không cho tái sử dụng slug cũ cho listing khác trong cùng tỉnh.
 
@@ -1117,33 +1134,33 @@ Unique `(province_id, slug)`. Dùng để redirect 301 khi slug đổi (BR-21). 
 
 Bảng đa hình (polymorphic) cho mọi tệp: ảnh, video, giấy tờ.
 
-| Cột | Kiểu | Null | Mặc định | Ràng buộc / ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `owner_type` | `media_owner_type_enum` | Không | — | `LISTING`, `PROPERTY`, `UNIT`, `PARTNER`, `USER` |
-| `owner_id` | `uuid` | Không | — | Không FK (đa hình); service kiểm tra tồn tại |
-| `bucket` | `media_bucket_enum` | Không | — | `PUBLIC`, `PRIVATE` |
-| `is_private` | `boolean` | Không | `false` | Phải khớp `bucket` |
-| `storage_key` | `text` | Không | — | Unique; không bao giờ trả ra ngoài |
-| `cdn_url` | `text` | Có | `NULL` | Chỉ với PUBLIC, sau khi READY |
-| `kind` | `media_kind_enum` | Không | — | `IMAGE`, `VIDEO`, `DOCUMENT` |
-| `role` | `media_role_enum` | Không | — | `COVER`, `GALLERY`, `VIDEO_REVIEW`, `LEGAL_DOC`, `CONTRACT`, `ID_CARD`, `FLOOR_PLAN`, `AVATAR` |
-| `mime_type` | `varchar(100)` | Không | — | Whitelist theo kind |
-| `size_bytes` | `bigint` | Không | — | > 0 |
-| `width` | `integer` | Có | `NULL` | Ảnh/video |
-| `height` | `integer` | Có | `NULL` | |
-| `duration_sec` | `numeric(6,2)` | Có | `NULL` | Video ≤ 60 |
-| `checksum_sha256` | `char(64)` | Có | `NULL` | Chống trùng/kiểm tra toàn vẹn |
-| `variants` | `jsonb` | Không | `'{}'` | Map variant → URL/kích thước |
-| `watermark_applied` | `boolean` | Không | `false` | Public bắt buộc true khi READY |
-| `status` | `media_status_enum` | Không | `'UPLOADING'` | `UPLOADING`, `PROCESSING`, `READY`, `FAILED` |
-| `processing_error` | `text` | Có | `NULL` | Mã lỗi, không stack |
-| `sort_order` | `integer` | Không | `0` | |
-| `alt_text` | `text` | Có | `NULL` | SEO/accessibility |
-| `created_by` | `uuid` | Không | — | FK `users(id)` |
-| `created_at` | `timestamptz` | Không | `now()` | |
-| `updated_at` | `timestamptz` | Không | `now()` | Trigger |
-| `deleted_at` | `timestamptz` | Có | `NULL` | |
+| Cột                 | Kiểu                    | Null  | Mặc định             | Ràng buộc / ghi chú                                                                            |
+| ------------------- | ----------------------- | ----- | -------------------- | ---------------------------------------------------------------------------------------------- |
+| `id`                | `uuid`                  | Không | `uuid_generate_v7()` | PK                                                                                             |
+| `owner_type`        | `media_owner_type_enum` | Không | —                    | `LISTING`, `PROPERTY`, `UNIT`, `PARTNER`, `USER`                                               |
+| `owner_id`          | `uuid`                  | Không | —                    | Không FK (đa hình); service kiểm tra tồn tại                                                   |
+| `bucket`            | `media_bucket_enum`     | Không | —                    | `PUBLIC`, `PRIVATE`                                                                            |
+| `is_private`        | `boolean`               | Không | `false`              | Phải khớp `bucket`                                                                             |
+| `storage_key`       | `text`                  | Không | —                    | Unique; không bao giờ trả ra ngoài                                                             |
+| `cdn_url`           | `text`                  | Có    | `NULL`               | Chỉ với PUBLIC, sau khi READY                                                                  |
+| `kind`              | `media_kind_enum`       | Không | —                    | `IMAGE`, `VIDEO`, `DOCUMENT`                                                                   |
+| `role`              | `media_role_enum`       | Không | —                    | `COVER`, `GALLERY`, `VIDEO_REVIEW`, `LEGAL_DOC`, `CONTRACT`, `ID_CARD`, `FLOOR_PLAN`, `AVATAR` |
+| `mime_type`         | `varchar(100)`          | Không | —                    | Whitelist theo kind                                                                            |
+| `size_bytes`        | `bigint`                | Không | —                    | > 0                                                                                            |
+| `width`             | `integer`               | Có    | `NULL`               | Ảnh/video                                                                                      |
+| `height`            | `integer`               | Có    | `NULL`               |                                                                                                |
+| `duration_sec`      | `numeric(6,2)`          | Có    | `NULL`               | Video ≤ 60                                                                                     |
+| `checksum_sha256`   | `char(64)`              | Có    | `NULL`               | Chống trùng/kiểm tra toàn vẹn                                                                  |
+| `variants`          | `jsonb`                 | Không | `'{}'`               | Map variant → URL/kích thước                                                                   |
+| `watermark_applied` | `boolean`               | Không | `false`              | Public bắt buộc true khi READY                                                                 |
+| `status`            | `media_status_enum`     | Không | `'UPLOADING'`        | `UPLOADING`, `PROCESSING`, `READY`, `FAILED`                                                   |
+| `processing_error`  | `text`                  | Có    | `NULL`               | Mã lỗi, không stack                                                                            |
+| `sort_order`        | `integer`               | Không | `0`                  |                                                                                                |
+| `alt_text`          | `text`                  | Có    | `NULL`               | SEO/accessibility                                                                              |
+| `created_by`        | `uuid`                  | Không | —                    | FK `users(id)`                                                                                 |
+| `created_at`        | `timestamptz`           | Không | `now()`              |                                                                                                |
+| `updated_at`        | `timestamptz`           | Không | `now()`              | Trigger                                                                                        |
+| `deleted_at`        | `timestamptz`           | Có    | `NULL`               |                                                                                                |
 
 **Ràng buộc:**
 
@@ -1178,9 +1195,27 @@ ALTER TABLE media_assets ADD CONSTRAINT ck_media_assets_ready_url
 
 ```json
 {
-  "thumb":  { "url": "https://media.domain.com/listings/.../thumb/abc.webp",  "width": 400,  "height": 300, "format": "webp", "bytes": 28450 },
-  "detail": { "url": "https://media.domain.com/listings/.../detail/abc.webp", "width": 1200, "height": 900, "format": "webp", "bytes": 148220 },
-  "og":     { "url": "https://media.domain.com/listings/.../og/abc.jpg",      "width": 1200, "height": 630, "format": "jpeg", "bytes": 96210 }
+  "thumb": {
+    "url": "https://media.domain.com/listings/.../thumb/abc.webp",
+    "width": 400,
+    "height": 300,
+    "format": "webp",
+    "bytes": 28450
+  },
+  "detail": {
+    "url": "https://media.domain.com/listings/.../detail/abc.webp",
+    "width": 1200,
+    "height": 900,
+    "format": "webp",
+    "bytes": 148220
+  },
+  "og": {
+    "url": "https://media.domain.com/listings/.../og/abc.jpg",
+    "width": 1200,
+    "height": 630,
+    "format": "jpeg",
+    "bytes": 96210
+  }
 }
 ```
 
@@ -1205,21 +1240,21 @@ CREATE UNIQUE INDEX uq_media_assets_single_cover
 
 ### 9.1. `moderation_logs`
 
-| Cột | Kiểu | Null | Mặc định | Ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `listing_id` | `uuid` | Không | — | FK `listings(id)` |
-| `action` | `moderation_action_enum` | Không | — | Xem dưới |
-| `from_status` | `listings_status_enum` | Có | `NULL` | |
-| `to_status` | `listings_status_enum` | Không | — | |
-| `reason_code` | `text` | Có | `NULL` | Bắt buộc với REJECT |
-| `note` | `text` | Có | `NULL` | |
-| `actor_id` | `uuid` | Có | `NULL` | FK `users(id)`; null nếu system |
-| `actor_role` | `text` | Có | `NULL` | Snapshot role tại thời điểm |
-| `is_system` | `boolean` | Không | `false` | |
-| `ip` | `inet` | Có | `NULL` | |
-| `request_id` | `text` | Có | `NULL` | |
-| `created_at` | `timestamptz` | Không | `now()` | |
+| Cột           | Kiểu                     | Null  | Mặc định             | Ghi chú                         |
+| ------------- | ------------------------ | ----- | -------------------- | ------------------------------- |
+| `id`          | `uuid`                   | Không | `uuid_generate_v7()` | PK                              |
+| `listing_id`  | `uuid`                   | Không | —                    | FK `listings(id)`               |
+| `action`      | `moderation_action_enum` | Không | —                    | Xem dưới                        |
+| `from_status` | `listings_status_enum`   | Có    | `NULL`               |                                 |
+| `to_status`   | `listings_status_enum`   | Không | —                    |                                 |
+| `reason_code` | `text`                   | Có    | `NULL`               | Bắt buộc với REJECT             |
+| `note`        | `text`                   | Có    | `NULL`               |                                 |
+| `actor_id`    | `uuid`                   | Có    | `NULL`               | FK `users(id)`; null nếu system |
+| `actor_role`  | `text`                   | Có    | `NULL`               | Snapshot role tại thời điểm     |
+| `is_system`   | `boolean`                | Không | `false`              |                                 |
+| `ip`          | `inet`                   | Có    | `NULL`               |                                 |
+| `request_id`  | `text`                   | Có    | `NULL`               |                                 |
+| `created_at`  | `timestamptz`            | Không | `now()`              |                                 |
 
 **Enum `moderation_action_enum`:** `SUBMIT`, `APPROVE`, `REJECT`, `REQUEST_CHANGES`, `UNPUBLISH`, `REPUBLISH`, `AUTO_EXPIRE`, `REVERIFY`, `AUTO_ARCHIVE`, `AUTO_SOLD_OUT`, `ARCHIVE`, `REOPEN`.
 
@@ -1260,41 +1295,44 @@ FOR EACH ROW EXECUTE FUNCTION prevent_self_approval();
 
 ### 10.1. `leads`
 
-| Cột | Kiểu | Null | Mặc định | Ràng buộc / ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `code` | `varchar(20)` | Không | — | Unique; `LD-YYMMDD-XXXX` (base32, không dễ đoán) |
-| `listing_id` | `uuid` | Không | — | FK `listings(id)` |
-| `property_id` | `uuid` | Không | — | FK `properties(id)`; snapshot |
-| `unit_id` | `uuid` | Có | `NULL` | FK `property_units(id)` |
-| `customer_name` | `text` | Không | — | 2–80 ký tự |
-| `customer_phone_hash` | `text` | Không | — | HMAC-SHA256; chống trùng |
-| `customer_phone_encrypted` | `text` | Không | — | AES-256-GCM |
-| `customer_phone_last4` | `varchar(4)` | Không | — | Hiển thị mask |
-| `customer_email_encrypted` | `text` | Có | `NULL` | |
-| `preferred_contact_channel` | `lead_channel_enum` | Không | `'PHONE'` | `PHONE`, `ZALO`, `SMS` |
-| `message` | `text` | Có | `NULL` | ≤ 1.000 ký tự; đã loại SĐT |
-| `desired_viewing_at` | `timestamptz` | Có | `NULL` | |
-| `status` | `leads_status_enum` | Không | `'NEW'` | Xem dưới |
-| `source` | `leads_source_enum` | Không | `'WEBSITE'` | `WEBSITE`, `ZALO`, `FACEBOOK`, `PHONE`, `REFERRAL`, `WALK_IN`, `OTHER` |
-| `province_id` | `uuid` | Không | — | FK `provinces(id)`; snapshot |
-| `district_id` | `uuid` | Có | `NULL` | |
-| `claimed_by` | `uuid` | Có | `NULL` | FK `users(id)` |
-| `claimed_at` | `timestamptz` | Có | `NULL` | |
-| `claim_expires_at` | `timestamptz` | Có | `NULL` | Mặc định `claimed_at + 24h` |
-| `first_contacted_at` | `timestamptz` | Có | `NULL` | |
-| `viewing_scheduled_at` | `timestamptz` | Có | `NULL` | |
-| `viewing_completed_at` | `timestamptz` | Có | `NULL` | |
-| `closed_at` | `timestamptz` | Có | `NULL` | |
-| `closed_reason` | `text` | Có | `NULL` | |
-| `lost_reason` | `lead_lost_reason_enum` | Có | `NULL` | Xem dưới |
-| `deal_value` | `bigint` | Có | `NULL` | Giá trị chốt (tháng hoặc tổng) |
-| `duplicate_of_lead_id` | `uuid` | Có | `NULL` | FK `leads(id)` |
-| `utm` | `jsonb` | Không | `'{}'` | `source`, `medium`, `campaign`, `term`, `content` |
-| `ip_hash` | `text` | Có | `NULL` | HMAC IP; không lưu IP thô |
-| `user_agent` | `text` | Có | `NULL` | Cắt 500 ký tự |
-| `created_at` | `timestamptz` | Không | `now()` | |
-| `updated_at` | `timestamptz` | Không | `now()` | Trigger |
+| Cột                         | Kiểu                    | Null  | Mặc định             | Ràng buộc / ghi chú                                                                         |
+| --------------------------- | ----------------------- | ----- | -------------------- | ------------------------------------------------------------------------------------------- |
+| `id`                        | `uuid`                  | Không | `uuid_generate_v7()` | PK                                                                                          |
+| `code`                      | `varchar(20)`           | Không | —                    | Unique; `LD-YYMMDD-XXXX` (base32, không dễ đoán)                                            |
+| `listing_id`                | `uuid`                  | Không | —                    | FK `listings(id)`                                                                           |
+| `property_id`               | `uuid`                  | Không | —                    | FK `properties(id)`; snapshot                                                               |
+| `unit_id`                   | `uuid`                  | Có    | `NULL`               | FK `property_units(id)`                                                                     |
+| `customer_name`             | `text`                  | Không | —                    | 2–80 ký tự                                                                                  |
+| `customer_phone_hash`       | `text`                  | Không | —                    | HMAC-SHA256; chống trùng                                                                    |
+| `customer_phone_encrypted`  | `text`                  | Không | —                    | AES-256-GCM                                                                                 |
+| `customer_phone_last4`      | `varchar(4)`            | Không | —                    | Hiển thị mask                                                                               |
+| `customer_email_encrypted`  | `text`                  | Có    | `NULL`               |                                                                                             |
+| `preferred_contact_channel` | `lead_channel_enum`     | Không | `'PHONE'`            | `PHONE`, `ZALO`, `SMS`                                                                      |
+| `message`                   | `text`                  | Có    | `NULL`               | ≤ 1.000 ký tự; đã loại SĐT                                                                  |
+| `desired_viewing_at`        | `timestamptz`           | Có    | `NULL`               |                                                                                             |
+| `status`                    | `leads_status_enum`     | Không | `'NEW'`              | Xem dưới                                                                                    |
+| `source`                    | `leads_source_enum`     | Không | `'WEBSITE'`          | `WEBSITE`, `ZALO`, `FACEBOOK`, `PHONE`, `REFERRAL`, `WALK_IN`, `OTHER`                      |
+| `province_id`               | `uuid`                  | Không | —                    | FK `provinces(id)`; snapshot                                                                |
+| `district_id`               | `uuid`                  | Có    | `NULL`               |                                                                                             |
+| `claimed_by`                | `uuid`                  | Có    | `NULL`               | FK `users(id)`                                                                              |
+| `claimed_at`                | `timestamptz`           | Có    | `NULL`               |                                                                                             |
+| `claim_expires_at`          | `timestamptz`           | Có    | `NULL`               | Mặc định `claimed_at + 24h`                                                                 |
+| `first_contacted_at`        | `timestamptz`           | Có    | `NULL`               |                                                                                             |
+| `viewing_scheduled_at`      | `timestamptz`           | Có    | `NULL`               |                                                                                             |
+| `viewing_completed_at`      | `timestamptz`           | Có    | `NULL`               |                                                                                             |
+| `closed_at`                 | `timestamptz`           | Có    | `NULL`               |                                                                                             |
+| `closed_reason`             | `text`                  | Có    | `NULL`               |                                                                                             |
+| `lost_reason`               | `lead_lost_reason_enum` | Có    | `NULL`               | Xem dưới                                                                                    |
+| `deal_value`                | `bigint`                | Có    | `NULL`               | Giá trị chốt (tháng hoặc tổng)                                                              |
+| `expected_commission`       | `bigint`                | Có    | `NULL`               | Hoa hồng dự kiến tại thời điểm claim, tính từ `commission_type`/`commission_value` hiệu lực |
+| `actual_commission`         | `bigint`                | Có    | `NULL`               | Hoa hồng thực nhận khi `CLOSED_WON`; do Admin/Moderator xác nhận, ghi audit `LEAD_CLOSED`   |
+| `commission_basis`          | `jsonb`                 | Không | `'{}'`               | Snapshot cách tính: `{ type, value, minAmount, baseAmount, source: 'PROPERTY'               | 'PARTNER' | 'DEFAULT' }` |
+| `duplicate_of_lead_id`      | `uuid`                  | Có    | `NULL`               | FK `leads(id)`                                                                              |
+| `utm`                       | `jsonb`                 | Không | `'{}'`               | `source`, `medium`, `campaign`, `term`, `content`                                           |
+| `ip_hash`                   | `text`                  | Có    | `NULL`               | HMAC IP; không lưu IP thô                                                                   |
+| `user_agent`                | `text`                  | Có    | `NULL`               | Cắt 500 ký tự                                                                               |
+| `created_at`                | `timestamptz`           | Không | `now()`              |                                                                                             |
+| `updated_at`                | `timestamptz`           | Không | `now()`              | Trigger                                                                                     |
 
 **Enum `leads_status_enum`:** `NEW`, `CLAIMED`, `CONTACTED`, `VIEWING_SCHEDULED`, `VIEWING_DONE`, `CLOSED_WON`, `CLOSED_LOST`, `DUPLICATE`, `SPAM`.
 
@@ -1350,17 +1388,17 @@ ALTER TABLE leads ADD CONSTRAINT ck_leads_phone_last4
 
 ### 10.2. `lead_activities`
 
-| Cột | Kiểu | Null | Mặc định | Ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `lead_id` | `uuid` | Không | — | FK `leads(id)` |
-| `actor_id` | `uuid` | Có | `NULL` | FK `users(id)`; null nếu system |
-| `actor_role` | `text` | Có | `NULL` | Snapshot |
-| `type` | `lead_activity_type_enum` | Không | — | Xem dưới |
-| `content` | `text` | Có | `NULL` | Nội dung ghi chú/kết quả |
-| `metadata` | `jsonb` | Không | `'{}'` | `{ fromStatus, toStatus, channel, viewingAt, lostReason }` |
-| `is_system` | `boolean` | Không | `false` | |
-| `created_at` | `timestamptz` | Không | `now()` | |
+| Cột          | Kiểu                      | Null  | Mặc định             | Ghi chú                                                    |
+| ------------ | ------------------------- | ----- | -------------------- | ---------------------------------------------------------- |
+| `id`         | `uuid`                    | Không | `uuid_generate_v7()` | PK                                                         |
+| `lead_id`    | `uuid`                    | Không | —                    | FK `leads(id)`                                             |
+| `actor_id`   | `uuid`                    | Có    | `NULL`               | FK `users(id)`; null nếu system                            |
+| `actor_role` | `text`                    | Có    | `NULL`               | Snapshot                                                   |
+| `type`       | `lead_activity_type_enum` | Không | —                    | Xem dưới                                                   |
+| `content`    | `text`                    | Có    | `NULL`               | Nội dung ghi chú/kết quả                                   |
+| `metadata`   | `jsonb`                   | Không | `'{}'`               | `{ fromStatus, toStatus, channel, viewingAt, lostReason }` |
+| `is_system`  | `boolean`                 | Không | `false`              |                                                            |
+| `created_at` | `timestamptz`             | Không | `now()`              |                                                            |
 
 **Enum `lead_activity_type_enum`:** `CREATED`, `CLAIMED`, `RELEASED`, `CONTACTED`, `VIEWING_SCHEDULED`, `VIEWING_COMPLETED`, `NOTE`, `STATUS_CHANGED`, `CLOSED`, `REVEALED_CONTACT`, `DUPLICATE_MARKED`, `SPAM_MARKED`.
 
@@ -1372,18 +1410,18 @@ ALTER TABLE leads ADD CONSTRAINT ck_leads_phone_last4
 
 Bảng phi chuẩn hóa để kiểm soát hạn mức và báo cáo nhanh; **canonical audit vẫn nằm ở `audit_logs`**.
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `uuid` | Không | PK |
-| `lead_id` | `uuid` | Không | FK `leads(id)` |
-| `actor_id` | `uuid` | Không | FK `users(id)` |
-| `partner_id` | `uuid` | Không | FK `partners(id)` |
-| `fields` | `text[]` | Không | Tập con `OWNER_PHONE`, `BROKER_PHONE`, `EXACT_ADDRESS`, `COMMISSION` |
-| `reason` | `text` | Không | ≥ 10 ký tự |
-| `ip` | `inet` | Có | |
-| `user_agent` | `text` | Có | |
-| `request_id` | `text` | Có | |
-| `created_at` | `timestamptz` | Không | |
+| Cột          | Kiểu          | Null  | Ghi chú                                                              |
+| ------------ | ------------- | ----- | -------------------------------------------------------------------- |
+| `id`         | `uuid`        | Không | PK                                                                   |
+| `lead_id`    | `uuid`        | Không | FK `leads(id)`                                                       |
+| `actor_id`   | `uuid`        | Không | FK `users(id)`                                                       |
+| `partner_id` | `uuid`        | Không | FK `partners(id)`                                                    |
+| `fields`     | `text[]`      | Không | Tập con `OWNER_PHONE`, `BROKER_PHONE`, `EXACT_ADDRESS`, `COMMISSION` |
+| `reason`     | `text`        | Không | ≥ 10 ký tự                                                           |
+| `ip`         | `inet`        | Có    |                                                                      |
+| `user_agent` | `text`        | Có    |                                                                      |
+| `request_id` | `text`        | Có    |                                                                      |
+| `created_at` | `timestamptz` | Không |                                                                      |
 
 **Index:** `idx_contact_reveals_actor_time (actor_id, created_at DESC)`, `idx_contact_reveals_lead (lead_id, created_at DESC)`, `idx_contact_reveals_partner (partner_id, created_at DESC)`.
 
@@ -1401,30 +1439,64 @@ ALTER TABLE contact_reveals ADD CONSTRAINT ck_contact_reveals_reason
 
 **Quy tắc:** insert trong cùng transaction với `audit_logs`; nếu một trong hai fail → rollback toàn bộ. Không cho sửa/xóa.
 
+### 10.4. Chính sách hoa hồng (Quyết định D-04 — 17/11/2026)
+
+Hoa hồng là dữ liệu **nội bộ tuyệt đối**. Không xuất hiện trong bất kỳ DTO public, log, hay JSON-LD.
+
+**Enum `commission_type_enum`:** `PERCENT_FIRST_MONTH` (% tiền thuê tháng đầu), `PERCENT_TOTAL` (% tổng giá trị giao dịch), `FIXED_AMOUNT` (số tiền cố định VND).
+
+**Thứ tự phân giải (override từ cụ thể đến mặc định):**
+
+1. `sale_listing_details.commission_type/commission_value` (chỉ tin SALE).
+2. `properties.commission_type/commission_value` (override theo tài sản).
+3. `partners.commission_type/commission_value` (thỏa thuận riêng với chủ nhà/môi giới).
+4. Mặc định theo `property_category` trong bảng dưới.
+
+**Mức mặc định:**
+
+| Dòng sản phẩm      | `commission_type`     | `commission_value`                                 | `commission_min_amount` | Ghi chú                                                          |
+| ------------------ | --------------------- | -------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `BOARDING_ROOM`    | `PERCENT_FIRST_MONTH` | `50`                                               | `500000`                | 50% tháng đầu, tối thiểu 500.000 VND                             |
+| `APARTMENT_HOUSE`  | `PERCENT_FIRST_MONTH` | `100` nếu `min_lease_months >= 12`, ngược lại `50` | `NULL`                  | Hợp đồng 6–11 tháng áp dụng 50%                                  |
+| `COMMERCIAL_SPACE` | `PERCENT_FIRST_MONTH` | `100`                                              | `NULL`                  | Mặt bằng kinh doanh                                              |
+| `SALE_TRANSFER`    | `PERCENT_TOTAL`       | `2`                                                | `NULL`                  | 2% tổng giá trị; có thể thay bằng `FIXED_AMOUNT` theo thỏa thuận |
+
+**Công thức:**
+
+```
+PERCENT_FIRST_MONTH: round_to_1000(rent_price * value / 100), tối thiểu min_amount
+PERCENT_TOTAL:       round_to_1000(deal_value * value / 100)
+FIXED_AMOUNT:        value
+```
+
+- `expected_commission` tính tại thời điểm claim (snapshot vào `leads.commission_basis`).
+- `actual_commission` chỉ ghi khi lead chuyển `CLOSED_WON`, do `ADMIN`/`MODERATOR` xác nhận; có audit `LEAD_CLOSED`.
+- Không có hóa đơn điện tử ở giai đoạn 1–2; kế toán đối soát thủ công từ `actual_commission` (Quyết định D-03).
+
 ---
 
 ## 11. Nhóm bảng: Audit
 
 ### 11.1. `audit_logs`
 
-| Cột | Kiểu | Null | Mặc định | Ghi chú |
-|---|---|---|---|---|
-| `id` | `uuid` | Không | `uuid_generate_v7()` | PK |
-| `actor_id` | `uuid` | Có | `NULL` | FK `users(id)`; null nếu system |
-| `actor_role` | `text` | Có | `NULL` | Snapshot |
-| `action` | `audit_action_enum` | Không | — | Xem dưới |
-| `resource_type` | `text` | Không | — | `LISTING`, `PROPERTY`, `PARTNER`, `LEAD`, `USER`, `MEDIA`, `ROLE`, `CONFIG` |
-| `resource_id` | `uuid` | Có | `NULL` | |
-| `target_user_id` | `uuid` | Có | `NULL` | Khi hành động lên user/role |
-| `reason` | `text` | Có | `NULL` | Bắt buộc với CONTACT_REVEAL, EXPORT, ROLE_ASSIGN |
-| `ip` | `inet` | Có | `NULL` | |
-| `user_agent` | `text` | Có | `NULL` | Cắt 500 ký tự |
-| `request_id` | `text` | Có | `NULL` | |
-| `before` | `jsonb` | Có | `NULL` | Snapshot trước (không chứa PII thô) |
-| `after` | `jsonb` | Có | `NULL` | Snapshot sau (không chứa PII thô) |
-| `prev_hash` | `char(64)` | Có | `NULL` | Hash bản ghi trước |
-| `entry_hash` | `char(64)` | Không | — | SHA-256 của `prev_hash + payload` |
-| `created_at` | `timestamptz` | Không | `now()` | |
+| Cột              | Kiểu                | Null  | Mặc định             | Ghi chú                                                                     |
+| ---------------- | ------------------- | ----- | -------------------- | --------------------------------------------------------------------------- |
+| `id`             | `uuid`              | Không | `uuid_generate_v7()` | PK                                                                          |
+| `actor_id`       | `uuid`              | Có    | `NULL`               | FK `users(id)`; null nếu system                                             |
+| `actor_role`     | `text`              | Có    | `NULL`               | Snapshot                                                                    |
+| `action`         | `audit_action_enum` | Không | —                    | Xem dưới                                                                    |
+| `resource_type`  | `text`              | Không | —                    | `LISTING`, `PROPERTY`, `PARTNER`, `LEAD`, `USER`, `MEDIA`, `ROLE`, `CONFIG` |
+| `resource_id`    | `uuid`              | Có    | `NULL`               |                                                                             |
+| `target_user_id` | `uuid`              | Có    | `NULL`               | Khi hành động lên user/role                                                 |
+| `reason`         | `text`              | Có    | `NULL`               | Bắt buộc với CONTACT_REVEAL, EXPORT, ROLE_ASSIGN                            |
+| `ip`             | `inet`              | Có    | `NULL`               |                                                                             |
+| `user_agent`     | `text`              | Có    | `NULL`               | Cắt 500 ký tự                                                               |
+| `request_id`     | `text`              | Có    | `NULL`               |                                                                             |
+| `before`         | `jsonb`             | Có    | `NULL`               | Snapshot trước (không chứa PII thô)                                         |
+| `after`          | `jsonb`             | Có    | `NULL`               | Snapshot sau (không chứa PII thô)                                           |
+| `prev_hash`      | `char(64)`          | Có    | `NULL`               | Hash bản ghi trước                                                          |
+| `entry_hash`     | `char(64)`          | Không | —                    | SHA-256 của `prev_hash + payload`                                           |
+| `created_at`     | `timestamptz`       | Không | `now()`              |                                                                             |
 
 **Enum `audit_action_enum`:**
 
@@ -1504,33 +1576,33 @@ FOR EACH ROW EXECUTE FUNCTION compute_audit_entry_hash();
 
 ### 12.1. Bảng tổng hợp index quan trọng
 
-| Index | Bảng | Cột / biểu thức | Loại | Phục vụ |
-|---|---|---|---|---|
-| `idx_properties_exact_location` | `properties` | `exact_location` | GiST | Chống trùng 50m, kiểm tra khoảng cách |
-| `idx_properties_public_location` | `properties` | `public_location` | GiST | Tìm quanh landmark (nguồn phụ) |
-| `idx_listings_location` | `listings` | `public_location` WHERE PUBLISHED | GiST | Tìm quanh landmark, bản đồ |
-| `idx_landmarks_location` | `landmarks` | `location` | GiST | Tâm tìm kiếm |
-| `idx_provinces_boundary` | `provinces` | `boundary` | GiST | Kiểm tra điểm rơi trên đất liền |
-| `idx_listings_search` | `listings` | `search_vector` | GIN | Full-text search |
-| `idx_listings_title_trgm` | `listings` | `title gin_trgm_ops` | GIN | Tìm gần đúng / gợi ý |
-| `idx_landmarks_aliases` | `landmarks` | `aliases` | GIN | Tìm landmark theo viết tắt |
-| `idx_landmarks_name_trgm` | `landmarks` | `name gin_trgm_ops` | GIN | Autocomplete landmark |
-| `idx_property_units_amenities` | `property_units` | `amenities` | GIN | Lọc tiện ích |
-| `idx_rental_details_amenities` | `rental_listing_details` | `amenities` | GIN | Lọc tiện ích trên listing |
-| `idx_listings_public_feed` | `listings` | `(province_id, status, published_at DESC)` | B-tree partial | Feed trang chủ |
-| `idx_listings_price` | `listings` | `price_amount` WHERE PUBLISHED | B-tree | Lọc/sắp xếp giá |
-| `idx_listings_area_m2` | `listings` | `area_m2` WHERE PUBLISHED | B-tree | Lọc diện tích |
-| `idx_listings_type_category` | `listings` | `(listing_type, property_category, status)` | B-tree | Bộ lọc chính |
-| `idx_listings_status_expires` | `listings` | `(status, expires_at)` | B-tree partial | Cron TTL |
-| `uq_listings_active_rent_per_unit` | `listings` | `unit_id` partial | Unique | BR-03 |
-| `uq_listings_province_slug` | `listings` | `(province_id, slug)` | Unique partial | SEO |
-| `idx_leads_queue` | `leads` | `(province_id, created_at)` WHERE NEW | B-tree partial | Hàng đợi lead |
-| `idx_leads_claimed` | `leads` | `(claimed_by, claim_expires_at)` | B-tree partial | Claim hết hạn |
-| `idx_leads_phone_listing` | `leads` | `(customer_phone_hash, listing_id, created_at DESC)` | B-tree | Chống trùng lead |
-| `idx_audit_logs_resource` | `audit_logs` | `(resource_type, resource_id, created_at DESC)` | B-tree | Truy vết |
-| `idx_media_assets_owner` | `media_assets` | `(owner_type, owner_id, sort_order)` | B-tree partial | Gallery |
-| `uq_media_assets_single_cover` | `media_assets` | `(owner_type, owner_id)` WHERE COVER READY | Unique partial | 1 cover/tin |
-| `uq_partners_phone_hash_active` | `partners` | `phone_hash` | Unique partial | BR-05 |
+| Index                              | Bảng                     | Cột / biểu thức                                      | Loại           | Phục vụ                               |
+| ---------------------------------- | ------------------------ | ---------------------------------------------------- | -------------- | ------------------------------------- |
+| `idx_properties_exact_location`    | `properties`             | `exact_location`                                     | GiST           | Chống trùng 50m, kiểm tra khoảng cách |
+| `idx_properties_public_location`   | `properties`             | `public_location`                                    | GiST           | Tìm quanh landmark (nguồn phụ)        |
+| `idx_listings_location`            | `listings`               | `public_location` WHERE PUBLISHED                    | GiST           | Tìm quanh landmark, bản đồ            |
+| `idx_landmarks_location`           | `landmarks`              | `location`                                           | GiST           | Tâm tìm kiếm                          |
+| `idx_provinces_boundary`           | `provinces`              | `boundary`                                           | GiST           | Kiểm tra điểm rơi trên đất liền       |
+| `idx_listings_search`              | `listings`               | `search_vector`                                      | GIN            | Full-text search                      |
+| `idx_listings_title_trgm`          | `listings`               | `title gin_trgm_ops`                                 | GIN            | Tìm gần đúng / gợi ý                  |
+| `idx_landmarks_aliases`            | `landmarks`              | `aliases`                                            | GIN            | Tìm landmark theo viết tắt            |
+| `idx_landmarks_name_trgm`          | `landmarks`              | `name gin_trgm_ops`                                  | GIN            | Autocomplete landmark                 |
+| `idx_property_units_amenities`     | `property_units`         | `amenities`                                          | GIN            | Lọc tiện ích                          |
+| `idx_rental_details_amenities`     | `rental_listing_details` | `amenities`                                          | GIN            | Lọc tiện ích trên listing             |
+| `idx_listings_public_feed`         | `listings`               | `(province_id, status, published_at DESC)`           | B-tree partial | Feed trang chủ                        |
+| `idx_listings_price`               | `listings`               | `price_amount` WHERE PUBLISHED                       | B-tree         | Lọc/sắp xếp giá                       |
+| `idx_listings_area_m2`             | `listings`               | `area_m2` WHERE PUBLISHED                            | B-tree         | Lọc diện tích                         |
+| `idx_listings_type_category`       | `listings`               | `(listing_type, property_category, status)`          | B-tree         | Bộ lọc chính                          |
+| `idx_listings_status_expires`      | `listings`               | `(status, expires_at)`                               | B-tree partial | Cron TTL                              |
+| `uq_listings_active_rent_per_unit` | `listings`               | `unit_id` partial                                    | Unique         | BR-03                                 |
+| `uq_listings_province_slug`        | `listings`               | `(province_id, slug)`                                | Unique partial | SEO                                   |
+| `idx_leads_queue`                  | `leads`                  | `(province_id, created_at)` WHERE NEW                | B-tree partial | Hàng đợi lead                         |
+| `idx_leads_claimed`                | `leads`                  | `(claimed_by, claim_expires_at)`                     | B-tree partial | Claim hết hạn                         |
+| `idx_leads_phone_listing`          | `leads`                  | `(customer_phone_hash, listing_id, created_at DESC)` | B-tree         | Chống trùng lead                      |
+| `idx_audit_logs_resource`          | `audit_logs`             | `(resource_type, resource_id, created_at DESC)`      | B-tree         | Truy vết                              |
+| `idx_media_assets_owner`           | `media_assets`           | `(owner_type, owner_id, sort_order)`                 | B-tree partial | Gallery                               |
+| `uq_media_assets_single_cover`     | `media_assets`           | `(owner_type, owner_id)` WHERE COVER READY           | Unique partial | 1 cover/tin                           |
+| `uq_partners_phone_hash_active`    | `partners`               | `phone_hash`                                         | Unique partial | BR-05                                 |
 
 ### 12.2. Nguyên tắc đánh index
 
@@ -1614,15 +1686,15 @@ WHERE amenities @> '{"aircon": true, "privateWc": true}'::jsonb
 
 ### 13.2. Từ đồng nghĩa & mở rộng truy vấn (tầng ứng dụng)
 
-| Người dùng gõ | Mở rộng |
-|---|---|
-| `trọ`, `phòng trọ`, `nha tro` | `phong tro`, `ky tuc xa`, `ktx`, `sleepbox` |
-| `ktx` | `ky tuc xa`, `ký túc xá`, `dorm` |
-| `căn hộ`, `chung cư` | `can ho`, `studio`, `apartment` |
-| `mặt bằng`, `mb` | `mat bang`, `shophouse`, `kiosk`, `van phong` |
-| `gần đh ct`, `đhct` | `dai hoc can tho` |
-| `y dược`, `đhyd` | `dai hoc y duoc` |
-| `2tr`, `2 triệu`, `2tr5` | chuẩn hóa thành `2000000`, `2500000` (parser số tiền) |
+| Người dùng gõ                 | Mở rộng                                               |
+| ----------------------------- | ----------------------------------------------------- |
+| `trọ`, `phòng trọ`, `nha tro` | `phong tro`, `ky tuc xa`, `ktx`, `sleepbox`           |
+| `ktx`                         | `ky tuc xa`, `ký túc xá`, `dorm`                      |
+| `căn hộ`, `chung cư`          | `can ho`, `studio`, `apartment`                       |
+| `mặt bằng`, `mb`              | `mat bang`, `shophouse`, `kiosk`, `van phong`         |
+| `gần đh ct`, `đhct`           | `dai hoc can tho`                                     |
+| `y dược`, `đhyd`              | `dai hoc y duoc`                                      |
+| `2tr`, `2 triệu`, `2tr5`      | chuẩn hóa thành `2000000`, `2500000` (parser số tiền) |
 
 Bảng mở rộng đặt trong `apps/api/src/modules/search/synonyms.ts` (không hardcode rải rác). Khi thêm tỉnh mới, bổ sung alias landmark tương ứng.
 
@@ -1682,12 +1754,12 @@ packages/db/drizzle/
 
 ### 14.2. Seed
 
-| Loại | Nội dung | Môi trường | Idempotent |
-|---|---|---|---|
-| Reference | 5 role, 63 tỉnh/thành, quận/huyện, phường/xã Cần Thơ | Tất cả | Có (`ON CONFLICT DO NOTHING`) |
-| Landmark | 12+ điểm mốc Cần Thơ | Tất cả | Có |
-| Demo | 10 partner, 8 property, 20 unit, 15 listing, 30 lead | Dev/staging | Có (theo `code`) |
-| Media demo | Ảnh mẫu + video mẫu | Dev/staging | Có |
+| Loại       | Nội dung                                             | Môi trường  | Idempotent                    |
+| ---------- | ---------------------------------------------------- | ----------- | ----------------------------- |
+| Reference  | 5 role, 63 tỉnh/thành, quận/huyện, phường/xã Cần Thơ | Tất cả      | Có (`ON CONFLICT DO NOTHING`) |
+| Landmark   | 12+ điểm mốc Cần Thơ                                 | Tất cả      | Có                            |
+| Demo       | 10 partner, 8 property, 20 unit, 15 listing, 30 lead | Dev/staging | Có (theo `code`)              |
+| Media demo | Ảnh mẫu + video mẫu                                  | Dev/staging | Có                            |
 
 **Cấm seed demo ở production.** Script kiểm tra `NODE_ENV` và `ALLOW_DEMO_SEED=true` mới chạy.
 
@@ -1727,16 +1799,16 @@ Mỗi query trả > 0 → alert P2 (trừ audit chain → P1).
 
 ## 15. Lưu trữ, ẩn danh & xóa dữ liệu
 
-| Dữ liệu | Thời gian lưu | Sau đó |
-|---|---|---|
-| `leads` (đã đóng) | 24 tháng | Ẩn danh: `customer_name = 'Khách'`, `customer_phone_encrypted = NULL`, `customer_email_encrypted = NULL`; giữ hash để thống kê |
-| `lead_activities` | 24 tháng | Xóa nội dung `content` chứa PII, giữ metadata trạng thái |
-| `audit_logs` | 24 tháng | Chuyển file nén + hash manifest sang R2 private; xóa khỏi DB sau xác nhận |
-| `contact_reveals` | 24 tháng | Xóa (audit vẫn còn) |
-| `media_assets` private | Theo hợp đồng + 24 tháng | Xóa object + bản ghi mềm |
-| `media_assets` public original | 90 ngày | Xóa original, giữ variants |
-| Log ứng dụng | 30 ngày | Xóa |
-| Soft-deleted partners/properties/listings | 90 ngày | Xóa cứng nếu không có ràng buộc lịch sử; audit giữ |
+| Dữ liệu                                   | Thời gian lưu            | Sau đó                                                                                                                         |
+| ----------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `leads` (đã đóng)                         | 24 tháng                 | Ẩn danh: `customer_name = 'Khách'`, `customer_phone_encrypted = NULL`, `customer_email_encrypted = NULL`; giữ hash để thống kê |
+| `lead_activities`                         | 24 tháng                 | Xóa nội dung `content` chứa PII, giữ metadata trạng thái                                                                       |
+| `audit_logs`                              | 24 tháng                 | Chuyển file nén + hash manifest sang R2 private; xóa khỏi DB sau xác nhận                                                      |
+| `contact_reveals`                         | 24 tháng                 | Xóa (audit vẫn còn)                                                                                                            |
+| `media_assets` private                    | Theo hợp đồng + 24 tháng | Xóa object + bản ghi mềm                                                                                                       |
+| `media_assets` public original            | 90 ngày                  | Xóa original, giữ variants                                                                                                     |
+| Log ứng dụng                              | 30 ngày                  | Xóa                                                                                                                            |
+| Soft-deleted partners/properties/listings | 90 ngày                  | Xóa cứng nếu không có ràng buộc lịch sử; audit giữ                                                                             |
 
 **Yêu cầu xóa của khách:** nhận qua hotline/email nội bộ; xác minh danh tính; ẩn danh trong 72 giờ; ghi audit `PII_EXPORT`/`PII_DELETE`. Không xóa lead đang gắn tranh chấp hoa hồng (giữ hash + trạng thái, ẩn PII).
 
@@ -1744,22 +1816,22 @@ Mỗi query trả > 0 → alert P2 (trừ audit chain → P1).
 
 ### 16.1. Nguyên tắc chung
 
-| Hạng mục | Quy ước |
-|---|---|
-| Base URL | `https://api.domain.com/api/v1` |
-| Public prefix | `/public/*` — không cần đăng nhập, rate limit theo IP |
-| Internal prefix | `/internal/*` — yêu cầu session cookie + CSRF |
-| Version | Trong path (`/v1`); breaking change → `/v2`, không dùng header version |
-| Content-Type | `application/json; charset=utf-8` |
-| Encoding | UTF-8; tiếng Việt giữ dấu trong `title`/`description` |
-| Date/time | ISO-8601 UTC: `2026-11-17T08:30:00.000Z` |
-| Tiền | Số nguyên VND: `2500000` |
-| Diện tích | Số thực 2 chữ số: `22.5` |
-| Enum | `SCREAMING_SNAKE_CASE` |
-| Null | Trả `null` tường minh cho field có thể null; không bỏ field tùy tiện |
-| Field naming | `camelCase` trong JSON |
-| Request ID | Header `X-Request-Id` (client có thể gửi; server sinh nếu thiếu) |
-| Trace | Header `X-Trace-Id` nội bộ, không trả chi tiết cho client |
+| Hạng mục        | Quy ước                                                                |
+| --------------- | ---------------------------------------------------------------------- |
+| Base URL        | `https://api.domain.com/api/v1`                                        |
+| Public prefix   | `/public/*` — không cần đăng nhập, rate limit theo IP                  |
+| Internal prefix | `/internal/*` — yêu cầu session cookie + CSRF                          |
+| Version         | Trong path (`/v1`); breaking change → `/v2`, không dùng header version |
+| Content-Type    | `application/json; charset=utf-8`                                      |
+| Encoding        | UTF-8; tiếng Việt giữ dấu trong `title`/`description`                  |
+| Date/time       | ISO-8601 UTC: `2026-11-17T08:30:00.000Z`                               |
+| Tiền            | Số nguyên VND: `2500000`                                               |
+| Diện tích       | Số thực 2 chữ số: `22.5`                                               |
+| Enum            | `SCREAMING_SNAKE_CASE`                                                 |
+| Null            | Trả `null` tường minh cho field có thể null; không bỏ field tùy tiện   |
+| Field naming    | `camelCase` trong JSON                                                 |
+| Request ID      | Header `X-Request-Id` (client có thể gửi; server sinh nếu thiếu)       |
+| Trace           | Header `X-Trace-Id` nội bộ, không trả chi tiết cho client              |
 
 ### 16.2. Envelope
 
@@ -1767,7 +1839,7 @@ Mỗi query trả > 0 → alert P2 (trừ audit chain → P1).
 
 ```json
 {
-  "data": { },
+  "data": {},
   "meta": {
     "requestId": "01J8Z9K3M4N5P6Q7R8S9T0AB"
   }
@@ -1797,9 +1869,7 @@ Mỗi query trả > 0 → alert P2 (trừ audit chain → P1).
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Dữ liệu không hợp lệ.",
-    "details": [
-      { "field": "priceMin", "code": "TOO_SMALL", "message": "Giá tối thiểu phải ≥ 0." }
-    ],
+    "details": [{ "field": "priceMin", "code": "TOO_SMALL", "message": "Giá tối thiểu phải ≥ 0." }],
     "requestId": "01J8Z9K3M4N5P6Q7R8S9T0AB"
   }
 }
@@ -1825,11 +1895,11 @@ Mỗi query trả > 0 → alert P2 (trừ audit chain → P1).
 
 ### 16.5. Phân trang & sắp xếp
 
-| Tham số | Kiểu | Mặc định | Giới hạn |
-|---|---|---|---|
-| `page` | integer | 1 | ≥ 1, tối đa 100 |
-| `pageSize` | integer | 20 | 1–100 |
-| `sort` | enum | `newest` | `newest`, `price_asc`, `price_desc`, `area_asc`, `area_desc`, `distance`, `featured` |
+| Tham số    | Kiểu    | Mặc định | Giới hạn                                                                             |
+| ---------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| `page`     | integer | 1        | ≥ 1, tối đa 100                                                                      |
+| `pageSize` | integer | 20       | 1–100                                                                                |
+| `sort`     | enum    | `newest` | `newest`, `price_asc`, `price_desc`, `area_asc`, `area_desc`, `distance`, `featured` |
 
 - `sort=distance` chỉ hợp lệ khi có `landmarkId` hoặc `landmarkSlug`.
 - Khi vượt `page` tối đa → `422 PAGINATION_LIMIT`.
@@ -1837,37 +1907,37 @@ Mỗi query trả > 0 → alert P2 (trừ audit chain → P1).
 
 ### 16.6. Lọc công khai
 
-| Tham số | Kiểu | Ghi chú |
-|---|---|---|
-| `province` | string (code hoặc slug) | Bắt buộc ở production; mặc định `can-tho` nếu thiếu |
-| `district` | string (code hoặc slug) | |
-| `ward` | string (code hoặc slug) | |
-| `category` | enum, lặp lại hoặc phẩy | `BOARDING_ROOM`, `APARTMENT_HOUSE`, `COMMERCIAL_SPACE`, `SALE_TRANSFER` |
-| `listingType` | enum | `RENT`, `SALE` |
-| `priceMin` / `priceMax` | integer (VND) | `priceMin ≤ priceMax` |
-| `areaMin` / `areaMax` | number (m²) | |
-| `bedroomsMin` | integer | 0–10 |
-| `amenities` | danh sách | AND; ví dụ `aircon,privateWc,parking` |
-| `furnished` | enum | `UNFURNISHED`, `BASIC`, `FULL`, `LUXURY` |
-| `landmarkId` / `landmarkSlug` | uuid / string | Tìm quanh điểm mốc |
-| `radiusM` | integer | 100–10.000; mặc định 2.000 khi có landmark |
-| `q` | string | ≤ 200 ký tự; FTS + trigram |
-| `hasVideo` | boolean | |
-| `verifiedOnly` | boolean | Mặc định `true` — chỉ tin còn hạn |
-| `featured` | boolean | |
+| Tham số                       | Kiểu                    | Ghi chú                                                                 |
+| ----------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `province`                    | string (code hoặc slug) | Bắt buộc ở production; mặc định `can-tho` nếu thiếu                     |
+| `district`                    | string (code hoặc slug) |                                                                         |
+| `ward`                        | string (code hoặc slug) |                                                                         |
+| `category`                    | enum, lặp lại hoặc phẩy | `BOARDING_ROOM`, `APARTMENT_HOUSE`, `COMMERCIAL_SPACE`, `SALE_TRANSFER` |
+| `listingType`                 | enum                    | `RENT`, `SALE`                                                          |
+| `priceMin` / `priceMax`       | integer (VND)           | `priceMin ≤ priceMax`                                                   |
+| `areaMin` / `areaMax`         | number (m²)             |                                                                         |
+| `bedroomsMin`                 | integer                 | 0–10                                                                    |
+| `amenities`                   | danh sách               | AND; ví dụ `aircon,privateWc,parking`                                   |
+| `furnished`                   | enum                    | `UNFURNISHED`, `BASIC`, `FULL`, `LUXURY`                                |
+| `landmarkId` / `landmarkSlug` | uuid / string           | Tìm quanh điểm mốc                                                      |
+| `radiusM`                     | integer                 | 100–10.000; mặc định 2.000 khi có landmark                              |
+| `q`                           | string                  | ≤ 200 ký tự; FTS + trigram                                              |
+| `hasVideo`                    | boolean                 |                                                                         |
+| `verifiedOnly`                | boolean                 | Mặc định `true` — chỉ tin còn hạn                                       |
+| `featured`                    | boolean                 |                                                                         |
 
 **Quy tắc:** `verifiedOnly=false` không được phép trên public; chỉ internal dùng để xem tin `NEEDS_VERIFICATION`.
 
 ### 16.7. Cache & headers
 
-| Endpoint | Cache-Control |
-|---|---|
-| `GET /public/listings` | `public, s-maxage=60, stale-while-revalidate=300` |
+| Endpoint                     | Cache-Control                                      |
+| ---------------------------- | -------------------------------------------------- |
+| `GET /public/listings`       | `public, s-maxage=60, stale-while-revalidate=300`  |
 | `GET /public/listings/:slug` | `public, s-maxage=300, stale-while-revalidate=600` |
-| `GET /public/landmarks` | `public, s-maxage=3600` |
-| `POST /public/leads` | `no-store` |
-| Toàn bộ `/internal/*` | `no-store` |
-| `contact-reveal` | `no-store`, `Pragma: no-cache` |
+| `GET /public/landmarks`      | `public, s-maxage=3600`                            |
+| `POST /public/leads`         | `no-store`                                         |
+| Toàn bộ `/internal/*`        | `no-store`                                         |
+| `contact-reveal`             | `no-store`, `Pragma: no-cache`                     |
 
 - Trả `ETag` cho GET public; hỗ trợ `If-None-Match` → 304.
 - Nén Brotli/gzip cho JSON > 1KB.
@@ -1890,128 +1960,128 @@ Không tiết lộ thuật toán; chỉ trả số còn lại tương đối.
 
 ### 17.1. Public API
 
-| # | Method | Path | Mô tả | Auth | Rate limit |
-|---|---|---|---|---|---|
-| P-01 | GET | `/public/listings` | Tìm/lọc danh sách tin | Không | 120/phút/IP |
-| P-02 | GET | `/public/listings/:slug` | Chi tiết tin theo slug | Không | 60/phút/IP |
-| P-03 | GET | `/public/listings/:id/similar` | Tin tương tự | Không | 60/phút/IP |
-| P-04 | GET | `/public/listings/map` | Danh sách rút gọn cho bản đồ (bbox hoặc landmark) | Không | 60/phút/IP |
-| P-05 | GET | `/public/landmarks` | Danh sách điểm mốc theo tỉnh/quận | Không | 120/phút/IP |
-| P-06 | GET | `/public/landmarks/:slug` | Chi tiết điểm mốc + số tin quanh | Không | 60/phút/IP |
-| P-07 | GET | `/public/locations/provinces` | Tỉnh/thành đang hoạt động | Không | 60/phút/IP |
-| P-08 | GET | `/public/locations/provinces/:code/districts` | Quận/huyện | Không | 120/phút/IP |
-| P-09 | GET | `/public/locations/districts/:code/wards` | Phường/xã | Không | 120/phút/IP |
-| P-10 | GET | `/public/home` | Dữ liệu trang chủ (featured, theo khu vực, theo trường) | Không | 60/phút/IP |
-| P-11 | GET | `/public/search/suggestions` | Gợi ý từ khóa/landmark | Không | 60/phút/IP |
-| P-12 | POST | `/public/leads` | Tạo yêu cầu đặt lịch/tư vấn | Không | 5/phút/IP, 20/giờ/IP |
-| P-13 | POST | `/public/leads/lookup` | Tra cứu trạng thái lead bằng mã + 4 số cuối | Không | 5/phút/IP |
-| P-14 | GET | `/public/sitemap-index.xml` | Sitemap index (hoặc do web sinh) | Không | 10/phút/IP |
-| P-15 | GET | `/public/health` | Health công khai tối giản | Không | 60/phút/IP |
+| #    | Method | Path                                          | Mô tả                                                   | Auth  | Rate limit           |
+| ---- | ------ | --------------------------------------------- | ------------------------------------------------------- | ----- | -------------------- |
+| P-01 | GET    | `/public/listings`                            | Tìm/lọc danh sách tin                                   | Không | 120/phút/IP          |
+| P-02 | GET    | `/public/listings/:slug`                      | Chi tiết tin theo slug                                  | Không | 60/phút/IP           |
+| P-03 | GET    | `/public/listings/:id/similar`                | Tin tương tự                                            | Không | 60/phút/IP           |
+| P-04 | GET    | `/public/listings/map`                        | Danh sách rút gọn cho bản đồ (bbox hoặc landmark)       | Không | 60/phút/IP           |
+| P-05 | GET    | `/public/landmarks`                           | Danh sách điểm mốc theo tỉnh/quận                       | Không | 120/phút/IP          |
+| P-06 | GET    | `/public/landmarks/:slug`                     | Chi tiết điểm mốc + số tin quanh                        | Không | 60/phút/IP           |
+| P-07 | GET    | `/public/locations/provinces`                 | Tỉnh/thành đang hoạt động                               | Không | 60/phút/IP           |
+| P-08 | GET    | `/public/locations/provinces/:code/districts` | Quận/huyện                                              | Không | 120/phút/IP          |
+| P-09 | GET    | `/public/locations/districts/:code/wards`     | Phường/xã                                               | Không | 120/phút/IP          |
+| P-10 | GET    | `/public/home`                                | Dữ liệu trang chủ (featured, theo khu vực, theo trường) | Không | 60/phút/IP           |
+| P-11 | GET    | `/public/search/suggestions`                  | Gợi ý từ khóa/landmark                                  | Không | 60/phút/IP           |
+| P-12 | POST   | `/public/leads`                               | Tạo yêu cầu đặt lịch/tư vấn                             | Không | 5/phút/IP, 20/giờ/IP |
+| P-13 | POST   | `/public/leads/lookup`                        | Tra cứu trạng thái lead bằng mã + 4 số cuối             | Không | 5/phút/IP            |
+| P-14 | GET    | `/public/sitemap-index.xml`                   | Sitemap index (hoặc do web sinh)                        | Không | 10/phút/IP           |
+| P-15 | GET    | `/public/health`                              | Health công khai tối giản                               | Không | 60/phút/IP           |
 
 ### 17.2. Internal API — Auth & User
 
-| # | Method | Path | Mô tả | Permission |
-|---|---|---|---|---|
-| A-01 | POST | `/internal/auth/login` | Đăng nhập bước 1 | Public nội bộ |
-| A-02 | POST | `/internal/auth/2fa/verify` | Xác thực TOTP/recovery | MFA challenge |
-| A-03 | POST | `/internal/auth/2fa/setup` | Tạo secret + QR | Đã đăng nhập |
-| A-04 | POST | `/internal/auth/2fa/enable` | Xác nhận bật 2FA | Đã đăng nhập |
-| A-05 | POST | `/internal/auth/2fa/disable` | Tắt 2FA (cần mật khẩu + 2FA) | Đã đăng nhập |
-| A-06 | POST | `/internal/auth/refresh` | Xoay refresh token | Refresh cookie |
-| A-07 | POST | `/internal/auth/logout` | Thu hồi session hiện tại | Đã đăng nhập |
-| A-08 | POST | `/internal/auth/logout-all` | Thu hồi mọi session | Đã đăng nhập |
-| A-09 | GET | `/internal/auth/me` | Thông tin user + quyền | Đã đăng nhập |
-| A-10 | POST | `/internal/auth/password/change` | Đổi mật khẩu | Đã đăng nhập |
-| A-11 | GET | `/internal/auth/sessions` | Danh sách session | Đã đăng nhập |
-| A-12 | DELETE | `/internal/auth/sessions/:id` | Thu hồi session cụ thể | Chủ sở hữu |
-| U-01 | GET | `/internal/users` | Danh sách nhân sự | `user:read` |
-| U-02 | POST | `/internal/users` | Tạo nhân sự | `user:create` |
-| U-03 | GET | `/internal/users/:id` | Chi tiết nhân sự | `user:read` |
-| U-04 | PATCH | `/internal/users/:id` | Cập nhật hồ sơ | `user:update` |
-| U-05 | POST | `/internal/users/:id/roles` | Gán role | `role:assign` |
-| U-06 | DELETE | `/internal/users/:id/roles/:roleCode` | Thu hồi role | `role:assign` |
-| U-07 | POST | `/internal/users/:id/deactivate` | Vô hiệu hóa | `user:deactivate` |
-| U-08 | POST | `/internal/users/:id/reactivate` | Kích hoạt lại | `user:update` |
-| U-09 | PUT | `/internal/users/:id/province-scopes` | Gán phạm vi tỉnh | `role:assign` |
+| #    | Method | Path                                  | Mô tả                        | Permission        |
+| ---- | ------ | ------------------------------------- | ---------------------------- | ----------------- |
+| A-01 | POST   | `/internal/auth/login`                | Đăng nhập bước 1             | Public nội bộ     |
+| A-02 | POST   | `/internal/auth/2fa/verify`           | Xác thực TOTP/recovery       | MFA challenge     |
+| A-03 | POST   | `/internal/auth/2fa/setup`            | Tạo secret + QR              | Đã đăng nhập      |
+| A-04 | POST   | `/internal/auth/2fa/enable`           | Xác nhận bật 2FA             | Đã đăng nhập      |
+| A-05 | POST   | `/internal/auth/2fa/disable`          | Tắt 2FA (cần mật khẩu + 2FA) | Đã đăng nhập      |
+| A-06 | POST   | `/internal/auth/refresh`              | Xoay refresh token           | Refresh cookie    |
+| A-07 | POST   | `/internal/auth/logout`               | Thu hồi session hiện tại     | Đã đăng nhập      |
+| A-08 | POST   | `/internal/auth/logout-all`           | Thu hồi mọi session          | Đã đăng nhập      |
+| A-09 | GET    | `/internal/auth/me`                   | Thông tin user + quyền       | Đã đăng nhập      |
+| A-10 | POST   | `/internal/auth/password/change`      | Đổi mật khẩu                 | Đã đăng nhập      |
+| A-11 | GET    | `/internal/auth/sessions`             | Danh sách session            | Đã đăng nhập      |
+| A-12 | DELETE | `/internal/auth/sessions/:id`         | Thu hồi session cụ thể       | Chủ sở hữu        |
+| U-01 | GET    | `/internal/users`                     | Danh sách nhân sự            | `user:read`       |
+| U-02 | POST   | `/internal/users`                     | Tạo nhân sự                  | `user:create`     |
+| U-03 | GET    | `/internal/users/:id`                 | Chi tiết nhân sự             | `user:read`       |
+| U-04 | PATCH  | `/internal/users/:id`                 | Cập nhật hồ sơ               | `user:update`     |
+| U-05 | POST   | `/internal/users/:id/roles`           | Gán role                     | `role:assign`     |
+| U-06 | DELETE | `/internal/users/:id/roles/:roleCode` | Thu hồi role                 | `role:assign`     |
+| U-07 | POST   | `/internal/users/:id/deactivate`      | Vô hiệu hóa                  | `user:deactivate` |
+| U-08 | POST   | `/internal/users/:id/reactivate`      | Kích hoạt lại                | `user:update`     |
+| U-09 | PUT    | `/internal/users/:id/province-scopes` | Gán phạm vi tỉnh             | `role:assign`     |
 
 ### 17.3. Internal API — Partner, Property, Unit
 
-| # | Method | Path | Mô tả | Permission |
-|---|---|---|---|---|
-| N-01 | GET | `/internal/partners` | Danh sách partner (mask SĐT) | `partner:read:masked` |
-| N-02 | POST | `/internal/partners` | Tạo partner | `partner:create` |
-| N-03 | GET | `/internal/partners/:id` | Chi tiết (mask SĐT) | `partner:read:masked` |
-| N-04 | PATCH | `/internal/partners/:id` | Cập nhật | `partner:update` |
-| N-05 | DELETE | `/internal/partners/:id` | Xóa mềm | `partner:delete` |
-| N-06 | POST | `/internal/partners/check-duplicate` | Kiểm tra trùng SĐT | `partner:create` |
-| R-01 | GET | `/internal/properties` | Danh sách tài sản | `property:read:internal` |
-| R-02 | POST | `/internal/properties` | Tạo tài sản | `property:create` |
-| R-03 | GET | `/internal/properties/:id` | Chi tiết (có exact, nội bộ) | `property:read:internal` |
-| R-04 | PATCH | `/internal/properties/:id` | Cập nhật | `property:update:own/any` |
-| R-05 | DELETE | `/internal/properties/:id` | Xóa mềm | `property:update:any` |
-| R-06 | POST | `/internal/properties/check-duplicate` | Kiểm tra trùng 50m + SĐT | `property:create` |
-| R-07 | POST | `/internal/properties/:id/merge` | Gộp tài sản trùng | `property:merge` |
-| R-08 | GET | `/internal/properties/:id/units` | Danh sách unit | `property:read:internal` |
-| R-09 | POST | `/internal/properties/:id/units` | Tạo unit | `property:create` |
-| R-10 | PATCH | `/internal/units/:id` | Cập nhật unit | `property:update:own/any` |
-| R-11 | DELETE | `/internal/units/:id` | Xóa mềm unit | `property:update:any` |
+| #    | Method | Path                                   | Mô tả                        | Permission                |
+| ---- | ------ | -------------------------------------- | ---------------------------- | ------------------------- |
+| N-01 | GET    | `/internal/partners`                   | Danh sách partner (mask SĐT) | `partner:read:masked`     |
+| N-02 | POST   | `/internal/partners`                   | Tạo partner                  | `partner:create`          |
+| N-03 | GET    | `/internal/partners/:id`               | Chi tiết (mask SĐT)          | `partner:read:masked`     |
+| N-04 | PATCH  | `/internal/partners/:id`               | Cập nhật                     | `partner:update`          |
+| N-05 | DELETE | `/internal/partners/:id`               | Xóa mềm                      | `partner:delete`          |
+| N-06 | POST   | `/internal/partners/check-duplicate`   | Kiểm tra trùng SĐT           | `partner:create`          |
+| R-01 | GET    | `/internal/properties`                 | Danh sách tài sản            | `property:read:internal`  |
+| R-02 | POST   | `/internal/properties`                 | Tạo tài sản                  | `property:create`         |
+| R-03 | GET    | `/internal/properties/:id`             | Chi tiết (có exact, nội bộ)  | `property:read:internal`  |
+| R-04 | PATCH  | `/internal/properties/:id`             | Cập nhật                     | `property:update:own/any` |
+| R-05 | DELETE | `/internal/properties/:id`             | Xóa mềm                      | `property:update:any`     |
+| R-06 | POST   | `/internal/properties/check-duplicate` | Kiểm tra trùng 50m + SĐT     | `property:create`         |
+| R-07 | POST   | `/internal/properties/:id/merge`       | Gộp tài sản trùng            | `property:merge`          |
+| R-08 | GET    | `/internal/properties/:id/units`       | Danh sách unit               | `property:read:internal`  |
+| R-09 | POST   | `/internal/properties/:id/units`       | Tạo unit                     | `property:create`         |
+| R-10 | PATCH  | `/internal/units/:id`                  | Cập nhật unit                | `property:update:own/any` |
+| R-11 | DELETE | `/internal/units/:id`                  | Xóa mềm unit                 | `property:update:any`     |
 
 ### 17.4. Internal API — Listing & Moderation
 
-| # | Method | Path | Mô tả | Permission |
-|---|---|---|---|---|
-| L-01 | GET | `/internal/listings` | Danh sách nội bộ, filter theo trạng thái | `listing:read:internal` |
-| L-02 | POST | `/internal/listings` | Tạo DRAFT | `listing:create` |
-| L-03 | GET | `/internal/listings/:id` | Chi tiết nội bộ | `listing:read:internal` |
-| L-04 | PATCH | `/internal/listings/:id` | Cập nhật | `listing:update:own/any` |
-| L-05 | DELETE | `/internal/listings/:id` | Xóa mềm (chỉ DRAFT) | `listing:update:own/any` |
-| L-06 | POST | `/internal/listings/:id/submit` | Gửi duyệt | `listing:submit` |
-| L-07 | POST | `/internal/listings/:id/duplicate` | Nhân bản thành DRAFT mới | `listing:create` |
-| L-08 | GET | `/internal/listings/:id/preview` | Xem trước như public | `listing:read:internal` |
-| M-01 | GET | `/internal/moderation/queue` | Hàng đợi duyệt | `moderation:queue` |
-| M-02 | GET | `/internal/moderation/listings/:id` | Chi tiết để duyệt + checklist | `moderation:review` |
-| M-03 | POST | `/internal/moderation/listings/:id/approve` | Duyệt | `listing:approve` |
-| M-04 | POST | `/internal/moderation/listings/:id/reject` | Từ chối | `listing:reject` |
-| M-05 | POST | `/internal/moderation/listings/:id/request-changes` | Yêu cầu sửa | `listing:reject` |
-| M-06 | POST | `/internal/moderation/listings/:id/unpublish` | Tạm ẩn | `listing:archive` |
-| M-07 | POST | `/internal/moderation/listings/:id/republish` | Hiện lại | `listing:archive` |
-| M-08 | POST | `/internal/moderation/listings/:id/reverify` | Xác minh lại | `listing:reverify` |
-| M-09 | POST | `/internal/moderation/listings/:id/archive` | Lưu trữ | `listing:archive` |
-| M-10 | POST | `/internal/moderation/listings/:id/reopen` | Mở lại từ RENTED_SOLD | `listing:archive` |
-| M-11 | GET | `/internal/moderation/listings/:id/history` | Lịch sử duyệt | `moderation:audit:read` |
+| #    | Method | Path                                                | Mô tả                                    | Permission               |
+| ---- | ------ | --------------------------------------------------- | ---------------------------------------- | ------------------------ |
+| L-01 | GET    | `/internal/listings`                                | Danh sách nội bộ, filter theo trạng thái | `listing:read:internal`  |
+| L-02 | POST   | `/internal/listings`                                | Tạo DRAFT                                | `listing:create`         |
+| L-03 | GET    | `/internal/listings/:id`                            | Chi tiết nội bộ                          | `listing:read:internal`  |
+| L-04 | PATCH  | `/internal/listings/:id`                            | Cập nhật                                 | `listing:update:own/any` |
+| L-05 | DELETE | `/internal/listings/:id`                            | Xóa mềm (chỉ DRAFT)                      | `listing:update:own/any` |
+| L-06 | POST   | `/internal/listings/:id/submit`                     | Gửi duyệt                                | `listing:submit`         |
+| L-07 | POST   | `/internal/listings/:id/duplicate`                  | Nhân bản thành DRAFT mới                 | `listing:create`         |
+| L-08 | GET    | `/internal/listings/:id/preview`                    | Xem trước như public                     | `listing:read:internal`  |
+| M-01 | GET    | `/internal/moderation/queue`                        | Hàng đợi duyệt                           | `moderation:queue`       |
+| M-02 | GET    | `/internal/moderation/listings/:id`                 | Chi tiết để duyệt + checklist            | `moderation:review`      |
+| M-03 | POST   | `/internal/moderation/listings/:id/approve`         | Duyệt                                    | `listing:approve`        |
+| M-04 | POST   | `/internal/moderation/listings/:id/reject`          | Từ chối                                  | `listing:reject`         |
+| M-05 | POST   | `/internal/moderation/listings/:id/request-changes` | Yêu cầu sửa                              | `listing:reject`         |
+| M-06 | POST   | `/internal/moderation/listings/:id/unpublish`       | Tạm ẩn                                   | `listing:archive`        |
+| M-07 | POST   | `/internal/moderation/listings/:id/republish`       | Hiện lại                                 | `listing:archive`        |
+| M-08 | POST   | `/internal/moderation/listings/:id/reverify`        | Xác minh lại                             | `listing:reverify`       |
+| M-09 | POST   | `/internal/moderation/listings/:id/archive`         | Lưu trữ                                  | `listing:archive`        |
+| M-10 | POST   | `/internal/moderation/listings/:id/reopen`          | Mở lại từ RENTED_SOLD                    | `listing:archive`        |
+| M-11 | GET    | `/internal/moderation/listings/:id/history`         | Lịch sử duyệt                            | `moderation:audit:read`  |
 
 ### 17.5. Internal API — Lead, Media, Audit
 
-| # | Method | Path | Mô tả | Permission |
-|---|---|---|---|---|
-| D-01 | GET | `/internal/leads` | Hàng đợi lead | `lead:read:queue` |
-| D-02 | GET | `/internal/leads/:id` | Chi tiết lead (SĐT mask) | `lead:read:queue` |
-| D-03 | POST | `/internal/leads/:id/claim` | Nhận xử lý 24h | `lead:claim` |
-| D-04 | POST | `/internal/leads/:id/release` | Nhả lead | `lead:update:own` |
-| D-05 | PATCH | `/internal/leads/:id/status` | Chuyển trạng thái | `lead:update:own` |
-| D-06 | POST | `/internal/leads/:id/activities` | Ghi hoạt động | `lead:update:own` |
-| D-07 | POST | `/internal/leads/:id/contact-reveal` | Mở khóa SĐT/địa chỉ/hoa hồng | `lead:contact:reveal` |
-| D-08 | POST | `/internal/leads/:id/mark-duplicate` | Đánh dấu trùng | `lead:update:own` |
-| D-09 | POST | `/internal/leads/:id/mark-spam` | Đánh dấu spam | `lead:update:own` |
-| D-10 | GET | `/internal/leads/:id/activities` | Lịch sử chăm sóc | `lead:read:queue` |
-| D-11 | GET | `/internal/leads/export` | Export CSV (mask PII) | `lead:read:all` |
-| E-01 | POST | `/internal/media/presign` | Lấy URL upload | `media:upload` |
-| E-02 | POST | `/internal/media/:id/complete` | Xác nhận upload | `media:upload` |
-| E-03 | GET | `/internal/media/:id` | Metadata media | `media:upload` |
-| E-04 | DELETE | `/internal/media/:id` | Xóa mềm | `media:delete:own/any` |
-| E-05 | POST | `/internal/media/reorder` | Sắp xếp gallery | `media:upload` |
-| E-06 | GET | `/internal/media/:id/private-url` | Signed URL ≤ 300s | `media:private:read` |
-| T-01 | GET | `/internal/audit/logs` | Truy vấn audit | `audit:read` |
-| T-02 | GET | `/internal/audit/contact-reveals` | Báo cáo reveal | `audit:read` |
-| T-03 | POST | `/internal/audit/export` | Export audit | `audit:export` |
+| #    | Method | Path                                 | Mô tả                        | Permission             |
+| ---- | ------ | ------------------------------------ | ---------------------------- | ---------------------- |
+| D-01 | GET    | `/internal/leads`                    | Hàng đợi lead                | `lead:read:queue`      |
+| D-02 | GET    | `/internal/leads/:id`                | Chi tiết lead (SĐT mask)     | `lead:read:queue`      |
+| D-03 | POST   | `/internal/leads/:id/claim`          | Nhận xử lý 24h               | `lead:claim`           |
+| D-04 | POST   | `/internal/leads/:id/release`        | Nhả lead                     | `lead:update:own`      |
+| D-05 | PATCH  | `/internal/leads/:id/status`         | Chuyển trạng thái            | `lead:update:own`      |
+| D-06 | POST   | `/internal/leads/:id/activities`     | Ghi hoạt động                | `lead:update:own`      |
+| D-07 | POST   | `/internal/leads/:id/contact-reveal` | Mở khóa SĐT/địa chỉ/hoa hồng | `lead:contact:reveal`  |
+| D-08 | POST   | `/internal/leads/:id/mark-duplicate` | Đánh dấu trùng               | `lead:update:own`      |
+| D-09 | POST   | `/internal/leads/:id/mark-spam`      | Đánh dấu spam                | `lead:update:own`      |
+| D-10 | GET    | `/internal/leads/:id/activities`     | Lịch sử chăm sóc             | `lead:read:queue`      |
+| D-11 | GET    | `/internal/leads/export`             | Export CSV (mask PII)        | `lead:read:all`        |
+| E-01 | POST   | `/internal/media/presign`            | Lấy URL upload               | `media:upload`         |
+| E-02 | POST   | `/internal/media/:id/complete`       | Xác nhận upload              | `media:upload`         |
+| E-03 | GET    | `/internal/media/:id`                | Metadata media               | `media:upload`         |
+| E-04 | DELETE | `/internal/media/:id`                | Xóa mềm                      | `media:delete:own/any` |
+| E-05 | POST   | `/internal/media/reorder`            | Sắp xếp gallery              | `media:upload`         |
+| E-06 | GET    | `/internal/media/:id/private-url`    | Signed URL ≤ 300s            | `media:private:read`   |
+| T-01 | GET    | `/internal/audit/logs`               | Truy vấn audit               | `audit:read`           |
+| T-02 | GET    | `/internal/audit/contact-reveals`    | Báo cáo reveal               | `audit:read`           |
+| T-03 | POST   | `/internal/audit/export`             | Export audit                 | `audit:export`         |
 
 ### 17.6. Health & vận hành
 
-| Method | Path | Mô tả | Auth |
-|---|---|---|---|
-| GET | `/health` | Liveness (không chạm DB) | Không |
-| GET | `/health/ready` | Readiness (DB + Redis) | Nội bộ |
-| GET | `/metrics` | Prometheus metrics | Nội bộ / mTLS |
+| Method | Path            | Mô tả                    | Auth          |
+| ------ | --------------- | ------------------------ | ------------- |
+| GET    | `/health`       | Liveness (không chạm DB) | Không         |
+| GET    | `/health/ready` | Readiness (DB + Redis)   | Nội bộ        |
+| GET    | `/metrics`      | Prometheus metrics       | Nội bộ / mTLS |
 
 ## 18. Đặc tả chi tiết một số endpoint cốt lõi
 
@@ -2236,7 +2306,11 @@ GET /api/v1/public/listings
     "code": "LISTING_GONE",
     "message": "Tin đăng đã hết hạn xác minh. Vui lòng xem các tin tương tự.",
     "details": [
-      { "field": "similarUrl", "code": "INFO", "message": "/api/v1/public/listings?district=ninh-kieu&category=BOARDING_ROOM" }
+      {
+        "field": "similarUrl",
+        "code": "INFO",
+        "message": "/api/v1/public/listings?district=ninh-kieu&category=BOARDING_ROOM"
+      }
     ],
     "requestId": "01J8Z9K3M4N5P6Q7R8S9T0AD"
   }
@@ -2306,15 +2380,15 @@ Không trả SĐT đầy đủ, không trả ID nội bộ của partner.
 
 **Lỗi thường gặp:**
 
-| HTTP | Code | Khi nào |
-|---|---|---|
-| 400 | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu header |
-| 409 | `IDEMPOTENCY_CONFLICT` | Cùng key, payload khác |
-| 410 | `LISTING_GONE` | Tin hết hạn/không PUBLISHED |
-| 422 | `VALIDATION_ERROR` | Thiếu trường, SĐT sai |
-| 422 | `PHONE_IN_MESSAGE` | Message chứa SĐT |
-| 429 | `RATE_LIMITED` | Quá 5/phút/IP |
-| 409 | `DUPLICATE_LEAD` | Cùng SĐT + listing trong 24h (trả lead cũ) |
+| HTTP | Code                       | Khi nào                                    |
+| ---- | -------------------------- | ------------------------------------------ |
+| 400  | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu header                               |
+| 409  | `IDEMPOTENCY_CONFLICT`     | Cùng key, payload khác                     |
+| 410  | `LISTING_GONE`             | Tin hết hạn/không PUBLISHED                |
+| 422  | `VALIDATION_ERROR`         | Thiếu trường, SĐT sai                      |
+| 422  | `PHONE_IN_MESSAGE`         | Message chứa SĐT                           |
+| 429  | `RATE_LIMITED`             | Quá 5/phút/IP                              |
+| 409  | `DUPLICATE_LEAD`           | Cùng SĐT + listing trong 24h (trả lead cũ) |
 
 ### 18.4. `POST /internal/leads/:id/claim`
 
@@ -2434,15 +2508,15 @@ Pragma: no-cache
 
 **Điều kiện & lỗi:**
 
-| HTTP | Code | Khi nào |
-|---|---|---|
-| 403 | `CLAIM_REQUIRED` | Lead chưa được claim bởi caller |
-| 403 | `CLAIM_EXPIRED` | `claim_expires_at <= now()` |
-| 409 | `LEAD_STATUS_INVALID` | Trạng thái không cho reveal |
-| 422 | `REVEAL_REASON_REQUIRED` | Thiếu reason hoặc < 10 ký tự |
-| 422 | `REVEAL_FIELDS_INVALID` | Field ngoài danh sách |
-| 429 | `REVEAL_RATE_LIMITED` | Quá 30/giờ hoặc 200/ngày |
-| 500 | `AUDIT_WRITE_FAILED` | Ghi audit thất bại → rollback, không trả số |
+| HTTP | Code                     | Khi nào                                     |
+| ---- | ------------------------ | ------------------------------------------- |
+| 403  | `CLAIM_REQUIRED`         | Lead chưa được claim bởi caller             |
+| 403  | `CLAIM_EXPIRED`          | `claim_expires_at <= now()`                 |
+| 409  | `LEAD_STATUS_INVALID`    | Trạng thái không cho reveal                 |
+| 422  | `REVEAL_REASON_REQUIRED` | Thiếu reason hoặc < 10 ký tự                |
+| 422  | `REVEAL_FIELDS_INVALID`  | Field ngoài danh sách                       |
+| 429  | `REVEAL_RATE_LIMITED`    | Quá 30/giờ hoặc 200/ngày                    |
+| 500  | `AUDIT_WRITE_FAILED`     | Ghi audit thất bại → rollback, không trả số |
 
 **Tuyệt đối không** trả SĐT nếu thiếu bất kỳ điều kiện nào; test bảo mật chạy cho cả 4 nhánh.
 
@@ -2692,13 +2766,22 @@ Worker cập nhật `READY`; UI poll `GET /internal/media/:id` mỗi 2 giây, t�
   "verifiedAt": "2026-11-16T03:20:00.000Z",
   "isFeatured": false,
   "badges": ["VERIFIED", "VIDEO"],
-  "coverImage": { "url": "https://media.domain.com/...", "alt": "...", "width": 400, "height": 300 },
+  "coverImage": {
+    "url": "https://media.domain.com/...",
+    "alt": "...",
+    "width": 400,
+    "height": 300
+  },
   "gallery": [],
   "video": null,
   "amenities": ["aircon", "privateWc"],
   "rentalDetails": { "electricityPrice": 3500, "minLeaseMonths": 6 },
   "saleDetails": null,
-  "landmark": { "name": "Đại học Y Dược Cần Thơ", "slug": "dai-hoc-y-duoc-can-tho", "distanceM": 780 },
+  "landmark": {
+    "name": "Đại học Y Dược Cần Thơ",
+    "slug": "dai-hoc-y-duoc-can-tho",
+    "distanceM": 780
+  },
   "nearbyLandmarks": [],
   "unitSummary": [],
   "publishedAt": "2026-11-16T03:20:00.000Z",
@@ -2739,8 +2822,9 @@ Worker cập nhật `READY`; UI poll `GET /internal/media/:id` mỗi 2 giây, t�
       "type": "OWNER",
       "phoneMasked": "0918***789",
       "phoneLast4": "6789",
-      "commissionRate": null,
-      "commissionMonths": null,
+      "commissionType": "PERCENT_FIRST_MONTH",
+      "commissionValue": 50,
+      "commissionMinAmount": 500000,
       "trustScore": 72
     }
   },
@@ -2824,27 +2908,27 @@ Worker cập nhật `READY`; UI poll `GET /internal/media/:id` mỗi 2 giây, t�
 
 ### 19.3. Bảng đối chiếu
 
-| Nhóm trường | Public | Internal | Ghi chú |
-|---|---|---|---|
-| `id`, `slug`, `title`, `description` | Có | Có | |
-| `listingType`, `propertyCategory` | Có | Có | |
-| `priceAmount`, `priceUnit`, `depositAmount`, `priceNote` | Có | Có | |
-| `areaM2`, `bedrooms`, `bathrooms` | Có | Có | |
-| `publicAddress`, `publicLat`, `publicLng`, `publicRadiusM` | Có | Có | Đã làm lệch |
-| `exactAddress`, `exactLat`, `exactLng` | **Không** | Có | Chỉ nội bộ |
-| `property.partner.phoneMasked` | **Không** | Có | Mask, không phải số thật |
-| `property.partner.commissionRate` | **Không** | Có điều kiện | Chỉ `partner:read:full`; mặc định `null` |
-| `property.partner.phone` (raw) | **Không** | **Không** | Chỉ qua `contact-reveal` |
-| `unit.totalRoomCount`, `availableRoomCount` | **Không** | Có | Public chỉ `available: boolean` |
-| `media.privateDocuments` | **Không** | Metadata only | Không URL, không storage key |
-| `moderation.*` | **Không** | Có | |
-| `workflow.createdBy`, `verifiedBy` | **Không** | Có | |
-| `workflow.expiresAt` | **Không** | Có | Public chỉ `verifiedAt` |
-| `version` | **Không** | Có | Optimistic locking |
-| `code` (`LS-...`) | **Không** | Có | Tránh lộ số lượng tin |
-| `deletedAt` | **Không** | **Không** | Không trả ở cả hai |
-| `searchVector` | **Không** | **Không** | Cột kỹ thuật |
-| `storageKey` | **Không** | **Không** | Chỉ service nội bộ dùng |
+| Nhóm trường                                                                   | Public    | Internal      | Ghi chú                                  |
+| ----------------------------------------------------------------------------- | --------- | ------------- | ---------------------------------------- |
+| `id`, `slug`, `title`, `description`                                          | Có        | Có            |                                          |
+| `listingType`, `propertyCategory`                                             | Có        | Có            |                                          |
+| `priceAmount`, `priceUnit`, `depositAmount`, `priceNote`                      | Có        | Có            |                                          |
+| `areaM2`, `bedrooms`, `bathrooms`                                             | Có        | Có            |                                          |
+| `publicAddress`, `publicLat`, `publicLng`, `publicRadiusM`                    | Có        | Có            | Đã làm lệch                              |
+| `exactAddress`, `exactLat`, `exactLng`                                        | **Không** | Có            | Chỉ nội bộ                               |
+| `property.partner.phoneMasked`                                                | **Không** | Có            | Mask, không phải số thật                 |
+| `property.partner.commissionType` / `commissionValue` / `commissionMinAmount` | **Không** | Có điều kiện  | Chỉ `partner:read:full`; mặc định `null` |
+| `property.partner.phone` (raw)                                                | **Không** | **Không**     | Chỉ qua `contact-reveal`                 |
+| `unit.totalRoomCount`, `availableRoomCount`                                   | **Không** | Có            | Public chỉ `available: boolean`          |
+| `media.privateDocuments`                                                      | **Không** | Metadata only | Không URL, không storage key             |
+| `moderation.*`                                                                | **Không** | Có            |                                          |
+| `workflow.createdBy`, `verifiedBy`                                            | **Không** | Có            |                                          |
+| `workflow.expiresAt`                                                          | **Không** | Có            | Public chỉ `verifiedAt`                  |
+| `version`                                                                     | **Không** | Có            | Optimistic locking                       |
+| `code` (`LS-...`)                                                             | **Không** | Có            | Tránh lộ số lượng tin                    |
+| `deletedAt`                                                                   | **Không** | **Không**     | Không trả ở cả hai                       |
+| `searchVector`                                                                | **Không** | **Không**     | Cột kỹ thuật                             |
+| `storageKey`                                                                  | **Không** | **Không**     | Chỉ service nội bộ dùng                  |
 
 ### 19.4. Quy tắc cài đặt
 
@@ -2859,11 +2943,34 @@ Worker cập nhật `READY`; UI poll `GET /internal/media/:id` mỗi 2 giây, t�
 
 ```ts
 const FORBIDDEN_KEYS = [
-  'exactAddress', 'exactLat', 'exactLng', 'exactLocation',
-  'ownerPhone', 'brokerPhone', 'partnerPhone', 'phone', 'phoneHash', 'phoneEncrypted',
-  'commissionRate', 'commissionMonths', 'internalNote', 'notes',
-  'partnerId', 'createdBy', 'verifiedBy', 'storageKey',
-  'ownerIdCard', 'idCard', 'contractUrl', 'legalDocumentUrl',
+  'exactAddress',
+  'exactLat',
+  'exactLng',
+  'exactLocation',
+  'ownerPhone',
+  'brokerPhone',
+  'partnerPhone',
+  'phone',
+  'phoneHash',
+  'phoneEncrypted',
+  'commissionRate',
+  'commissionMonths',
+  'commissionType',
+  'commissionValue',
+  'commissionMinAmount',
+  'commission_type',
+  'commission_value',
+  'commission_min_amount',
+  'internalNote',
+  'notes',
+  'partnerId',
+  'createdBy',
+  'verifiedBy',
+  'storageKey',
+  'ownerIdCard',
+  'idCard',
+  'contractUrl',
+  'legalDocumentUrl',
 ];
 
 const PHONE_REGEX = /(0|\+84)(\d[\s.-]?){9,10}/;
@@ -2895,73 +3002,73 @@ it('public listing không rò rỉ khóa cấm', async () => {
 
 ### 20.1. Chung
 
-| HTTP | Code | Message mặc định |
-|---|---|---|
-| 400 | `BAD_REQUEST` | Yêu cầu không hợp lệ. |
-| 400 | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu Idempotency-Key. |
-| 401 | `UNAUTHENTICATED` | Vui lòng đăng nhập. |
-| 401 | `INVALID_CREDENTIALS` | Email hoặc mật khẩu không đúng. |
-| 401 | `TOKEN_EXPIRED` | Phiên đăng nhập đã hết hạn. |
-| 401 | `MFA_REQUIRED` | Cần xác thực hai lớp. |
-| 401 | `MFA_INVALID` | Mã xác thực không đúng. |
-| 403 | `FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. |
-| 403 | `CSRF_INVALID` | Phiên không hợp lệ, vui lòng tải lại trang. |
-| 403 | `SELF_APPROVAL_FORBIDDEN` | Không thể tự duyệt tin do mình tạo. |
-| 403 | `PROVINCE_SCOPE_FORBIDDEN` | Bạn không phụ trách tỉnh này. |
-| 403 | `CLAIM_REQUIRED` | Bạn cần nhận xử lý lead trước khi xem thông tin liên hệ. |
-| 404 | `NOT_FOUND` | Không tìm thấy dữ liệu. |
-| 404 | `LISTING_NOT_FOUND` | Không tìm thấy tin đăng. |
-| 409 | `CONFLICT` | Dữ liệu đã thay đổi, vui lòng thử lại. |
-| 409 | `IDEMPOTENCY_CONFLICT` | Khóa idempotency đã dùng với dữ liệu khác. |
-| 409 | `STALE_VERSION` | Dữ liệu đã được người khác cập nhật. |
-| 410 | `LISTING_GONE` | Tin đăng đã hết hạn xác minh. |
-| 422 | `VALIDATION_ERROR` | Dữ liệu không hợp lệ. |
-| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh, vui lòng thử lại sau. |
-| 500 | `INTERNAL_ERROR` | Đã có lỗi xảy ra, vui lòng thử lại. |
-| 503 | `SERVICE_UNAVAILABLE` | Hệ thống đang bảo trì. |
+| HTTP | Code                       | Message mặc định                                         |
+| ---- | -------------------------- | -------------------------------------------------------- |
+| 400  | `BAD_REQUEST`              | Yêu cầu không hợp lệ.                                    |
+| 400  | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu Idempotency-Key.                                   |
+| 401  | `UNAUTHENTICATED`          | Vui lòng đăng nhập.                                      |
+| 401  | `INVALID_CREDENTIALS`      | Email hoặc mật khẩu không đúng.                          |
+| 401  | `TOKEN_EXPIRED`            | Phiên đăng nhập đã hết hạn.                              |
+| 401  | `MFA_REQUIRED`             | Cần xác thực hai lớp.                                    |
+| 401  | `MFA_INVALID`              | Mã xác thực không đúng.                                  |
+| 403  | `FORBIDDEN`                | Bạn không có quyền thực hiện thao tác này.               |
+| 403  | `CSRF_INVALID`             | Phiên không hợp lệ, vui lòng tải lại trang.              |
+| 403  | `SELF_APPROVAL_FORBIDDEN`  | Không thể tự duyệt tin do mình tạo.                      |
+| 403  | `PROVINCE_SCOPE_FORBIDDEN` | Bạn không phụ trách tỉnh này.                            |
+| 403  | `CLAIM_REQUIRED`           | Bạn cần nhận xử lý lead trước khi xem thông tin liên hệ. |
+| 404  | `NOT_FOUND`                | Không tìm thấy dữ liệu.                                  |
+| 404  | `LISTING_NOT_FOUND`        | Không tìm thấy tin đăng.                                 |
+| 409  | `CONFLICT`                 | Dữ liệu đã thay đổi, vui lòng thử lại.                   |
+| 409  | `IDEMPOTENCY_CONFLICT`     | Khóa idempotency đã dùng với dữ liệu khác.               |
+| 409  | `STALE_VERSION`            | Dữ liệu đã được người khác cập nhật.                     |
+| 410  | `LISTING_GONE`             | Tin đăng đã hết hạn xác minh.                            |
+| 422  | `VALIDATION_ERROR`         | Dữ liệu không hợp lệ.                                    |
+| 429  | `RATE_LIMITED`             | Bạn thao tác quá nhanh, vui lòng thử lại sau.            |
+| 500  | `INTERNAL_ERROR`           | Đã có lỗi xảy ra, vui lòng thử lại.                      |
+| 503  | `SERVICE_UNAVAILABLE`      | Hệ thống đang bảo trì.                                   |
 
 ### 20.2. Nghiệp vụ
 
-| HTTP | Code | Khi nào |
-|---|---|---|
-| 409 | `DUPLICATE_PROPERTY` | Trùng mạnh 50m + cùng SĐT + cùng category |
-| 409 | `DUPLICATE_SUSPECTED` | Trùng vừa, cần xác nhận |
-| 409 | `DUPLICATE_ACTIVE_LISTING` | Đã có tin RENT hiệu lực cho unit |
-| 409 | `LEAD_ALREADY_CLAIMED` | Lead đã có người claim |
-| 409 | `LEAD_CLOSED` | Lead đã đóng |
-| 409 | `CLAIM_EXPIRED` | Claim quá 24h |
-| 409 | `INVALID_STATUS_TRANSITION` | Chuyển trạng thái không hợp lệ |
-| 409 | `DUAL_APPROVAL_REQUIRED` | Giao dịch ≥ 10 tỷ cần 2 người duyệt |
-| 409 | `LISTING_HAS_ACTIVE_LEADS` | Không thể archive khi còn lead mở (cảnh báo, có thể override) |
-| 422 | `LISTING_REQUIRES_UNIT` | RENT thiếu unit |
-| 422 | `UNIT_PROPERTY_MISMATCH` | Unit không thuộc property |
-| 422 | `CATEGORY_TYPE_MISMATCH` | BR-02 |
-| 422 | `PRICE_REQUIRED` | Thiếu giá với loại không cho thương lượng |
-| 422 | `PRICE_ANOMALY_REASON_REQUIRED` | Giá ngoài biên, thiếu lý do |
-| 422 | `AVAILABLE_EXCEEDS_TOTAL` | Số phòng trống > tổng |
-| 422 | `REVEAL_REASON_REQUIRED` | Thiếu lý do reveal |
-| 422 | `REVEAL_FIELDS_INVALID` | Field reveal không hợp lệ |
-| 422 | `MEDIA_REQUIRED` | Thiếu ảnh bắt buộc trước khi duyệt |
-| 422 | `LEGAL_DOC_REQUIRED` | SALE_TRANSFER thiếu giấy tờ private |
-| 422 | `CHECKLIST_INCOMPLETE` | Moderator chưa tick đủ checklist |
-| 422 | `PHONE_IN_MESSAGE` | Nội dung chứa SĐT |
-| 422 | `SLUG_RESERVED` | Slug trùng lịch sử |
-| 429 | `REVEAL_RATE_LIMITED` | Vượt hạn mức reveal |
+| HTTP | Code                            | Khi nào                                                       |
+| ---- | ------------------------------- | ------------------------------------------------------------- |
+| 409  | `DUPLICATE_PROPERTY`            | Trùng mạnh 50m + cùng SĐT + cùng category                     |
+| 409  | `DUPLICATE_SUSPECTED`           | Trùng vừa, cần xác nhận                                       |
+| 409  | `DUPLICATE_ACTIVE_LISTING`      | Đã có tin RENT hiệu lực cho unit                              |
+| 409  | `LEAD_ALREADY_CLAIMED`          | Lead đã có người claim                                        |
+| 409  | `LEAD_CLOSED`                   | Lead đã đóng                                                  |
+| 409  | `CLAIM_EXPIRED`                 | Claim quá 24h                                                 |
+| 409  | `INVALID_STATUS_TRANSITION`     | Chuyển trạng thái không hợp lệ                                |
+| 409  | `DUAL_APPROVAL_REQUIRED`        | Giao dịch ≥ 10 tỷ cần 2 người duyệt                           |
+| 409  | `LISTING_HAS_ACTIVE_LEADS`      | Không thể archive khi còn lead mở (cảnh báo, có thể override) |
+| 422  | `LISTING_REQUIRES_UNIT`         | RENT thiếu unit                                               |
+| 422  | `UNIT_PROPERTY_MISMATCH`        | Unit không thuộc property                                     |
+| 422  | `CATEGORY_TYPE_MISMATCH`        | BR-02                                                         |
+| 422  | `PRICE_REQUIRED`                | Thiếu giá với loại không cho thương lượng                     |
+| 422  | `PRICE_ANOMALY_REASON_REQUIRED` | Giá ngoài biên, thiếu lý do                                   |
+| 422  | `AVAILABLE_EXCEEDS_TOTAL`       | Số phòng trống > tổng                                         |
+| 422  | `REVEAL_REASON_REQUIRED`        | Thiếu lý do reveal                                            |
+| 422  | `REVEAL_FIELDS_INVALID`         | Field reveal không hợp lệ                                     |
+| 422  | `MEDIA_REQUIRED`                | Thiếu ảnh bắt buộc trước khi duyệt                            |
+| 422  | `LEGAL_DOC_REQUIRED`            | SALE_TRANSFER thiếu giấy tờ private                           |
+| 422  | `CHECKLIST_INCOMPLETE`          | Moderator chưa tick đủ checklist                              |
+| 422  | `PHONE_IN_MESSAGE`              | Nội dung chứa SĐT                                             |
+| 422  | `SLUG_RESERVED`                 | Slug trùng lịch sử                                            |
+| 429  | `REVEAL_RATE_LIMITED`           | Vượt hạn mức reveal                                           |
 
 ### 20.3. Media & hệ thống
 
-| HTTP | Code | Khi nào |
-|---|---|---|
-| 413 | `FILE_TOO_LARGE` | Vượt dung lượng |
-| 415 | `UNSUPPORTED_MEDIA_TYPE` | MIME không cho phép |
-| 409 | `MEDIA_QUOTA_EXCEEDED` | Vượt số lượng media/listing |
-| 409 | `MEDIA_NOT_READY` | Dùng media chưa xử lý xong |
-| 403 | `PRIVATE_MEDIA_FORBIDDEN` | Không có quyền đọc giấy tờ |
-| 410 | `SIGNED_URL_EXPIRED` | Signed URL hết hạn |
-| 500 | `AUDIT_WRITE_FAILED` | Ghi audit thất bại (rollback) |
-| 500 | `MEDIA_PROCESSING_FAILED` | Job media thất bại |
-| 503 | `DATABASE_UNAVAILABLE` | DB không sẵn sàng |
-| 503 | `QUEUE_UNAVAILABLE` | Redis/BullMQ không sẵn sàng |
+| HTTP | Code                      | Khi nào                       |
+| ---- | ------------------------- | ----------------------------- |
+| 413  | `FILE_TOO_LARGE`          | Vượt dung lượng               |
+| 415  | `UNSUPPORTED_MEDIA_TYPE`  | MIME không cho phép           |
+| 409  | `MEDIA_QUOTA_EXCEEDED`    | Vượt số lượng media/listing   |
+| 409  | `MEDIA_NOT_READY`         | Dùng media chưa xử lý xong    |
+| 403  | `PRIVATE_MEDIA_FORBIDDEN` | Không có quyền đọc giấy tờ    |
+| 410  | `SIGNED_URL_EXPIRED`      | Signed URL hết hạn            |
+| 500  | `AUDIT_WRITE_FAILED`      | Ghi audit thất bại (rollback) |
+| 500  | `MEDIA_PROCESSING_FAILED` | Job media thất bại            |
+| 503  | `DATABASE_UNAVAILABLE`    | DB không sẵn sàng             |
+| 503  | `QUEUE_UNAVAILABLE`       | Redis/BullMQ không sẵn sàng   |
 
 ---
 
@@ -2977,15 +3084,15 @@ it('public listing không rò rỉ khóa cấm', async () => {
 
 ### 21.2. Quy tắc thay đổi
 
-| Loại thay đổi | Phiên bản | Ghi chú |
-|---|---|---|
-| Thêm field optional vào response | Minor | Không phá client |
-| Thêm endpoint | Minor | |
-| Thêm enum value | Minor | Client phải chịu được unknown |
-| Đổi tên/xóa field | Major | `/v2`, giữ `/v1` ít nhất 90 ngày |
-| Đổi kiểu field | Major | |
-| Đổi ý nghĩa field | Major | |
-| Thêm field bắt buộc vào request | Major | |
+| Loại thay đổi                    | Phiên bản | Ghi chú                          |
+| -------------------------------- | --------- | -------------------------------- |
+| Thêm field optional vào response | Minor     | Không phá client                 |
+| Thêm endpoint                    | Minor     |                                  |
+| Thêm enum value                  | Minor     | Client phải chịu được unknown    |
+| Đổi tên/xóa field                | Major     | `/v2`, giữ `/v1` ít nhất 90 ngày |
+| Đổi kiểu field                   | Major     |                                  |
+| Đổi ý nghĩa field                | Major     |                                  |
+| Thêm field bắt buộc vào request  | Major     |                                  |
 
 - Không bao giờ xóa field khỏi public DTO mà không có deprecation.
 - Field deprecated có header `Deprecation` và `Sunset` trong response.
@@ -3013,38 +3120,38 @@ Frontend **không** tự viết interface trùng với API; dùng type sinh ra. 
 
 ## 22. Truy vết quy tắc nghiệp vụ → Schema/API/Test
 
-| Quy tắc | Thực thi chính | Test |
-|---|---|---|
-| BR-01 | FK + CHECK RENT unit + trigger sync | `listing-rent-requires-unit.spec.ts` |
-| BR-02 | CHECK/Zod category-type | `category-type-matrix.spec.ts` |
-| BR-03 | `uq_listings_active_rent_per_unit` | `duplicate-active-listing.spec.ts` |
-| BR-04 | `ST_DWithin(...,50)` + phone hash + endpoint check | `property-duplicate.spec.ts` |
-| BR-05 | `phone_hash` unique + AES-GCM | `partner-phone.spec.ts` |
-| BR-06 | Policy + trigger self-approval + dual approval | `self-approval.spec.ts`, `dual-approval.spec.ts` |
-| BR-07 | `expires_at` + TTL service | `ttl-compute.spec.ts` |
-| BR-08 | Cron + `idx_listings_status_expires` + 410 | `ttl-cron.spec.ts` |
-| BR-09 | Reverification evidence + policy | `reverify.spec.ts` |
-| BR-10 | CHECK availability + job sold-out | `sold-out.spec.ts` |
-| BR-11 | Zod price + anomaly + DTO | `price-rules.spec.ts` |
-| BR-12 | Public DTO + test regex | `dto-leak.spec.ts` |
-| BR-13 | `public_location` + obfuscation test | `obfuscation.spec.ts` |
-| BR-14 | `public_address` mapper + regex | `address-mask.spec.ts` |
-| BR-15 | Media pipeline + watermark CHECK | `media-watermark.spec.ts` |
-| BR-16 | `is_private` + bucket + signed URL + audit | `media-private.spec.ts` |
-| BR-17 | Claim transaction + expiry job | `lead-claim.spec.ts` |
-| BR-18 | `contact-reveal` + audit + rate limit | `contact-reveal.spec.ts` |
-| BR-19 | Logger redaction + retention script | `log-redaction.spec.ts` |
-| BR-20 | `province_id` + composite unique + scope | `province-scope.spec.ts` |
-| BR-21 | Slug service + history + sitemap | `slug-seo.spec.ts` |
-| BR-22 | Zod theo category + media/doc requirement | `category-requirements.spec.ts` |
+| Quy tắc | Thực thi chính                                     | Test                                             |
+| ------- | -------------------------------------------------- | ------------------------------------------------ |
+| BR-01   | FK + CHECK RENT unit + trigger sync                | `listing-rent-requires-unit.spec.ts`             |
+| BR-02   | CHECK/Zod category-type                            | `category-type-matrix.spec.ts`                   |
+| BR-03   | `uq_listings_active_rent_per_unit`                 | `duplicate-active-listing.spec.ts`               |
+| BR-04   | `ST_DWithin(...,50)` + phone hash + endpoint check | `property-duplicate.spec.ts`                     |
+| BR-05   | `phone_hash` unique + AES-GCM                      | `partner-phone.spec.ts`                          |
+| BR-06   | Policy + trigger self-approval + dual approval     | `self-approval.spec.ts`, `dual-approval.spec.ts` |
+| BR-07   | `expires_at` + TTL service                         | `ttl-compute.spec.ts`                            |
+| BR-08   | Cron + `idx_listings_status_expires` + 410         | `ttl-cron.spec.ts`                               |
+| BR-09   | Reverification evidence + policy                   | `reverify.spec.ts`                               |
+| BR-10   | CHECK availability + job sold-out                  | `sold-out.spec.ts`                               |
+| BR-11   | Zod price + anomaly + DTO                          | `price-rules.spec.ts`                            |
+| BR-12   | Public DTO + test regex                            | `dto-leak.spec.ts`                               |
+| BR-13   | `public_location` + obfuscation test               | `obfuscation.spec.ts`                            |
+| BR-14   | `public_address` mapper + regex                    | `address-mask.spec.ts`                           |
+| BR-15   | Media pipeline + watermark CHECK                   | `media-watermark.spec.ts`                        |
+| BR-16   | `is_private` + bucket + signed URL + audit         | `media-private.spec.ts`                          |
+| BR-17   | Claim transaction + expiry job                     | `lead-claim.spec.ts`                             |
+| BR-18   | `contact-reveal` + audit + rate limit              | `contact-reveal.spec.ts`                         |
+| BR-19   | Logger redaction + retention script                | `log-redaction.spec.ts`                          |
+| BR-20   | `province_id` + composite unique + scope           | `province-scope.spec.ts`                         |
+| BR-21   | Slug service + history + sitemap                   | `slug-seo.spec.ts`                               |
+| BR-22   | Zod theo category + media/doc requirement          | `category-requirements.spec.ts`                  |
 
 ---
 
 ## 23. Changelog API
 
-| Phiên bản | Ngày | Thay đổi |
-|---|---|---|
-| `1.0.0` | 17/11/2026 | Phiên bản đầu tiên của hợp đồng API: public listings, landmarks, locations, leads; internal auth, users, partners, properties, units, listings, moderation, leads, media, audit. Chưa có endpoint thanh toán/hợp đồng. |
+| Phiên bản | Ngày       | Thay đổi                                                                                                                                                                                                               |
+| --------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1.0.0`   | 17/11/2026 | Phiên bản đầu tiên của hợp đồng API: public listings, landmarks, locations, leads; internal auth, users, partners, properties, units, listings, moderation, leads, media, audit. Chưa có endpoint thanh toán/hợp đồng. |
 
 **Quy ước ghi changelog:** mỗi PR thay đổi OpenAPI phải thêm dòng vào bảng này, ghi rõ endpoint/field và lý do.
 

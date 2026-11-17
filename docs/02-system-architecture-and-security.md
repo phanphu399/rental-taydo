@@ -210,28 +210,28 @@ rental/
 
 ### 2.2. Quy ước package nội bộ
 
-| Package | Tên import | Trách nhiệm | Không được chứa |
-|---|---|---|---|
-| `packages/shared-types` | `@rental/shared-types` | Enum, union, interface, error code | Logic runtime, import DB |
-| `packages/validation` | `@rental/validation` | Zod schema input/output, transform | Kết nối DB, HTTP client |
-| `packages/api-client` | `@rental/api-client` | SDK sinh tự động, type từ OpenAPI | Logic nghiệp vụ |
-| `packages/db` | `@rental/db` | Drizzle schema, client factory, migration, seed | Business rule, HTTP |
-| `packages/config` | `@rental/config/*` | Cấu hình lint/TS/Tailwind | Code ứng dụng |
+| Package                 | Tên import             | Trách nhiệm                                     | Không được chứa          |
+| ----------------------- | ---------------------- | ----------------------------------------------- | ------------------------ |
+| `packages/shared-types` | `@rental/shared-types` | Enum, union, interface, error code              | Logic runtime, import DB |
+| `packages/validation`   | `@rental/validation`   | Zod schema input/output, transform              | Kết nối DB, HTTP client  |
+| `packages/api-client`   | `@rental/api-client`   | SDK sinh tự động, type từ OpenAPI               | Logic nghiệp vụ          |
+| `packages/db`           | `@rental/db`           | Drizzle schema, client factory, migration, seed | Business rule, HTTP      |
+| `packages/config`       | `@rental/config/*`     | Cấu hình lint/TS/Tailwind                       | Code ứng dụng            |
 
 **Quy tắc:** `apps/*` được import `packages/*`; `packages/*` **không** được import `apps/*`. `shared-types` không import `db` để tránh vòng lặp; kiểu entity suy ra từ `db` chỉ dùng trong `apps/api`.
 
 ### 2.3. Turborepo pipeline
 
-| Task | dependsOn | outputs | cache |
-|---|---|---|---|
-| `build` | `^build` | `dist/**`, `.next/**` | Có |
-| `lint` | `^build` (type) | — | Có |
-| `typecheck` | `^build` | — | Có |
-| `test` | `^build` | `coverage/**` | Có |
-| `test:security` | `build` | — | Không (chạy mọi CI) |
-| `db:generate` | — | `packages/db/drizzle/**` | Không |
-| `db:migrate` | `build` | — | Không |
-| `dev` | — | — | Persistent, không cache |
+| Task            | dependsOn       | outputs                  | cache                   |
+| --------------- | --------------- | ------------------------ | ----------------------- |
+| `build`         | `^build`        | `dist/**`, `.next/**`    | Có                      |
+| `lint`          | `^build` (type) | —                        | Có                      |
+| `typecheck`     | `^build`        | —                        | Có                      |
+| `test`          | `^build`        | `coverage/**`            | Có                      |
+| `test:security` | `build`         | —                        | Không (chạy mọi CI)     |
+| `db:generate`   | —               | `packages/db/drizzle/**` | Không                   |
+| `db:migrate`    | `build`         | —                        | Không                   |
+| `dev`           | —               | —                        | Persistent, không cache |
 
 Biến môi trường ảnh hưởng cache phải khai báo trong `turbo.json` (`globalEnv`, `env`). Không bao giờ cache task `db:migrate` hoặc `test:security`.
 
@@ -328,21 +328,21 @@ apps/api/src/
 
 ### 3.2. Mười ba module nghiệp vụ
 
-| Module | Trách nhiệm | Bảng chính | Endpoint tiêu biểu | Phụ thuộc |
-|---|---|---|---|---|
-| `auth` | Đăng nhập, refresh, logout, 2FA, session, CSRF | `users`, `refresh_tokens`, `user_roles` | `POST /internal/auth/login`, `/refresh`, `/logout`, `/2fa/*` | users |
-| `users` | CRUD nhân sự, gán role, scope tỉnh, trạng thái | `users`, `roles`, `user_roles`, `user_province_scopes` | `GET/POST/PATCH /internal/users` | auth, audit |
-| `partners` | Chủ nhà/môi giới, chống trùng SĐT, hoa hồng, ghi chú | `partners` | `GET/POST/PATCH /internal/partners` | audit, geo |
-| `properties` | Tài sản gốc, tọa độ thật/public, units, chống trùng 50m | `properties`, `property_units`, `provinces`, `districts`, `wards` | `POST /internal/properties/check-duplicate` | partners, geo, audit |
-| `listings` | Tin đăng, slug, giá, TTL, state machine, public search | `listings`, `rental_listing_details`, `sale_listing_details`, `listing_slug_history` | `GET /public/listings`, `POST /internal/listings` | properties, media, moderation |
-| `landmarks` | Điểm mốc (trường, chợ, bệnh viện), tìm quanh | `landmarks` | `GET /public/landmarks` | geo |
-| `leads` | Tạo lead, claim, release, reveal, activity, trạng thái | `leads`, `lead_activities` | `POST /public/leads`, `POST /internal/leads/:id/claim` | listings, partners, audit |
-| `moderation` | Hàng đợi duyệt, approve/reject, dual approval, log | `moderation_logs`, `listings` | `GET /internal/moderation/queue` | listings, audit |
-| `media` | Presign, upload, variant, watermark, private doc | `media_assets` | `POST /internal/media/presign` | storage, jobs |
-| `audit` | Ghi/đọc audit, hash chain, export | `audit_logs` | `GET /internal/audit/logs` | — |
-| `geo` | Tỉnh/quận/phường, tìm kiếm không gian, obfuscation | `provinces`, `districts`, `wards` | `GET /public/locations/*` | — |
-| `search` | Ghép filter + FTS + PostGIS, cache, gợi ý | đọc từ listings/properties | `GET /public/search/suggestions` | listings, geo, landmarks |
-| `health` | Liveness, readiness, metrics | — | `GET /health`, `/health/ready`, `/metrics` | db, redis |
+| Module       | Trách nhiệm                                             | Bảng chính                                                                           | Endpoint tiêu biểu                                           | Phụ thuộc                     |
+| ------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------- |
+| `auth`       | Đăng nhập, refresh, logout, 2FA, session, CSRF          | `users`, `refresh_tokens`, `user_roles`                                              | `POST /internal/auth/login`, `/refresh`, `/logout`, `/2fa/*` | users                         |
+| `users`      | CRUD nhân sự, gán role, scope tỉnh, trạng thái          | `users`, `roles`, `user_roles`, `user_province_scopes`                               | `GET/POST/PATCH /internal/users`                             | auth, audit                   |
+| `partners`   | Chủ nhà/môi giới, chống trùng SĐT, hoa hồng, ghi chú    | `partners`                                                                           | `GET/POST/PATCH /internal/partners`                          | audit, geo                    |
+| `properties` | Tài sản gốc, tọa độ thật/public, units, chống trùng 50m | `properties`, `property_units`, `provinces`, `districts`, `wards`                    | `POST /internal/properties/check-duplicate`                  | partners, geo, audit          |
+| `listings`   | Tin đăng, slug, giá, TTL, state machine, public search  | `listings`, `rental_listing_details`, `sale_listing_details`, `listing_slug_history` | `GET /public/listings`, `POST /internal/listings`            | properties, media, moderation |
+| `landmarks`  | Điểm mốc (trường, chợ, bệnh viện), tìm quanh            | `landmarks`                                                                          | `GET /public/landmarks`                                      | geo                           |
+| `leads`      | Tạo lead, claim, release, reveal, activity, trạng thái  | `leads`, `lead_activities`                                                           | `POST /public/leads`, `POST /internal/leads/:id/claim`       | listings, partners, audit     |
+| `moderation` | Hàng đợi duyệt, approve/reject, dual approval, log      | `moderation_logs`, `listings`                                                        | `GET /internal/moderation/queue`                             | listings, audit               |
+| `media`      | Presign, upload, variant, watermark, private doc        | `media_assets`                                                                       | `POST /internal/media/presign`                               | storage, jobs                 |
+| `audit`      | Ghi/đọc audit, hash chain, export                       | `audit_logs`                                                                         | `GET /internal/audit/logs`                                   | —                             |
+| `geo`        | Tỉnh/quận/phường, tìm kiếm không gian, obfuscation      | `provinces`, `districts`, `wards`                                                    | `GET /public/locations/*`                                    | —                             |
+| `search`     | Ghép filter + FTS + PostGIS, cache, gợi ý               | đọc từ listings/properties                                                           | `GET /public/search/suggestions`                             | listings, geo, landmarks      |
+| `health`     | Liveness, readiness, metrics                            | —                                                                                    | `GET /health`, `/health/ready`, `/metrics`                   | db, redis                     |
 
 **Quy tắc phụ thuộc giữa module:**
 
@@ -424,29 +424,29 @@ graph TB
 
 ### 4.2. Threat model tóm tắt
 
-| Tài sản | Mối đe dọa | Kẻ tấn công | Kiểm soát chính | Kiểm soát phụ |
-|---|---|---|---|---|
-| SĐT chủ nhà | Cắt cầu, spam, tống tiền | Môi giới ngoài, nhân viên xấu | Không trả public; reveal cần claim + audit | Rate limit, mask log, 2FA |
-| Địa chỉ thật | Tìm đến nhà, tranh nguồn | Đối thủ | Chỉ lưu nội bộ; public_address che số nhà | Obfuscation, DTO test |
-| Tọa độ thật | Suy ra vị trí qua nhiều lần gọi | Đối thủ kỹ thuật | Public dùng điểm lệch deterministic | Không trả khoảng cách chính xác |
-| Giấy tờ pháp lý | Rò rỉ, tống tiền | Insider, lỗi cấu hình bucket | Private bucket + signed URL 300s | Audit mỗi lần truy cập |
-| Tài khoản nhân sự | Chiếm quyền, nâng quyền | Phishing, lộ mật khẩu | 2FA bắt buộc, refresh rotation | Session limit, anomaly alert |
-| Audit log | Xóa dấu vết | Insider có DB access | Append-only trigger, hash chain | Backup immutable, export |
-| Lead | Tranh khách, bán data | Sale xấu | Claim độc quyền, audit reveal | Rate limit, anomaly detection |
-| Hoa hồng | Lộ biên lợi nhuận | Đối thủ, chủ nhà | Không có trong DTO public | Cột riêng, policy |
-| Hình ảnh | Lấy cắp, giả mạo | Đối thủ | Watermark, CDN hotlink protection | EXIF strip, checksum |
-| API | DDoS, scraping | Bot | WAF, rate limit, pagination cap | Bot detection, honeypot |
+| Tài sản           | Mối đe dọa                      | Kẻ tấn công                   | Kiểm soát chính                            | Kiểm soát phụ                   |
+| ----------------- | ------------------------------- | ----------------------------- | ------------------------------------------ | ------------------------------- |
+| SĐT chủ nhà       | Cắt cầu, spam, tống tiền        | Môi giới ngoài, nhân viên xấu | Không trả public; reveal cần claim + audit | Rate limit, mask log, 2FA       |
+| Địa chỉ thật      | Tìm đến nhà, tranh nguồn        | Đối thủ                       | Chỉ lưu nội bộ; public_address che số nhà  | Obfuscation, DTO test           |
+| Tọa độ thật       | Suy ra vị trí qua nhiều lần gọi | Đối thủ kỹ thuật              | Public dùng điểm lệch deterministic        | Không trả khoảng cách chính xác |
+| Giấy tờ pháp lý   | Rò rỉ, tống tiền                | Insider, lỗi cấu hình bucket  | Private bucket + signed URL 300s           | Audit mỗi lần truy cập          |
+| Tài khoản nhân sự | Chiếm quyền, nâng quyền         | Phishing, lộ mật khẩu         | 2FA bắt buộc, refresh rotation             | Session limit, anomaly alert    |
+| Audit log         | Xóa dấu vết                     | Insider có DB access          | Append-only trigger, hash chain            | Backup immutable, export        |
+| Lead              | Tranh khách, bán data           | Sale xấu                      | Claim độc quyền, audit reveal              | Rate limit, anomaly detection   |
+| Hoa hồng          | Lộ biên lợi nhuận               | Đối thủ, chủ nhà              | Không có trong DTO public                  | Cột riêng, policy               |
+| Hình ảnh          | Lấy cắp, giả mạo                | Đối thủ                       | Watermark, CDN hotlink protection          | EXIF strip, checksum            |
+| API               | DDoS, scraping                  | Bot                           | WAF, rate limit, pagination cap            | Bot detection, honeypot         |
 
 ### 4.3. Xác thực: JWT + HttpOnly Cookie + Refresh Rotation + 2FA
 
 #### 4.3.1. Token
 
-| Token | Định dạng | Nơi lưu | Thời hạn | Nội dung |
-|---|---|---|---|---|
-| Access | JWT ES256 | Cookie `__Host-rental_at` (HttpOnly, Secure, SameSite=Lax) | 15 phút | `sub`, `sid`, `roles`, `scope`, `ver`, `jti`, `iat`, `exp` |
-| Refresh | Chuỗi ngẫu nhiên 256-bit (opaque), lưu hash SHA-256 | Cookie `__Host-rental_rt` (HttpOnly, Secure, SameSite=Lax) | 7 ngày, rotation mỗi lần dùng | Không chứa dữ liệu, chỉ là handle |
-| CSRF | Chuỗi ngẫu nhiên 128-bit | Cookie `rental_csrf` (không HttpOnly) + header `X-CSRF-Token` | Theo phiên | Double-submit |
-| MFA challenge | JWT ngắn | Response body (không cookie) | 5 phút | `sub`, `purpose=mfa`, `jti` |
+| Token         | Định dạng                                           | Nơi lưu                                                       | Thời hạn                      | Nội dung                                                   |
+| ------------- | --------------------------------------------------- | ------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------- |
+| Access        | JWT ES256                                           | Cookie `__Host-rental_at` (HttpOnly, Secure, SameSite=Lax)    | 15 phút                       | `sub`, `sid`, `roles`, `scope`, `ver`, `jti`, `iat`, `exp` |
+| Refresh       | Chuỗi ngẫu nhiên 256-bit (opaque), lưu hash SHA-256 | Cookie `__Host-rental_rt` (HttpOnly, Secure, SameSite=Lax)    | 7 ngày, rotation mỗi lần dùng | Không chứa dữ liệu, chỉ là handle                          |
+| CSRF          | Chuỗi ngẫu nhiên 128-bit                            | Cookie `rental_csrf` (không HttpOnly) + header `X-CSRF-Token` | Theo phiên                    | Double-submit                                              |
+| MFA challenge | JWT ngắn                                            | Response body (không cookie)                                  | 5 phút                        | `sub`, `purpose=mfa`, `jti`                                |
 
 **Không** dùng `localStorage`/`sessionStorage` cho bất kỳ token nào. Admin SPA giữ state trong memory; khi reload, gọi `/auth/refresh` để lấy access mới.
 
@@ -509,58 +509,58 @@ sequenceDiagram
 
 #### 4.4.1. Permission
 
-| Nhóm | Permission |
-|---|---|
-| Listing | `listing:create`, `listing:read:internal`, `listing:update:own`, `listing:update:any`, `listing:submit`, `listing:approve`, `listing:reject`, `listing:reverify`, `listing:archive` |
-| Property | `property:create`, `property:read:internal`, `property:update:own`, `property:update:any`, `property:merge` |
-| Partner | `partner:create`, `partner:read:masked`, `partner:read:full`, `partner:update`, `partner:delete` |
-| Lead | `lead:read:queue`, `lead:claim`, `lead:update:own`, `lead:contact:reveal`, `lead:read:all` |
-| Moderation | `moderation:queue`, `moderation:review`, `moderation:audit:read` |
-| Media | `media:upload`, `media:delete:own`, `media:delete:any`, `media:private:read` |
-| User | `user:read`, `user:create`, `user:update`, `user:deactivate`, `role:assign` |
-| Audit | `audit:read`, `audit:export` |
-| System | `system:config`, `system:province:manage` |
+| Nhóm       | Permission                                                                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Listing    | `listing:create`, `listing:read:internal`, `listing:update:own`, `listing:update:any`, `listing:submit`, `listing:approve`, `listing:reject`, `listing:reverify`, `listing:archive` |
+| Property   | `property:create`, `property:read:internal`, `property:update:own`, `property:update:any`, `property:merge`                                                                         |
+| Partner    | `partner:create`, `partner:read:masked`, `partner:read:full`, `partner:update`, `partner:delete`                                                                                    |
+| Lead       | `lead:read:queue`, `lead:claim`, `lead:update:own`, `lead:contact:reveal`, `lead:read:all`                                                                                          |
+| Moderation | `moderation:queue`, `moderation:review`, `moderation:audit:read`                                                                                                                    |
+| Media      | `media:upload`, `media:delete:own`, `media:delete:any`, `media:private:read`                                                                                                        |
+| User       | `user:read`, `user:create`, `user:update`, `user:deactivate`, `role:assign`                                                                                                         |
+| Audit      | `audit:read`, `audit:export`                                                                                                                                                        |
+| System     | `system:config`, `system:province:manage`                                                                                                                                           |
 
 #### 4.4.2. Ma trận role × permission
 
-| Permission | Visitor | Collector | Moderator | Operator | Admin | Super Admin |
-|---|---|---|---|---|---|---|
-| `listing:create` | — | ✓ | — | — | ✓ | ✓ |
-| `listing:read:internal` | — | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `listing:update:own` | — | ✓ | — | — | ✓ | ✓ |
-| `listing:update:any` | — | — | △ (chỉ nội dung duyệt) | — | ✓ | ✓ |
-| `listing:submit` | — | ✓ | — | — | ✓ | ✓ |
-| `listing:approve` | — | — | ✓ | — | ✓ | ✓ |
-| `listing:reject` | — | — | ✓ | — | ✓ | ✓ |
-| `listing:reverify` | — | △ (được giao) | ✓ | — | ✓ | ✓ |
-| `listing:archive` | — | — | ✓ | — | ✓ | ✓ |
-| `property:create` | — | ✓ | — | — | ✓ | ✓ |
-| `property:read:internal` | — | ✓ | ✓ | △ (chỉ của lead) | ✓ | ✓ |
-| `property:update:own` | — | ✓ | — | — | ✓ | ✓ |
-| `property:update:any` | — | — | — | — | ✓ | ✓ |
-| `property:merge` | — | — | — | — | ✓ | ✓ |
-| `partner:create` | — | ✓ | — | — | ✓ | ✓ |
-| `partner:read:masked` | — | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `partner:read:full` | — | — | — | △ (qua reveal) | ✓ | ✓ |
-| `partner:update` | — | △ (own) | — | — | ✓ | ✓ |
-| `lead:read:queue` | — | — | — | ✓ | ✓ | ✓ |
-| `lead:claim` | — | — | — | ✓ | ✓ | ✓ |
-| `lead:update:own` | — | — | — | ✓ | ✓ | ✓ |
-| `lead:contact:reveal` | — | — | — | ✓ | ✓ | ✓ |
-| `lead:read:all` | — | — | — | — | ✓ | ✓ |
-| `moderation:queue` | — | — | ✓ | — | ✓ | ✓ |
-| `moderation:review` | — | — | ✓ | — | ✓ | ✓ |
-| `media:upload` | — | ✓ | — | — | ✓ | ✓ |
-| `media:delete:own` | — | ✓ | — | — | ✓ | ✓ |
-| `media:delete:any` | — | — | ✓ | — | ✓ | ✓ |
-| `media:private:read` | — | — | ✓ | — | ✓ | ✓ |
-| `user:read` | — | — | — | — | ✓ | ✓ |
-| `user:create` | — | — | — | — | ✓ | ✓ |
-| `user:update` | — | — | — | — | ✓ (trừ Super) | ✓ |
-| `role:assign` | — | — | — | — | — | ✓ |
-| `audit:read` | — | — | △ (own listing) | — | ✓ | ✓ |
-| `audit:export` | — | — | — | — | △ (không PII) | ✓ |
-| `system:config` | — | — | — | — | △ (vận hành) | ✓ |
+| Permission               | Visitor | Collector     | Moderator              | Operator         | Admin         | Super Admin |
+| ------------------------ | ------- | ------------- | ---------------------- | ---------------- | ------------- | ----------- |
+| `listing:create`         | —       | ✓             | —                      | —                | ✓             | ✓           |
+| `listing:read:internal`  | —       | ✓             | ✓                      | ✓                | ✓             | ✓           |
+| `listing:update:own`     | —       | ✓             | —                      | —                | ✓             | ✓           |
+| `listing:update:any`     | —       | —             | △ (chỉ nội dung duyệt) | —                | ✓             | ✓           |
+| `listing:submit`         | —       | ✓             | —                      | —                | ✓             | ✓           |
+| `listing:approve`        | —       | —             | ✓                      | —                | ✓             | ✓           |
+| `listing:reject`         | —       | —             | ✓                      | —                | ✓             | ✓           |
+| `listing:reverify`       | —       | △ (được giao) | ✓                      | —                | ✓             | ✓           |
+| `listing:archive`        | —       | —             | ✓                      | —                | ✓             | ✓           |
+| `property:create`        | —       | ✓             | —                      | —                | ✓             | ✓           |
+| `property:read:internal` | —       | ✓             | ✓                      | △ (chỉ của lead) | ✓             | ✓           |
+| `property:update:own`    | —       | ✓             | —                      | —                | ✓             | ✓           |
+| `property:update:any`    | —       | —             | —                      | —                | ✓             | ✓           |
+| `property:merge`         | —       | —             | —                      | —                | ✓             | ✓           |
+| `partner:create`         | —       | ✓             | —                      | —                | ✓             | ✓           |
+| `partner:read:masked`    | —       | ✓             | ✓                      | ✓                | ✓             | ✓           |
+| `partner:read:full`      | —       | —             | —                      | △ (qua reveal)   | ✓             | ✓           |
+| `partner:update`         | —       | △ (own)       | —                      | —                | ✓             | ✓           |
+| `lead:read:queue`        | —       | —             | —                      | ✓                | ✓             | ✓           |
+| `lead:claim`             | —       | —             | —                      | ✓                | ✓             | ✓           |
+| `lead:update:own`        | —       | —             | —                      | ✓                | ✓             | ✓           |
+| `lead:contact:reveal`    | —       | —             | —                      | ✓                | ✓             | ✓           |
+| `lead:read:all`          | —       | —             | —                      | —                | ✓             | ✓           |
+| `moderation:queue`       | —       | —             | ✓                      | —                | ✓             | ✓           |
+| `moderation:review`      | —       | —             | ✓                      | —                | ✓             | ✓           |
+| `media:upload`           | —       | ✓             | —                      | —                | ✓             | ✓           |
+| `media:delete:own`       | —       | ✓             | —                      | —                | ✓             | ✓           |
+| `media:delete:any`       | —       | —             | ✓                      | —                | ✓             | ✓           |
+| `media:private:read`     | —       | —             | ✓                      | —                | ✓             | ✓           |
+| `user:read`              | —       | —             | —                      | —                | ✓             | ✓           |
+| `user:create`            | —       | —             | —                      | —                | ✓             | ✓           |
+| `user:update`            | —       | —             | —                      | —                | ✓ (trừ Super) | ✓           |
+| `role:assign`            | —       | —             | —                      | —                | —             | ✓           |
+| `audit:read`             | —       | —             | △ (own listing)        | —                | ✓             | ✓           |
+| `audit:export`           | —       | —             | —                      | —                | △ (không PII) | ✓           |
+| `system:config`          | —       | —             | —                      | —                | △ (vận hành)  | ✓           |
 
 **Ghi chú:** `△` = có điều kiện theo resource policy bên dưới.
 
@@ -568,21 +568,21 @@ sequenceDiagram
 
 RBAC chỉ trả lời "role này có quyền làm loại hành động này không". Policy trả lời "trên bản ghi cụ thể này có được không".
 
-| Policy | Quy tắc | Mã lỗi |
-|---|---|---|
-| `ListingPolicy.canEdit` | Collector chỉ sửa `created_by = self` và status ∈ {DRAFT, NEEDS_VERIFICATION}; Admin sửa mọi trừ khi bị khóa | `LISTING_EDIT_FORBIDDEN` |
-| `ListingPolicy.canApprove` | Không phải người tạo; status = PENDING_REVIEW; nếu giá ≥ 10 tỷ cần approval thứ hai khác người thứ nhất | `SELF_APPROVAL_FORBIDDEN`, `DUAL_APPROVAL_REQUIRED` |
-| `ListingPolicy.canViewInternal` | Collector chỉ thấy listing mình tạo/được giao; Operator chỉ thấy listing gắn lead mình claim | `FORBIDDEN` |
-| `PropertyPolicy.canEdit` | Giống Listing, dựa `created_by` | `PROPERTY_EDIT_FORBIDDEN` |
-| `PropertyPolicy.canMerge` | Chỉ Admin; không merge nếu có listing PUBLISHED ở cả hai; phải giữ bản ghi chính | `MERGE_CONFLICT` |
-| `PartnerPolicy.canViewFull` | Chỉ Admin, hoặc Operator đang có lead claim hợp lệ qua `reveal` (không qua GET thường) | `CONTACT_NOT_CLAIMED` |
-| `PartnerPolicy.canUpdate` | Collector chỉ sửa partner mình tạo; không sửa `commission_rate` (Admin only) | `COMMISSION_UPDATE_FORBIDDEN` |
-| `LeadPolicy.canClaim` | Role hợp lệ; lead status = NEW/RELEASED; province nằm trong scope; không phải lead mình đã đóng | `LEAD_ALREADY_CLAIMED` |
-| `LeadPolicy.canReveal` | `claimed_by = self`; status ∈ {CLAIMED, CONTACTED, VIEWING_SCHEDULED}; claim còn hạn; reason hợp lệ | `CLAIM_REQUIRED`, `CLAIM_EXPIRED` |
-| `LeadPolicy.canUpdate` | Người claim hoặc Admin | `LEAD_NOT_CLAIMED_BY_YOU` |
-| `UserPolicy.canManage` | Admin không quản lý Super Admin; không tự đổi role mình; không tự vô hiệu hóa mình | `USER_MANAGE_FORBIDDEN` |
-| `ProvinceScopePolicy` | Nếu user có scope, mọi resource phải cùng `province_id` | `PROVINCE_SCOPE_FORBIDDEN` |
-| `MediaPolicy.canReadPrivate` | Chỉ Moderator/Admin; mỗi lần đọc sinh signed URL + audit | `PRIVATE_MEDIA_FORBIDDEN` |
+| Policy                          | Quy tắc                                                                                                      | Mã lỗi                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `ListingPolicy.canEdit`         | Collector chỉ sửa `created_by = self` và status ∈ {DRAFT, NEEDS_VERIFICATION}; Admin sửa mọi trừ khi bị khóa | `LISTING_EDIT_FORBIDDEN`                            |
+| `ListingPolicy.canApprove`      | Không phải người tạo; status = PENDING_REVIEW; nếu giá ≥ 10 tỷ cần approval thứ hai khác người thứ nhất      | `SELF_APPROVAL_FORBIDDEN`, `DUAL_APPROVAL_REQUIRED` |
+| `ListingPolicy.canViewInternal` | Collector chỉ thấy listing mình tạo/được giao; Operator chỉ thấy listing gắn lead mình claim                 | `FORBIDDEN`                                         |
+| `PropertyPolicy.canEdit`        | Giống Listing, dựa `created_by`                                                                              | `PROPERTY_EDIT_FORBIDDEN`                           |
+| `PropertyPolicy.canMerge`       | Chỉ Admin; không merge nếu có listing PUBLISHED ở cả hai; phải giữ bản ghi chính                             | `MERGE_CONFLICT`                                    |
+| `PartnerPolicy.canViewFull`     | Chỉ Admin, hoặc Operator đang có lead claim hợp lệ qua `reveal` (không qua GET thường)                       | `CONTACT_NOT_CLAIMED`                               |
+| `PartnerPolicy.canUpdate`       | Collector chỉ sửa partner mình tạo; không sửa `commission_rate` (Admin only)                                 | `COMMISSION_UPDATE_FORBIDDEN`                       |
+| `LeadPolicy.canClaim`           | Role hợp lệ; lead status = NEW/RELEASED; province nằm trong scope; không phải lead mình đã đóng              | `LEAD_ALREADY_CLAIMED`                              |
+| `LeadPolicy.canReveal`          | `claimed_by = self`; status ∈ {CLAIMED, CONTACTED, VIEWING_SCHEDULED}; claim còn hạn; reason hợp lệ          | `CLAIM_REQUIRED`, `CLAIM_EXPIRED`                   |
+| `LeadPolicy.canUpdate`          | Người claim hoặc Admin                                                                                       | `LEAD_NOT_CLAIMED_BY_YOU`                           |
+| `UserPolicy.canManage`          | Admin không quản lý Super Admin; không tự đổi role mình; không tự vô hiệu hóa mình                           | `USER_MANAGE_FORBIDDEN`                             |
+| `ProvinceScopePolicy`           | Nếu user có scope, mọi resource phải cùng `province_id`                                                      | `PROVINCE_SCOPE_FORBIDDEN`                          |
+| `MediaPolicy.canReadPrivate`    | Chỉ Moderator/Admin; mỗi lần đọc sinh signed URL + audit                                                     | `PRIVATE_MEDIA_FORBIDDEN`                           |
 
 **Cài đặt:** mỗi policy là pure function nhận `(actor, resource, action, context)` trả `true` hoặc ném domain error. Guard gọi policy registry theo metadata `@Policy(ListingPolicy, 'canApprove')`.
 
@@ -639,7 +639,7 @@ Không có `...row`, không `Object.assign(dto, row)`, không `JSON.parse(JSON.s
 ```
 exact_address, exact_location, exact_lat, exact_lng,
 owner_phone, broker_phone, partner_phone, phone_hash, phone_encrypted,
-commission_rate, commission_months, internal_note,
+commission_type, commission_value, commission_min_amount, commissionValue, commissionType, commissionMinAmount, internal_note,
 owner_id_card, contract_url, legal_document_url, storage_key,
 partner_id, created_by, verified_by, deleted_at
 ```
@@ -703,31 +703,48 @@ Nếu dùng `d = 100 + 100*u1`, mật độ điểm sẽ tập trung ở vành t
 
 #### 4.6.5. Hiển thị bản đồ
 
-- Dùng MapLibre GL, tile OpenStreetMap hoặc Vietmap (nếu có license).
-- Hiển thị `Circle` bán kính 150m tại `public_location`, không marker chính xác.
+**Quyết định D-01 (17/11/2026):** dùng **MapLibre GL JS** với tile **OpenFreeMap / OpenStreetMap** (miễn phí) ở giai đoạn 1–2. Không dùng Vietmap cho đến khi có license và có yêu cầu nghiệp vụ cụ thể.
+
+| Hạng mục          | Quyết định                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| Thư viện          | `maplibre-gl` (web), không dùng Leaflet để tránh hai hệ tọa độ/projection khác nhau                       |
+| Nguồn tile        | OpenFreeMap (`https://tiles.openfreemap.org/...`) hoặc tile OSM tự host                                   |
+| Cấu hình          | **Chỉ** qua biến `NEXT_PUBLIC_MAP_TILE_URL` + `NEXT_PUBLIC_MAP_STYLE_URL`; component không hardcode URL   |
+| Đổi nhà cung cấp  | Đổi biến môi trường, không sửa code component; style JSON phải là MapLibre style spec                     |
+| Tìm theo bán kính | Truy vấn trực tiếp bảng `landmarks` trên PostGIS nội bộ (`ST_DWithin`), **không** gọi API geocoding ngoài |
+| Geocoding ngược   | Không gọi từ client với tọa độ thật; nếu cần hiển thị địa danh, dùng `public_address` đã lưu sẵn trong DB |
+| Attribution       | Bắt buộc hiển thị "© OpenStreetMap contributors" theo ODbL                                                |
+
+**Hiển thị:**
+
+- `Circle` bán kính `public_radius_m` (150m) tại `public_location`, không marker chính xác.
 - Popup ghi "Vị trí tương đối — cách trung tâm khu vực khoảng X m".
-- Không gửi request reverse-geocoding với tọa độ thật từ client.
-- Không nhúng tọa độ thật vào URL ảnh tĩnh bản đồ.
+- Không nhúng tọa độ thật vào URL ảnh tĩnh bản đồ hay query string.
+- Khi chuyển sang Vietmap: thêm biến `NEXT_PUBLIC_MAP_TILE_URL` mới + style JSON tương ứng; không đổi schema, không đổi API.
 
 ### 4.7. Kiến trúc lưu trữ Cloudflare R2
 
+**Quyết định D-02 (17/11/2026):** **không dùng Cloudflare Images** (dịch vụ trả phí). Toàn bộ xử lý ảnh chạy trong worker nội bộ bằng `sharp`; lưu trữ trên Cloudflare R2 qua S3-compatible SDK. Môi trường local dùng **MinIO** với cùng API S3, cùng tên bucket, chỉ khác endpoint.
+
 #### 4.7.1. Hai bucket
 
-| Thuộc tính | `public-media` | `private-docs` |
-|---|---|---|
-| Nội dung | Ảnh phòng, video review, OG image | Sổ hồng, CCCD, hợp đồng ký gửi, giấy phép |
-| Truy cập | CDN công khai qua `media.domain.com` | Không public; chỉ signed URL |
-| ACL | Không public bucket; chỉ qua CDN + token | Private hoàn toàn |
-| Cache | `Cache-Control: public, max-age=31536000, immutable` | `no-store` |
-| Watermark | Có | Không |
-| Lifecycle | Giữ bản gốc 90 ngày, giữ variant vô thời hạn | Giữ theo hợp đồng + 24 tháng |
-| Hotlink | Chặn qua Referer + signed CDN token (tùy chọn) | Không áp dụng |
-| Audit | Không cần từng lần đọc | Bắt buộc mỗi lần sinh URL |
+| Thuộc tính | `taydo-public-media`                                 | `taydo-private-docs`                      |
+| ---------- | ---------------------------------------------------- | ----------------------------------------- |
+| Nội dung   | Ảnh phòng, video review, OG image                    | Sổ hồng, CCCD, hợp đồng ký gửi, giấy phép |
+| Truy cập   | CDN công khai qua `media.taydo.vn`                   | Không public; chỉ signed URL              |
+| ACL        | Không public bucket; chỉ qua CDN + token             | Private hoàn toàn                         |
+| Cache      | `Cache-Control: public, max-age=31536000, immutable` | `no-store`                                |
+| Watermark  | Có                                                   | Không                                     |
+| Lifecycle  | Giữ bản gốc 90 ngày, giữ variant vô thời hạn         | Giữ theo hợp đồng + 24 tháng              |
+| Hotlink    | Chặn qua Referer + signed CDN token (tùy chọn)       | Không áp dụng                             |
+| Audit      | Không cần từng lần đọc                               | Bắt buộc mỗi lần sinh URL                 |
+
+Tên bucket là hằng số dùng chung, khai báo một lần trong `packages/shared-types` (hoặc `packages/config`) để API, worker, seed và Docker init script không lệch nhau.
 
 #### 4.7.2. Quy ước key
 
 ```
-public-media/
+taydo-public-media/
   listings/{listingId}/original/{mediaId}.{ext}
   listings/{listingId}/thumb/{mediaId}.webp
   listings/{listingId}/detail/{mediaId}.webp
@@ -735,7 +752,7 @@ public-media/
   listings/{listingId}/video/{mediaId}.mp4
   listings/{listingId}/video/{mediaId}.jpg        # poster
   properties/{propertyId}/...
-private-docs/
+taydo-private-docs/
   partners/{partnerId}/legal/{mediaId}.{ext}
   properties/{propertyId}/contracts/{mediaId}.{ext}
   users/{userId}/identity/{mediaId}.{ext}
@@ -776,11 +793,11 @@ sequenceDiagram
 
 **Giới hạn:**
 
-| Loại | MIME cho phép | Dung lượng tối đa | Số lượng |
-|---|---|---|---|
-| Ảnh | `image/jpeg`, `image/png`, `image/webp`, `image/heic` | 15 MB | 20/listing |
-| Video | `video/mp4`, `video/quicktime` | 150 MB, ≤ 60s | 2/listing |
-| Giấy tờ | `application/pdf`, `image/jpeg`, `image/png` | 25 MB | 10/partner |
+| Loại    | MIME cho phép                                         | Dung lượng tối đa | Số lượng   |
+| ------- | ----------------------------------------------------- | ----------------- | ---------- |
+| Ảnh     | `image/jpeg`, `image/png`, `image/webp`, `image/heic` | 15 MB             | 20/listing |
+| Video   | `video/mp4`, `video/quicktime`                        | 150 MB, ≤ 60s     | 2/listing  |
+| Giấy tờ | `application/pdf`, `image/jpeg`, `image/png`          | 25 MB             | 10/partner |
 
 - Kiểm tra magic bytes, không tin `Content-Type`.
 - Presigned URL chỉ cho đúng key đã đăng ký, không cho ghi đè key khác.
@@ -788,7 +805,7 @@ sequenceDiagram
 
 #### 4.7.4. Signed URL
 
-- Chỉ dùng cho `private-docs`.
+- Chỉ dùng cho `taydo-private-docs`.
 - TTL tối đa 300 giây, mặc định 120 giây.
 - Endpoint `GET /internal/media/:id/private-url` kiểm tra `MediaPolicy.canReadPrivate`, ghi audit `PRIVATE_DOC_ACCESS` với `mediaId`, `ownerType`, `ownerId`, `reason`.
 - Response header `Cache-Control: no-store`.
@@ -796,17 +813,19 @@ sequenceDiagram
 
 ### 4.8. Pipeline media với BullMQ + Sharp/FFmpeg
 
+**Quyết định D-02:** tự vận hành pipeline, **không** dùng Cloudflare Images. Lý do: watermark thương hiệu "TayDo Rental" phải áp dụng nhất quán, giấy tờ pháp lý phải nằm ở bucket private, và chi phí biến đổi theo số ảnh là không phù hợp ở giai đoạn tăng trưởng. `sharp` dùng libvips (native, nhanh) và chạy trong cùng `worker.ts` đã có, không cần thêm dịch vụ.
+
 #### 4.8.1. Queue
 
-| Queue | Job | Concurrency | Retry | Backoff | Timeout |
-|---|---|---|---|---|---|
-| `media.image` | `image.process` | 4 | 3 | exponential 5s | 120s |
-| `media.video` | `video.process` | 1 | 2 | exponential 30s | 600s |
-| `listing.ttl` | `listing.ttl.scan` | 1 | 3 | fixed 60s | 300s |
-| `lead.claim` | `lead.claim.expire` | 1 | 3 | fixed 30s | 60s |
-| `lead.stale` | `lead.stale.scan` | 1 | 2 | fixed 300s | 120s |
-| `notification` | `notification.send` | 5 | 5 | exponential 10s | 30s |
-| `sitemap` | `sitemap.refresh` | 1 | 2 | fixed 300s | 180s |
+| Queue          | Job                 | Concurrency | Retry | Backoff         | Timeout |
+| -------------- | ------------------- | ----------- | ----- | --------------- | ------- |
+| `media.image`  | `image.process`     | 4           | 3     | exponential 5s  | 120s    |
+| `media.video`  | `video.process`     | 1           | 2     | exponential 30s | 600s    |
+| `listing.ttl`  | `listing.ttl.scan`  | 1           | 3     | fixed 60s       | 300s    |
+| `lead.claim`   | `lead.claim.expire` | 1           | 3     | fixed 30s       | 60s     |
+| `lead.stale`   | `lead.stale.scan`   | 1           | 2     | fixed 300s      | 120s    |
+| `notification` | `notification.send` | 5           | 5     | exponential 10s | 30s     |
+| `sitemap`      | `sitemap.refresh`   | 1           | 2     | fixed 300s      | 180s    |
 
 **Cấu hình chung:** `removeOnComplete: { age: 86400, count: 1000 }`, `removeOnFail: false` (giữ để điều tra), `attempts` như trên, `jobId` idempotent.
 
@@ -821,8 +840,9 @@ Input: original (JPEG/PNG/HEIC/WebP)
    - detail: resize(1200, null, fit inside), webp q=78, avif q=58
    - og:     resize(1200, 630, fit cover), jpeg q=80
 4. Watermark:
-   - composite SVG logo + "cantho.rental" góc dưới phải
+   - composite SVG logo + chữ "TayDo Rental" góc dưới phải
    - opacity 0.55, margin 24px, scale theo cạnh ngắn (8%)
+   - không áp dụng cho media private (giấy tờ, CCCD, hợp đồng)
 5. Output buffer → R2 public với Content-Type đúng
 6. UPDATE media_assets SET status=READY, variants={...}, width, height, checksum
 ```
@@ -863,15 +883,15 @@ Input: MP4/MOV ≤ 60s
 
 ### 4.9. Cron & job nền
 
-| Job | Lịch | Việc làm | Idempotent | Alert |
-|---|---|---|---|---|
-| `listing.ttl.scan` | Mỗi giờ, phút 5 | Chuyển tin hết hạn, archive sau 72h, gửi nhắc T−48h | Có (theo status + expires_at) | Nếu không chạy > 2h |
-| `lead.claim.expire` | Mỗi 10 phút | Release lead hết hạn claim | Có | Nếu > 20% lead hết hạn |
-| `lead.stale.scan` | Mỗi 6 giờ | Cảnh báo lead NEW > 48h, đóng lead > 7 ngày | Có | Có |
-| `sold.out.scan` | Mỗi 15 phút | Chuyển listing RENTED_SOLD khi hết phòng (delay 15m) | Có | Không |
-| `sitemap.refresh` | Mỗi 6 giờ | Sinh sitemap theo tỉnh, ping search engine | Có | Nếu lỗi 2 lần liên tiếp |
-| `audit.chain.verify` | Mỗi ngày 02:00 | Kiểm tra hash chain audit | Có | Ngay nếu lệch |
-| `media.cleanup` | Mỗi ngày 03:00 | Xóa original public > 90 ngày, orphan UPLOADING > 24h | Có | Không |
+| Job                  | Lịch            | Việc làm                                              | Idempotent                    | Alert                   |
+| -------------------- | --------------- | ----------------------------------------------------- | ----------------------------- | ----------------------- |
+| `listing.ttl.scan`   | Mỗi giờ, phút 5 | Chuyển tin hết hạn, archive sau 72h, gửi nhắc T−48h   | Có (theo status + expires_at) | Nếu không chạy > 2h     |
+| `lead.claim.expire`  | Mỗi 10 phút     | Release lead hết hạn claim                            | Có                            | Nếu > 20% lead hết hạn  |
+| `lead.stale.scan`    | Mỗi 6 giờ       | Cảnh báo lead NEW > 48h, đóng lead > 7 ngày           | Có                            | Có                      |
+| `sold.out.scan`      | Mỗi 15 phút     | Chuyển listing RENTED_SOLD khi hết phòng (delay 15m)  | Có                            | Không                   |
+| `sitemap.refresh`    | Mỗi 6 giờ       | Sinh sitemap theo tỉnh, ping search engine            | Có                            | Nếu lỗi 2 lần liên tiếp |
+| `audit.chain.verify` | Mỗi ngày 02:00  | Kiểm tra hash chain audit                             | Có                            | Ngay nếu lệch           |
+| `media.cleanup`      | Mỗi ngày 03:00  | Xóa original public > 90 ngày, orphan UPLOADING > 24h | Có                            | Không                   |
 
 **Khóa chống chạy trùng:** `pg_advisory_lock` cho job toàn cục; BullMQ repeatable job với `jobId` cố định. Worker chỉ chạy cron trên một replica được chỉ định (`WORKER_ROLE=cron`).
 
@@ -908,17 +928,17 @@ Input: MP4/MOV ≤ 60s
 
 ### 5.2. Rate limit
 
-| Nhóm endpoint | Giới hạn | Khóa |
-|---|---|---|
-| `POST /public/leads` | 5/phút/IP, 20/giờ/IP | IP + fingerprint |
-| `GET /public/listings` | 120/phút/IP | IP |
-| `GET /public/listings/:slug` | 60/phút/IP | IP |
-| `POST /internal/auth/login` | 5/15 phút/IP+email | IP + email |
-| `POST /internal/auth/refresh` | 30/phút/session | session |
-| `POST /internal/leads/:id/contact-reveal` | 30/giờ/user, 200/ngày/user | user |
-| `POST /internal/media/presign` | 100/giờ/user | user |
-| Toàn bộ internal | 600/phút/user | user |
-| Toàn bộ public | 3000/phút/IP | IP |
+| Nhóm endpoint                             | Giới hạn                   | Khóa             |
+| ----------------------------------------- | -------------------------- | ---------------- |
+| `POST /public/leads`                      | 5/phút/IP, 20/giờ/IP       | IP + fingerprint |
+| `GET /public/listings`                    | 120/phút/IP                | IP               |
+| `GET /public/listings/:slug`              | 60/phút/IP                 | IP               |
+| `POST /internal/auth/login`               | 5/15 phút/IP+email         | IP + email       |
+| `POST /internal/auth/refresh`             | 30/phút/session            | session          |
+| `POST /internal/leads/:id/contact-reveal` | 30/giờ/user, 200/ngày/user | user             |
+| `POST /internal/media/presign`            | 100/giờ/user               | user             |
+| Toàn bộ internal                          | 600/phút/user              | user             |
+| Toàn bộ public                            | 3000/phút/IP               | IP               |
 
 Vượt giới hạn → `429 RATE_LIMITED` + `Retry-After`. Không tiết lộ ngưỡng chính xác trong message.
 
@@ -980,16 +1000,16 @@ Format:
 
 ### 5.7. Quản lý bí mật
 
-| Bí mật | Nơi lưu | Xoay vòng |
-|---|---|---|
-| `DATABASE_URL` | Secret manager | 180 ngày |
-| `REDIS_URL` | Secret manager | 180 ngày |
-| `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (ES256) | Secret manager | 365 ngày, có `kid` để xoay không downtime |
-| `PHONE_HASH_PEPPER` | Secret manager, tách khỏi DB | 365 ngày (rehash có kế hoạch) |
-| `PII_ENCRYPTION_KEY` (AES-256-GCM) | KMS/secret manager | 365 ngày, hỗ trợ nhiều key version |
-| `R2_ACCESS_KEY` / `R2_SECRET_KEY` | Secret manager | 90 ngày |
-| `CSRF_SECRET` | Secret manager | 180 ngày |
-| `OBFUSCATION_SALT` | Secret manager | 365 ngày (đổi sẽ đổi toàn bộ public_location — cần job re-generate) |
+| Bí mật                                       | Nơi lưu                      | Xoay vòng                                                           |
+| -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- |
+| `DATABASE_URL`                               | Secret manager               | 180 ngày                                                            |
+| `REDIS_URL`                                  | Secret manager               | 180 ngày                                                            |
+| `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (ES256) | Secret manager               | 365 ngày, có `kid` để xoay không downtime                           |
+| `PHONE_HASH_PEPPER`                          | Secret manager, tách khỏi DB | 365 ngày (rehash có kế hoạch)                                       |
+| `PII_ENCRYPTION_KEY` (AES-256-GCM)           | KMS/secret manager           | 365 ngày, hỗ trợ nhiều key version                                  |
+| `R2_ACCESS_KEY` / `R2_SECRET_KEY`            | Secret manager               | 90 ngày                                                             |
+| `CSRF_SECRET`                                | Secret manager               | 180 ngày                                                            |
+| `OBFUSCATION_SALT`                           | Secret manager               | 365 ngày (đổi sẽ đổi toàn bộ public_location — cần job re-generate) |
 
 **Quy tắc:** không có bí mật trong `.env.example`; chỉ tên biến. Không log bí mật. Không đưa bí mật vào build arg Docker.
 
@@ -999,66 +1019,74 @@ Format:
 
 ### 6.1. Chung
 
-| Biến | Bắt buộc | Mô tả |
-|---|---|---|
-| `NODE_ENV` | Có | `development` / `test` / `staging` / `production` |
-| `APP_PORT` | Có | Mặc định 3001 |
-| `APP_URL` | Có | URL public của web |
-| `API_URL` | Có | URL public của API |
-| `ADMIN_URL` | Có | URL admin |
-| `LOG_LEVEL` | Có | `debug` / `info` / `warn` / `error` |
-| `SENTRY_DSN` | Không | Bật ở staging/production |
+| Biến         | Bắt buộc | Mô tả                                             |
+| ------------ | -------- | ------------------------------------------------- |
+| `NODE_ENV`   | Có       | `development` / `test` / `staging` / `production` |
+| `APP_PORT`   | Có       | Mặc định 3001                                     |
+| `APP_URL`    | Có       | URL public của web                                |
+| `API_URL`    | Có       | URL public của API                                |
+| `ADMIN_URL`  | Có       | URL admin                                         |
+| `LOG_LEVEL`  | Có       | `debug` / `info` / `warn` / `error`               |
+| `SENTRY_DSN` | Không    | Bật ở staging/production                          |
 
 ### 6.2. Database & Redis
 
-| Biến | Bắt buộc | Mô tả |
-|---|---|---|
-| `DATABASE_URL` | Có | `postgres://...` |
-| `DATABASE_POOL_MIN` | Không | Mặc định 2 |
-| `DATABASE_POOL_MAX` | Không | Mặc định 20 |
-| `REDIS_URL` | Có | `redis://...` |
-| `REDIS_PREFIX` | Không | Tiền tố key |
+| Biến                | Bắt buộc | Mô tả            |
+| ------------------- | -------- | ---------------- |
+| `DATABASE_URL`      | Có       | `postgres://...` |
+| `DATABASE_POOL_MIN` | Không    | Mặc định 2       |
+| `DATABASE_POOL_MAX` | Không    | Mặc định 20      |
+| `REDIS_URL`         | Có       | `redis://...`    |
+| `REDIS_PREFIX`      | Không    | Tiền tố key      |
 
 ### 6.3. Auth
 
-| Biến | Bắt buộc | Mô tả |
-|---|---|---|
-| `JWT_PRIVATE_KEY` | Có | PEM ES256 |
-| `JWT_PUBLIC_KEY` | Có | PEM ES256 |
-| `JWT_ACCESS_TTL` | Có | `900` (giây) |
-| `JWT_REFRESH_TTL` | Có | `604800` (giây) |
-| `JWT_ISSUER` | Có | `rental-api` |
-| `JWT_AUDIENCE` | Có | `rental-admin` |
-| `PHONE_HASH_PEPPER` | Có | Chuỗi ≥ 32 byte |
-| `PII_ENCRYPTION_KEY` | Có | Base64 32 byte |
-| `PII_KEY_VERSION` | Có | Số nguyên, mặc định 1 |
-| `OBFUSCATION_SALT` | Có | Chuỗi ≥ 32 byte |
-| `COOKIE_DOMAIN` | Không | Để trống nếu dùng `__Host-` |
+| Biến                 | Bắt buộc | Mô tả                       |
+| -------------------- | -------- | --------------------------- |
+| `JWT_PRIVATE_KEY`    | Có       | PEM ES256                   |
+| `JWT_PUBLIC_KEY`     | Có       | PEM ES256                   |
+| `JWT_ACCESS_TTL`     | Có       | `900` (giây)                |
+| `JWT_REFRESH_TTL`    | Có       | `604800` (giây)             |
+| `JWT_ISSUER`         | Có       | `rental-api`                |
+| `JWT_AUDIENCE`       | Có       | `rental-admin`              |
+| `PHONE_HASH_PEPPER`  | Có       | Chuỗi ≥ 32 byte             |
+| `PII_ENCRYPTION_KEY` | Có       | Base64 32 byte              |
+| `PII_KEY_VERSION`    | Có       | Số nguyên, mặc định 1       |
+| `OBFUSCATION_SALT`   | Có       | Chuỗi ≥ 32 byte             |
+| `COOKIE_DOMAIN`      | Không    | Để trống nếu dùng `__Host-` |
 
 ### 6.4. Storage
 
-| Biến | Bắt buộc | Mô tả |
-|---|---|---|
-| `R2_ACCOUNT_ID` | Có | Cloudflare account |
-| `R2_ACCESS_KEY` | Có | |
-| `R2_SECRET_KEY` | Có | |
-| `R2_PUBLIC_BUCKET` | Có | `public-media` |
-| `R2_PRIVATE_BUCKET` | Có | `private-docs` |
-| `R2_PUBLIC_BASE_URL` | Có | `https://media.domain.com` |
-| `R2_ENDPOINT` | Có | `https://<account>.r2.cloudflarestorage.com` |
-| `MEDIA_MAX_IMAGE_MB` | Không | 15 |
-| `MEDIA_MAX_VIDEO_MB` | Không | 150 |
+Cùng một bộ biến cho R2 (staging/production) và MinIO (local). Chỉ `S3_ENDPOINT` thay đổi.
+
+| Biến                      | Bắt buộc | Mô tả                                                                                   |
+| ------------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `S3_ENDPOINT`             | Có       | Local: `http://localhost:9000`; R2: `https://<account>.r2.cloudflarestorage.com`        |
+| `S3_REGION`               | Có       | `auto` với R2; `us-east-1` với MinIO                                                    |
+| `S3_ACCESS_KEY`           | Có       |                                                                                         |
+| `S3_SECRET_KEY`           | Có       |                                                                                         |
+| `S3_FORCE_PATH_STYLE`     | Không    | `true` với MinIO, `false` với R2                                                        |
+| `S3_PUBLIC_BUCKET`        | Có       | `taydo-public-media`                                                                    |
+| `S3_PRIVATE_BUCKET`       | Có       | `taydo-private-docs`                                                                    |
+| `S3_PUBLIC_BASE_URL`      | Có       | Local: `http://localhost:9000/taydo-public-media`; production: `https://media.taydo.vn` |
+| `MEDIA_MAX_IMAGE_MB`      | Không    | 15                                                                                      |
+| `MEDIA_MAX_VIDEO_MB`      | Không    | 150                                                                                     |
+| `MEDIA_WATERMARK_TEXT`    | Không    | `TayDo Rental`                                                                          |
+| `MEDIA_VARIANT_THUMB_PX`  | Không    | 400                                                                                     |
+| `MEDIA_VARIANT_DETAIL_PX` | Không    | 1200                                                                                    |
 
 ### 6.5. Frontend
 
-| Biến | Bắt buộc | Mô tả |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | Có | URL API cho web |
-| `NEXT_PUBLIC_MEDIA_URL` | Có | CDN media |
-| `NEXT_PUBLIC_MAP_TILE_URL` | Có | Tile server |
-| `NEXT_PUBLIC_SITE_URL` | Có | Canonical site |
-| `VITE_API_URL` | Có (admin) | URL API cho admin |
-| `REVALIDATE_SECRET` | Có | Webhook ISR |
+| Biến                          | Bắt buộc   | Mô tả                                                                  |
+| ----------------------------- | ---------- | ---------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`         | Có         | URL API cho web                                                        |
+| `NEXT_PUBLIC_MEDIA_URL`       | Có         | CDN media                                                              |
+| `NEXT_PUBLIC_MAP_TILE_URL`    | Có         | Tile server; mặc định OpenFreeMap, đổi sang Vietmap không cần sửa code |
+| `NEXT_PUBLIC_MAP_STYLE_URL`   | Có         | MapLibre style JSON tương ứng tile server                              |
+| `NEXT_PUBLIC_MAP_ATTRIBUTION` | Không      | Mặc định "© OpenStreetMap contributors"                                |
+| `NEXT_PUBLIC_SITE_URL`        | Có         | Canonical site                                                         |
+| `VITE_API_URL`                | Có (admin) | URL API cho admin                                                      |
+| `REVALIDATE_SECRET`           | Có         | Webhook ISR                                                            |
 
 **Validate bằng Zod lúc khởi động:** thiếu biến bắt buộc → process exit với message rõ ràng. Không có fallback bí mật trong code.
 
@@ -1068,12 +1096,12 @@ Format:
 
 ### 7.1. Môi trường
 
-| Môi trường | Mục đích | Dữ liệu | Truy cập |
-|---|---|---|---|
-| Local | Phát triển | Seed giả + vài tin mẫu | Developer |
-| Test (CI) | Test tự động | Container PostGIS tạm | CI |
-| Staging | UAT, demo | Dữ liệu ẩn danh, có thể dùng seed lớn | Nội bộ |
-| Production | Khách thật | Dữ liệu thật | Công khai có kiểm soát |
+| Môi trường | Mục đích     | Dữ liệu                               | Truy cập               |
+| ---------- | ------------ | ------------------------------------- | ---------------------- |
+| Local      | Phát triển   | Seed giả + vài tin mẫu                | Developer              |
+| Test (CI)  | Test tự động | Container PostGIS tạm                 | CI                     |
+| Staging    | UAT, demo    | Dữ liệu ẩn danh, có thể dùng seed lớn | Nội bộ                 |
+| Production | Khách thật   | Dữ liệu thật                          | Công khai có kiểm soát |
 
 ### 7.2. Topology production
 
@@ -1103,16 +1131,16 @@ graph TB
 
 ### 7.3. CI/CD gates
 
-| Gate | Điều kiện fail |
-|---|---|
-| Lint | Bất kỳ warning nào ở mức error |
-| Typecheck | Bất kỳ lỗi TS |
-| Unit test | Coverage giảm > 2% hoặc test fail |
-| Security test | Bất kỳ test DTO/authorization/obfuscation fail |
-| Migration | Migration không chạy được trên DB trống hoặc thiếu down |
-| Bundle size (web) | Tăng > 10% so với baseline |
-| Secret scan | Phát hiện chuỗi giống secret |
-| Dependency audit | Lỗ hổng high/critical chưa được xử lý |
+| Gate              | Điều kiện fail                                          |
+| ----------------- | ------------------------------------------------------- |
+| Lint              | Bất kỳ warning nào ở mức error                          |
+| Typecheck         | Bất kỳ lỗi TS                                           |
+| Unit test         | Coverage giảm > 2% hoặc test fail                       |
+| Security test     | Bất kỳ test DTO/authorization/obfuscation fail          |
+| Migration         | Migration không chạy được trên DB trống hoặc thiếu down |
+| Bundle size (web) | Tăng > 10% so với baseline                              |
+| Secret scan       | Phát hiện chuỗi giống secret                            |
+| Dependency audit  | Lỗ hổng high/critical chưa được xử lý                   |
 
 **Quy trình deploy:**
 
@@ -1124,13 +1152,13 @@ graph TB
 
 ### 7.4. Backup & phục hồi
 
-| Hạng mục | Tần suất | Giữ | Ghi chú |
-|---|---|---|---|
-| PostgreSQL base backup | Hằng ngày | 30 ngày | Mã hóa, khác region |
-| WAL archiving | Liên tục | 7 ngày | PITR |
-| R2 private docs | Versioning + replication | 24 tháng | Không public |
-| R2 public media | Versioning | 90 ngày | Có thể tái tạo từ original |
-| Audit export | Hằng tháng | 24 tháng | File + hash manifest, immutable |
+| Hạng mục               | Tần suất                 | Giữ      | Ghi chú                         |
+| ---------------------- | ------------------------ | -------- | ------------------------------- |
+| PostgreSQL base backup | Hằng ngày                | 30 ngày  | Mã hóa, khác region             |
+| WAL archiving          | Liên tục                 | 7 ngày   | PITR                            |
+| R2 private docs        | Versioning + replication | 24 tháng | Không public                    |
+| R2 public media        | Versioning               | 90 ngày  | Có thể tái tạo từ original      |
+| Audit export           | Hằng tháng               | 24 tháng | File + hash manifest, immutable |
 
 **RPO ≤ 5 phút, RTO ≤ 2 giờ.** Diễn tập phục hồi mỗi quý; ghi biên bản vào `docs/operations/drills.md` (tạo ở Phase 1).
 
@@ -1147,26 +1175,26 @@ graph TB
 
 ### 8.2. Metrics
 
-| Metric | Kiểu | Ngưỡng cảnh báo |
-|---|---|---|
+| Metric                      | Kiểu      | Ngưỡng cảnh báo                      |
+| --------------------------- | --------- | ------------------------------------ |
 | `http_request_duration_p95` | histogram | > 800ms (public), > 400ms (internal) |
-| `http_error_rate_5xx` | counter | > 1% trong 5 phút |
-| `auth_login_failures` | counter | > 50/5 phút |
-| `contact_reveal_total` | counter | > 50/giờ (toàn hệ thống) |
-| `listing_ttl_expired_total` | gauge | > 20% tổng PUBLISHED |
-| `media_job_failed_total` | counter | > 5/giờ |
-| `db_connection_pool_usage` | gauge | > 80% |
-| `redis_memory_usage` | gauge | > 80% |
-| `audit_chain_verify_failed` | gauge | > 0 (P1) |
-| `cron_last_success_age` | gauge | > 2h với TTL |
+| `http_error_rate_5xx`       | counter   | > 1% trong 5 phút                    |
+| `auth_login_failures`       | counter   | > 50/5 phút                          |
+| `contact_reveal_total`      | counter   | > 50/giờ (toàn hệ thống)             |
+| `listing_ttl_expired_total` | gauge     | > 20% tổng PUBLISHED                 |
+| `media_job_failed_total`    | counter   | > 5/giờ                              |
+| `db_connection_pool_usage`  | gauge     | > 80%                                |
+| `redis_memory_usage`        | gauge     | > 80%                                |
+| `audit_chain_verify_failed` | gauge     | > 0 (P1)                             |
+| `cron_last_success_age`     | gauge     | > 2h với TTL                         |
 
 ### 8.3. Alert & on-call
 
-| Mức | Ví dụ | Kênh | Phản hồi |
-|---|---|---|---|
-| P1 | Rò rỉ dữ liệu, audit chain lệch, DB down, cron TTL chết > 4h | Điện thoại + Slack + email | ≤ 15 phút |
-| P2 | 5xx > 5%, login fail bất thường, R2 lỗi | Slack + email | ≤ 1 giờ |
-| P3 | Job fail lẻ, chậm nhẹ | Slack | Trong ngày |
+| Mức | Ví dụ                                                        | Kênh                       | Phản hồi   |
+| --- | ------------------------------------------------------------ | -------------------------- | ---------- |
+| P1  | Rò rỉ dữ liệu, audit chain lệch, DB down, cron TTL chết > 4h | Điện thoại + Slack + email | ≤ 15 phút  |
+| P2  | 5xx > 5%, login fail bất thường, R2 lỗi                      | Slack + email              | ≤ 1 giờ    |
+| P3  | Job fail lẻ, chậm nhẹ                                        | Slack                      | Trong ngày |
 
 ### 8.4. SLO giai đoạn 1
 
@@ -1179,19 +1207,19 @@ graph TB
 
 ## 9. Kiểm thử bảo mật bắt buộc
 
-| Test | Nội dung | Phase |
-|---|---|---|
-| `dto-leak.spec.ts` | Public DTO không chứa khóa cấm, không khớp regex PII | 3 |
-| `obfuscation.spec.ts` | Khoảng cách 100–200m, deterministic, không đảo trục | 3 |
-| `authz-matrix.spec.ts` | Mọi role × permission × resource ownership | 2–3 |
-| `self-approval.spec.ts` | Collector/Admin tự duyệt → 403 | 3 |
-| `contact-reveal.spec.ts` | Claim + audit + rollback khi audit lỗi | 6 |
-| `jwt.spec.ts` | Rotation, reuse detection, expired, wrong audience | 2 |
-| `2fa.spec.ts` | Bắt buộc, replay, recovery code | 2 |
-| `media-private.spec.ts` | Private doc không lộ, signed URL hết hạn | 4 |
-| `ttl.spec.ts` | Cron idempotent, ẩn khỏi search, archive 72h | 6 |
-| `rate-limit.spec.ts` | Ngưỡng hoạt động, không bypass qua header | 2 |
-| `sql-injection.spec.ts` | Filter/sort độc hại không ảnh hưởng query | 3 |
+| Test                     | Nội dung                                             | Phase |
+| ------------------------ | ---------------------------------------------------- | ----- |
+| `dto-leak.spec.ts`       | Public DTO không chứa khóa cấm, không khớp regex PII | 3     |
+| `obfuscation.spec.ts`    | Khoảng cách 100–200m, deterministic, không đảo trục  | 3     |
+| `authz-matrix.spec.ts`   | Mọi role × permission × resource ownership           | 2–3   |
+| `self-approval.spec.ts`  | Collector/Admin tự duyệt → 403                       | 3     |
+| `contact-reveal.spec.ts` | Claim + audit + rollback khi audit lỗi               | 6     |
+| `jwt.spec.ts`            | Rotation, reuse detection, expired, wrong audience   | 2     |
+| `2fa.spec.ts`            | Bắt buộc, replay, recovery code                      | 2     |
+| `media-private.spec.ts`  | Private doc không lộ, signed URL hết hạn             | 4     |
+| `ttl.spec.ts`            | Cron idempotent, ẩn khỏi search, archive 72h         | 6     |
+| `rate-limit.spec.ts`     | Ngưỡng hoạt động, không bypass qua header            | 2     |
+| `sql-injection.spec.ts`  | Filter/sort độc hại không ảnh hưởng query            | 3     |
 
 ---
 

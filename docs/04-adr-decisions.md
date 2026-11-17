@@ -1,33 +1,37 @@
 # 04 — Architecture Decision Records (ADR)
 
 > **Phiên bản:** 1.0.0 — 17/11/2026
-> **Trạng thái:** 5 ADR đã được chấp thuận cho Phase 0 → 6
+> **Trạng thái:** 9 ADR đã được chấp thuận cho Phase 0 → 6
 > **Quy tắc:** ADR đã chốt **không được sửa nội dung**. Quyết định mới phải tạo ADR mới và ghi `Supersedes: ADR-00X`.
 
 ---
 
 ## Mục lục
 
-| Mã | Tiêu đề | Trạng thái | Ngày |
-|---|---|---|---|
-| [ADR-001](#adr-001--modular-monolith-nestjs--monorepo-thay-vì-microservices) | Modular Monolith (NestJS) + Monorepo thay vì Microservices/BaaS | Accepted | 17/11/2026 |
-| [ADR-002](#adr-002--tách-appsweb-nextjs-ssr-và-appsadmin-spa) | Tách `apps/web` (Next.js SSR) và `apps/admin` (SPA) | Accepted | 17/11/2026 |
-| [ADR-003](#adr-003--postgresql--postgis--fts-làm-lưu-trữ-và-tìm-kiếm-hợp-nhất) | PostgreSQL + PostGIS + FTS làm lưu trữ/tìm kiếm hợp nhất | Accepted | 17/11/2026 |
-| [ADR-004](#adr-004--bảo-vệ-nguồn-hàng-bằng-tách-bảng-nhạy-cảm-làm-lệch-tọa-độ-và-claim--audit) | Bảo vệ nguồn hàng: tách bảng nhạy cảm, làm lệch tọa độ, Claim + Audit | Accepted | 17/11/2026 |
-| [ADR-005](#adr-005--phân-cấp-property--propertyunit--listing) | Phân cấp `Property` → `PropertyUnit` → `Listing` | Accepted | 17/11/2026 |
+| Mã                                                                                             | Tiêu đề                                                                 | Trạng thái | Ngày       |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------- | ---------- |
+| [ADR-001](#adr-001--modular-monolith-nestjs--monorepo-thay-vì-microservices)                   | Modular Monolith (NestJS) + Monorepo thay vì Microservices/BaaS         | Accepted   | 17/11/2026 |
+| [ADR-002](#adr-002--tách-appsweb-nextjs-ssr-và-appsadmin-spa)                                  | Tách `apps/web` (Next.js SSR) và `apps/admin` (SPA)                     | Accepted   | 17/11/2026 |
+| [ADR-003](#adr-003--postgresql--postgis--fts-làm-lưu-trữ-và-tìm-kiếm-hợp-nhất)                 | PostgreSQL + PostGIS + FTS làm lưu trữ/tìm kiếm hợp nhất                | Accepted   | 17/11/2026 |
+| [ADR-004](#adr-004--bảo-vệ-nguồn-hàng-bằng-tách-bảng-nhạy-cảm-làm-lệch-tọa-độ-và-claim--audit) | Bảo vệ nguồn hàng: tách bảng nhạy cảm, làm lệch tọa độ, Claim + Audit   | Accepted   | 17/11/2026 |
+| [ADR-005](#adr-005--phân-cấp-property--propertyunit--listing)                                  | Phân cấp `Property` → `PropertyUnit` → `Listing`                        | Accepted   | 17/11/2026 |
+| [ADR-006](#adr-006--map-tile-miễn-phí-qua-biến-môi-trường-thay-vì-khóa-cứng-nhà-cung-cấp)      | Map tile miễn phí qua biến môi trường thay vì khóa cứng nhà cung cấp    | Accepted   | 17/11/2026 |
+| [ADR-007](#adr-007--tự-xử-lý-media-bằng-sharp-trong-worker-thay-vì-cloudflare-images)          | Tự xử lý media bằng `sharp` trong worker thay vì Cloudflare Images      | Accepted   | 17/11/2026 |
+| [ADR-008](#adr-008--hóa-đơn-điện-tử-ngoài-phạm-vi-giai-đoạn-12)                                | Hóa đơn điện tử ngoài phạm vi giai đoạn 1–2                             | Accepted   | 17/11/2026 |
+| [ADR-009](#adr-009--mô-hình-hoa-hồng-linh-hoạt-theo-commission_type-và-commission_value)       | Mô hình hoa hồng linh hoạt theo `commission_type` và `commission_value` | Accepted   | 17/11/2026 |
 
 ---
 
 ## ADR-001 — Modular Monolith (NestJS) + Monorepo thay vì Microservices
 
-| Trường | Giá trị |
-|---|---|
-| **Mã** | ADR-001 |
-| **Ngày** | 17/11/2026 |
+| Trường               | Giá trị                        |
+| -------------------- | ------------------------------ |
+| **Mã**               | ADR-001                        |
+| **Ngày**             | 17/11/2026                     |
 | **Người quyết định** | Principal Architect, Tech Lead |
-| **Trạng thái** | Accepted |
-| **Supersedes** | — |
-| **Liên quan** | ADR-002, ADR-003 |
+| **Trạng thái**       | Accepted                       |
+| **Supersedes**       | —                              |
+| **Liên quan**        | ADR-002, ADR-003               |
 
 ### Bối cảnh
 
@@ -53,15 +57,15 @@ Chọn **Modular Monolith**:
 
 **So với Microservices:**
 
-| Tiêu chí | Modular Monolith | Microservices |
-|---|---|---|
-| Thời gian ra sản phẩm | 3–4 tháng | 8–12 tháng |
-| Độ phức tạp vận hành | 1 API + 1 worker + DB + Redis | 5+ service, gateway, service mesh, tracing phân tán |
-| Nhất quán dữ liệu | Transaction ACID trong 1 DB | Saga/outbox, eventual consistency |
-| Chi phí hạ tầng giai đoạn 1 | Thấp | Cao gấp 3–5 lần |
-| Debug luồng lead → reveal | Một stack trace | Phải ghép trace nhiều service |
-| Ranh giới domain | Module + review | Network boundary cứng |
-| Scale | Scale ngang toàn API; worker scale riêng | Scale từng service |
+| Tiêu chí                    | Modular Monolith                         | Microservices                                       |
+| --------------------------- | ---------------------------------------- | --------------------------------------------------- |
+| Thời gian ra sản phẩm       | 3–4 tháng                                | 8–12 tháng                                          |
+| Độ phức tạp vận hành        | 1 API + 1 worker + DB + Redis            | 5+ service, gateway, service mesh, tracing phân tán |
+| Nhất quán dữ liệu           | Transaction ACID trong 1 DB              | Saga/outbox, eventual consistency                   |
+| Chi phí hạ tầng giai đoạn 1 | Thấp                                     | Cao gấp 3–5 lần                                     |
+| Debug luồng lead → reveal   | Một stack trace                          | Phải ghép trace nhiều service                       |
+| Ranh giới domain            | Module + review                          | Network boundary cứng                               |
+| Scale                       | Scale ngang toàn API; worker scale riêng | Scale từng service                                  |
 
 Với khối lượng dự kiến 5.000–20.000 tin và 1.000–5.000 lead/tháng trong năm đầu, một PostgreSQL + 2 replica API là quá đủ. Microservices sẽ tối ưu cho vấn đề chưa tồn tại.
 
@@ -125,14 +129,14 @@ Xem lại khi đạt **một** trong các ngưỡng:
 
 ## ADR-002 — Tách `apps/web` (Next.js SSR) và `apps/admin` (SPA)
 
-| Trường | Giá trị |
-|---|---|
-| **Mã** | ADR-002 |
-| **Ngày** | 17/11/2026 |
+| Trường               | Giá trị                            |
+| -------------------- | ---------------------------------- |
+| **Mã**               | ADR-002                            |
+| **Ngày**             | 17/11/2026                         |
 | **Người quyết định** | Principal Architect, Frontend Lead |
-| **Trạng thái** | Accepted |
-| **Supersedes** | — |
-| **Liên quan** | ADR-001 |
+| **Trạng thái**       | Accepted                           |
+| **Supersedes**       | —                                  |
+| **Liên quan**        | ADR-001                            |
 
 ### Bối cảnh
 
@@ -158,15 +162,15 @@ Nếu dùng chung một Next.js app:
 
 ### Lý do
 
-| Tiêu chí | Web (Next.js) | Admin (Vite SPA) |
-|---|---|---|
-| SEO | SSR/ISR, metadata, sitemap | Không cần |
-| Tốc độ tải khách | RSC, streaming, image optimization | Không ưu tiên |
-| Tương tác phức tạp | Hạn chế (form lead) | Rất nhiều (bảng, form, upload) |
-| Bundle | Nhỏ, tối ưu theo route | Lớn hơn, chấp nhận (nội bộ) |
-| Deploy | Node/Edge runtime | Static CDN |
-| Bảo mật | Public, CSP chặt | Cloudflare Access + cookie |
-| Build time | Chậm hơn | Nhanh |
+| Tiêu chí           | Web (Next.js)                      | Admin (Vite SPA)               |
+| ------------------ | ---------------------------------- | ------------------------------ |
+| SEO                | SSR/ISR, metadata, sitemap         | Không cần                      |
+| Tốc độ tải khách   | RSC, streaming, image optimization | Không ưu tiên                  |
+| Tương tác phức tạp | Hạn chế (form lead)                | Rất nhiều (bảng, form, upload) |
+| Bundle             | Nhỏ, tối ưu theo route             | Lớn hơn, chấp nhận (nội bộ)    |
+| Deploy             | Node/Edge runtime                  | Static CDN                     |
+| Bảo mật            | Public, CSP chặt                   | Cloudflare Access + cookie     |
+| Build time         | Chậm hơn                           | Nhanh                          |
 
 **Vì sao không dùng Next.js cho admin:**
 
@@ -223,14 +227,14 @@ Nếu dùng chung một Next.js app:
 
 ## ADR-003 — PostgreSQL + PostGIS + FTS làm lưu trữ và tìm kiếm hợp nhất
 
-| Trường | Giá trị |
-|---|---|
-| **Mã** | ADR-003 |
-| **Ngày** | 17/11/2026 |
+| Trường               | Giá trị                           |
+| -------------------- | --------------------------------- |
+| **Mã**               | ADR-003                           |
+| **Ngày**             | 17/11/2026                        |
 | **Người quyết định** | Principal Architect, Backend Lead |
-| **Trạng thái** | Accepted |
-| **Supersedes** | — |
-| **Liên quan** | ADR-001, ADR-005 |
+| **Trạng thái**       | Accepted                          |
+| **Supersedes**       | —                                 |
+| **Liên quan**        | ADR-001, ADR-005                  |
 
 ### Bối cảnh
 
@@ -263,15 +267,15 @@ Dùng **PostgreSQL 16 + PostGIS 3.4** làm nguồn dữ liệu duy nhất và **
 
 **Vì sao không Elasticsearch/Meilisearch ngay:**
 
-| Tiêu chí | Postgres FTS | Search engine riêng |
-|---|---|---|
-| Số hệ thống phải vận hành | 1 | 2 (+ sync pipeline) |
-| Đồng bộ dữ liệu | Tức thời, cùng transaction | Phải CDC/outbox, có độ trễ |
-| Nhất quán khi listing đổi trạng thái | Tức thời | Có thể lệch (tin archived vẫn hiện) |
-| Chi phí | 0 thêm | +$20–100/tháng + công vận hành |
-| Tiếng Việt | `unaccent` + `simple` đủ cho nhu cầu | Tốt hơn, nhưng cần cấu hình analyzer |
-| Geo + filter + FTS cùng lúc | Một query, một index plan | Phải phân tán query hoặc lọc sau |
-| Scale | Đủ đến hàng trăm nghìn tin | Cần khi hàng triệu tin |
+| Tiêu chí                             | Postgres FTS                         | Search engine riêng                  |
+| ------------------------------------ | ------------------------------------ | ------------------------------------ |
+| Số hệ thống phải vận hành            | 1                                    | 2 (+ sync pipeline)                  |
+| Đồng bộ dữ liệu                      | Tức thời, cùng transaction           | Phải CDC/outbox, có độ trễ           |
+| Nhất quán khi listing đổi trạng thái | Tức thời                             | Có thể lệch (tin archived vẫn hiện)  |
+| Chi phí                              | 0 thêm                               | +$20–100/tháng + công vận hành       |
+| Tiếng Việt                           | `unaccent` + `simple` đủ cho nhu cầu | Tốt hơn, nhưng cần cấu hình analyzer |
+| Geo + filter + FTS cùng lúc          | Một query, một index plan            | Phải phân tán query hoặc lọc sau     |
+| Scale                                | Đủ đến hàng trăm nghìn tin           | Cần khi hàng triệu tin               |
 
 Với quy mô 5.000–50.000 tin, Postgres FTS đáp ứng tốt. Vấn đề lớn nhất của sàn bất động sản không phải tốc độ search mà là **dữ liệu đúng và còn hạn** — Postgres cho phép kiểm soát điều đó trong cùng transaction.
 
@@ -333,14 +337,14 @@ Với quy mô 5.000–50.000 tin, Postgres FTS đáp ứng tốt. Vấn đề l�
 
 ## ADR-004 — Bảo vệ nguồn hàng bằng tách bảng nhạy cảm, làm lệch tọa độ và Claim + Audit
 
-| Trường | Giá trị |
-|---|---|
-| **Mã** | ADR-004 |
-| **Ngày** | 17/11/2026 |
+| Trường               | Giá trị                                           |
+| -------------------- | ------------------------------------------------- |
+| **Mã**               | ADR-004                                           |
+| **Ngày**             | 17/11/2026                                        |
 | **Người quyết định** | Principal Architect, Product Owner, Security Lead |
-| **Trạng thái** | Accepted |
-| **Supersedes** | — |
-| **Liên quan** | ADR-001, ADR-005 |
+| **Trạng thái**       | Accepted                                          |
+| **Supersedes**       | —                                                 |
+| **Liên quan**        | ADR-001, ADR-005                                  |
 
 ### Bối cảnh
 
@@ -439,14 +443,14 @@ Mô hình kinh doanh phụ thuộc vào việc **giữ chân nguồn hàng**. N�
 
 ## ADR-005 — Phân cấp Property → PropertyUnit → Listing
 
-| Trường | Giá trị |
-|---|---|
-| **Mã** | ADR-005 |
-| **Ngày** | 17/11/2026 |
+| Trường               | Giá trị                            |
+| -------------------- | ---------------------------------- |
+| **Mã**               | ADR-005                            |
+| **Ngày**             | 17/11/2026                         |
 | **Người quyết định** | Principal Architect, Product Owner |
-| **Trạng thái** | Accepted |
-| **Supersedes** | — |
-| **Liên quan** | ADR-003, ADR-004 |
+| **Trạng thái**       | Accepted                           |
+| **Supersedes**       | —                                  |
+| **Liên quan**        | ADR-003, ADR-004                   |
 
 ### Bối cảnh
 
@@ -566,6 +570,219 @@ Quy tắc:
 
 ---
 
+## ADR-006 — Map tile miễn phí qua biến môi trường thay vì khóa cứng nhà cung cấp
+
+| Trường               | Giá trị                                        |
+| -------------------- | ---------------------------------------------- |
+| **Mã**               | ADR-006                                        |
+| **Ngày**             | 17/11/2026                                     |
+| **Người quyết định** | Product Owner, Principal Architect             |
+| **Trạng thái**       | Accepted                                       |
+| **Supersedes**       | —                                              |
+| **Liên quan**        | ADR-003, `02` mục 4.6.5, `03` bảng `landmarks` |
+
+### Bối cảnh
+
+Bản đồ là thành phần cốt lõi của cổng tìm kiếm (tìm quanh trường, bệnh viện, KDC). Các lựa chọn gồm Vietmap (trả phí, dữ liệu địa giới Việt Nam tốt), Google Maps (đắt, điều khoản hạn chế), OSM/OpenFreeMap (miễn phí, phủ tốt nhưng ít tên nội bộ). Giai đoạn 1 chưa có doanh thu để trả license.
+
+### Quyết định
+
+Dùng **MapLibre GL JS** với tile **OpenFreeMap/OpenStreetMap**; URL tile và style JSON chỉ đến từ `NEXT_PUBLIC_MAP_TILE_URL` và `NEXT_PUBLIC_MAP_STYLE_URL`. Tìm kiếm theo bán kính và theo địa danh dùng bảng `landmarks` nội bộ trên PostGIS, không phụ thuộc API geocoding bên ngoài.
+
+### Lý do
+
+- Chi phí 0 ở giai đoạn 1; không bị khóa hợp đồng.
+- MapLibre là mã nguồn mở, không cần API key trên client.
+- `landmarks` nội bộ cho kết quả chính xác theo nhu cầu thực tế ("gần ĐH Y Dược") tốt hơn geocoder tổng quát.
+- Đổi sang Vietmap chỉ cần đổi biến môi trường + style JSON, không sửa component.
+
+### Hệ quả
+
+- **Tích cực:** không phụ thuộc nhà cung cấp, không lộ API key, kiểm soát được dữ liệu hiển thị.
+- **Tiêu cực:** tile OSM có thể chậm hoặc thiếu tên hẻm mới; nếu lưu lượng lớn phải tự host tile hoặc trả phí.
+- **Giảm thiểu:** cache tile ở CDN, giới hạn zoom mặc định 12–17, hiển thị attribution đúng ODbL.
+
+### Phương án bị loại
+
+| Phương án           | Lý do loại                                                                 |
+| ------------------- | -------------------------------------------------------------------------- |
+| Vietmap ngay từ đầu | Chi phí license khi chưa có doanh thu; chưa cần độ chi tiết đó             |
+| Google Maps         | Giá cao, điều khoản cấm lưu tọa độ/derivative, xung đột với cache          |
+| Leaflet             | Hai hệ projection/thư viện khác nhau làm tăng bề mặt lỗi; MapLibre đủ dùng |
+
+### Điều kiện xem lại
+
+- Có ≥ 5.000 lượt xem bản đồ/ngày và tile OSM bị chậm > 1s p95.
+- Cần hiển thị địa giới hành chính cấp phường chính xác theo dữ liệu Việt Nam.
+- Có ngân sách marketing cho bản đồ.
+
+### Ghi chú triển khai
+
+- Biến: `NEXT_PUBLIC_MAP_TILE_URL`, `NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_MAP_ATTRIBUTION`.
+- Component `apps/web/src/components/map/*` chỉ nhận props, không đọc hằng số nhà cung cấp.
+- Test: render với hai style khác nhau, không có chuỗi `vietmap`/`mapbox` hardcode trong source.
+
+---
+
+## ADR-007 — Tự xử lý media bằng `sharp` trong worker thay vì Cloudflare Images
+
+| Trường               | Giá trị                            |
+| -------------------- | ---------------------------------- |
+| **Mã**               | ADR-007                            |
+| **Ngày**             | 17/11/2026                         |
+| **Người quyết định** | Principal Architect, Product Owner |
+| **Trạng thái**       | Accepted                           |
+| **Supersedes**       | —                                  |
+| **Liên quan**        | ADR-001, `02` mục 4.7–4.8          |
+
+### Bối cảnh
+
+Cần resize đa kích thước, chuyển WebP/AVIF, đóng watermark "TayDo Rental", tách tuyệt đối giấy tờ pháp lý sang bucket private. Cloudflare Images tính phí theo số ảnh lưu và số lần biến đổi, không kiểm soát được watermark động và không phù hợp với yêu cầu private bucket.
+
+### Quyết định
+
+Tự xử lý trong `worker.ts` bằng `sharp` (libvips): strip EXIF/GPS → resize `thumb` 400px, `detail` 1200px, `og` 1200×630 → encode WebP/AVIF → watermark → upload R2 qua S3 SDK. Local dùng MinIO cùng API, cùng tên bucket (`taydo-public-media`, `taydo-private-docs`).
+
+### Lý do
+
+- Kiểm soát hoàn toàn watermark, vị trí, opacity, ngưỡng chất lượng.
+- Không phát sinh phí biến đổi; chi phí chỉ là CPU worker.
+- Giấy tờ private không bao giờ đi qua dịch vụ ngoài.
+- `sharp` xử lý ảnh 12MP trong ~200–400ms, đủ cho nhu cầu.
+
+### Hệ quả
+
+- **Tích cực:** chủ động pipeline, dễ thêm variant, dễ test idempotent theo `mediaAssetId + variant`.
+- **Tiêu cực:** phải tự vận hành worker, theo dõi queue depth, retry; sharp là native dependency nên CI/Windows cần prebuilt binary.
+- **Giảm thiểu:** retry 3 lần exponential; `status=FAILED` + `processing_error`; healthcheck worker; giới hạn concurrency 4.
+
+### Phương án bị loại
+
+| Phương án                   | Lý do loại                                       |
+| --------------------------- | ------------------------------------------------ |
+| Cloudflare Images           | Phí theo ảnh, không kiểm soát watermark/private  |
+| ImageMagick CLI             | Chậm hơn, bề mặt lỗi shell injection, khó stream |
+| Xử lý đồng bộ trong request | Tăng latency, dễ timeout, chặn API               |
+
+### Điều kiện xem lại
+
+- Queue `media.image` có backlog > 1.000 job kéo dài > 15 phút.
+- Volume > 200.000 ảnh/tháng khiến chi phí CPU worker vượt phí dịch vụ.
+- Cần CDN biến đổi ảnh on-the-fly theo thiết bị.
+
+### Ghi chú triển khai
+
+- Biến: `S3_*`, `MEDIA_VARIANT_*`, `MEDIA_WATERMARK_TEXT`.
+- Test: ảnh có GPS → output không còn EXIF; public READY ⇒ `watermark_applied=true`; private không watermark.
+- Job idempotent theo `media_asset_id + variant`; upload đè cùng key an toàn.
+
+---
+
+## ADR-008 — Hóa đơn điện tử ngoài phạm vi giai đoạn 1–2
+
+| Trường               | Giá trị                |
+| -------------------- | ---------------------- |
+| **Mã**               | ADR-008                |
+| **Ngày**             | 17/11/2026             |
+| **Người quyết định** | Product Owner, Kế toán |
+| **Trạng thái**       | Accepted               |
+| **Supersedes**       | —                      |
+| **Liên quan**        | ADR-009, `03` mục 10.4 |
+
+### Bối cảnh
+
+Phí môi giới là doanh thu của agency, về lý thuyết cần hóa đơn cho khách/chủ nhà. Tuy nhiên giai đoạn 1–2 chưa có pháp nhân vận hành ổn định, chưa có tích hợp nhà cung cấp hóa đơn điện tử, và số lượng giao dịch còn nhỏ.
+
+### Quyết định
+
+**Không** triển khai hóa đơn điện tử. Chỉ ghi nhận `expected_commission` và `actual_commission` trên lead khi chuyển `CLOSED_WON`; kế toán đối soát thủ công và xuất hóa đơn ngoài hệ thống nếu cần.
+
+### Lý do
+
+- Tránh tích hợp sớm với nhà cung cấp hóa đơn khi chưa rõ mẫu số, ký hiệu, cơ quan thuế.
+- Dữ liệu hoa hồng đã đủ để đối soát và tính doanh thu nội bộ.
+- Giảm phạm vi Phase 1–2 để tập trung vào chất lượng nguồn hàng.
+
+### Hệ quả
+
+- **Tích cực:** giảm phức tạp, không phụ thuộc dịch vụ ngoài, không rủi ro sai hóa đơn.
+- **Tiêu cực:** kế toán phải làm thủ công; không có hóa đơn tự động gửi khách.
+- **Giảm thiểu:** giữ `actual_commission` + audit đầy đủ để xuất báo cáo; thiết kế sẵn trường để tích hợp sau.
+
+### Phương án bị loại
+
+| Phương án       | Lý do loại                                       |
+| --------------- | ------------------------------------------------ |
+| Tích hợp ngay   | Chưa có pháp nhân/mẫu hóa đơn; thay đổi quy định |
+| Xuất PDF tự chế | Không có giá trị pháp lý như hóa đơn điện tử     |
+
+### Điều kiện xem lại
+
+- Có ≥ 50 giao dịch/tháng cần hóa đơn.
+- Có yêu cầu từ khách doanh nghiệp hoặc cơ quan thuế.
+- Đã chọn nhà cung cấp hóa đơn điện tử được cấp phép.
+
+### Ghi chú triển khai
+
+- Không thêm bảng hóa đơn ở Phase 1.
+- `leads.actual_commission` là nguồn duy nhất cho báo cáo doanh thu.
+- Khi triển khai: thêm bảng `invoices` + `invoice_items`, không sửa `leads`.
+
+---
+
+## ADR-009 — Mô hình hoa hồng linh hoạt theo `commission_type` và `commission_value`
+
+| Trường               | Giá trị                              |
+| -------------------- | ------------------------------------ |
+| **Mã**               | ADR-009                              |
+| **Ngày**             | 17/11/2026                           |
+| **Người quyết định** | Product Owner, Principal Architect   |
+| **Trạng thái**       | Accepted                             |
+| **Supersedes**       | —                                    |
+| **Liên quan**        | ADR-008, `01` mục 4.3, `03` mục 10.4 |
+
+### Bối cảnh
+
+Bốn dòng sản phẩm có cách tính hoa hồng khác nhau: phòng trọ thường nửa tháng đầu, nhà nguyên căn một tháng, mặt bằng một tháng, sang nhượng phần trăm tổng giá. Mỗi chủ nhà có thể thương lượng riêng; cùng một chủ nhà có nhiều tài sản với mức khác nhau.
+
+### Quyết định
+
+Chuẩn hóa thành ba `commission_type` (`PERCENT_FIRST_MONTH`, `PERCENT_TOTAL`, `FIXED_AMOUNT`) + `commission_value` + `commission_min_amount`, cho phép override theo thứ tự: `sale_listing_details` → `properties` → `partners` → mặc định theo `property_category`.
+
+### Lý do
+
+- Một mô hình dữ liệu duy nhất phục vụ cả thuê và bán.
+- Override theo tài sản giải quyết trường hợp cùng chủ nhà, nhiều mức hoa hồng.
+- Snapshot `commission_basis` trên lead đảm bảo tranh chấp có căn cứ tại thời điểm claim.
+
+### Hệ quả
+
+- **Tích cực:** không hardcode; thêm dòng sản phẩm mới chỉ cần thêm cấu hình mặc định.
+- **Tiêu cực:** logic phân giải phức tạp hơn; phải test đủ thứ tự override.
+- **Giảm thiểu:** hàm thuần `resolveCommission()` trong `packages/validation` hoặc `packages/shared-types` + unit test bảng.
+
+### Phương án bị loại
+
+| Phương án                        | Lý do loại                                             |
+| -------------------------------- | ------------------------------------------------------ |
+| Chỉ `commission_rate` (%)        | Không biểu diễn được "nửa tháng tiền thuê" và sàn 500k |
+| Cột riêng cho từng dòng sản phẩm | Nhân bản logic, khó mở rộng                            |
+| Lưu % trên listing               | Mất tính nhất quán khi tái sử dụng unit                |
+
+### Điều kiện xem lại
+
+- Xuất hiện mô hình chia hoa hồng nhiều bên (co-brokerage) ở giai đoạn 1.
+- Cần hoa hồng theo bậc (tiered) hoặc theo thời hạn hợp đồng phức tạp.
+
+### Ghi chú triển khai
+
+- Enum `commission_type_enum` dùng chung cho `partners`, `properties`, `sale_listing_details`.
+- CHECK: `PERCENT_*` ⇒ 0–100; `FIXED_AMOUNT` ⇒ 0–5 tỷ.
+- Unique/consistency: `(commission_type IS NULL) = (commission_value IS NULL)`.
+- `leads.commission_basis` lưu snapshot `{ type, value, minAmount, baseAmount, source }`.
+
+---
+
 ## Phụ lục — Mẫu ADR cho quyết định mới
 
 Khi cần đưa ra quyết định kiến trúc mới, tạo mục theo mẫu sau (đánh số tiếp theo):
@@ -573,34 +790,41 @@ Khi cần đưa ra quyết định kiến trúc mới, tạo mục theo mẫu sa
 ```markdown
 ## ADR-00X — Tiêu đề ngắn, mô tả quyết định
 
-| Trường | Giá trị |
-|---|---|
-| **Mã** | ADR-00X |
-| **Ngày** | DD/MM/YYYY |
-| **Người quyết định** | ... |
-| **Trạng thái** | Proposed / Accepted / Deprecated / Superseded by ADR-00Y |
-| **Supersedes** | ADR-00Z hoặc — |
-| **Liên quan** | ... |
+| Trường               | Giá trị                                                  |
+| -------------------- | -------------------------------------------------------- |
+| **Mã**               | ADR-00X                                                  |
+| **Ngày**             | DD/MM/YYYY                                               |
+| **Người quyết định** | ...                                                      |
+| **Trạng thái**       | Proposed / Accepted / Deprecated / Superseded by ADR-00Y |
+| **Supersedes**       | ADR-00Z hoặc —                                           |
+| **Liên quan**        | ...                                                      |
 
 ### Bối cảnh
+
 Vấn đề, ràng buộc, dữ liệu, lực lượng ảnh hưởng.
 
 ### Quyết định
+
 Một câu khẳng định + chi tiết triển khai.
 
 ### Lý do
+
 So sánh phương án, số liệu, nguyên tắc.
 
 ### Hệ quả
+
 Tích cực / Tiêu cực / Trung tính, rủi ro và giảm thiểu.
 
 ### Phương án bị loại
+
 Liệt kê và lý do.
 
 ### Điều kiện xem lại
+
 Ngưỡng số liệu hoặc sự kiện.
 
 ### Ghi chú triển khai
+
 Biến môi trường, test, dashboard, migration.
 ```
 
