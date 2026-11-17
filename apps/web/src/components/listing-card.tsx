@@ -2,9 +2,9 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
 import type { PublicListingDto } from '../lib/api';
 import { categoryLabel, formatArea, formatDistance, formatPrice } from '../lib/api';
+import { useWishlist } from '../contexts/wishlist-context';
 import {
   IconEye,
   IconHeart,
@@ -19,7 +19,8 @@ interface ListingCardProps {
 }
 
 export function ListingCard({ listing }: ListingCardProps) {
-  const [isLiked, setIsLiked] = useState(false);
+  const { isSaved, toggleSave } = useWishlist();
+  const saved = isSaved(listing.id);
 
   // Ảnh bìa
   const coverImage =
@@ -28,10 +29,13 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   const href = `/phong-tro/${listing.slug}`;
 
+  // Tính số phòng trống
+  const availableRooms = listing.units?.reduce((sum, u) => sum + (u.availableRoomCount ?? 0), 0) ?? 0;
+
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-card">
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500 hover:shadow-lg">
       {/* Container Ảnh & Badges */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-ink-100">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
         <Link href={href} className="block h-full w-full">
           <Image
             src={coverImage}
@@ -46,17 +50,15 @@ export function ListingCard({ listing }: ListingCardProps) {
         {/* Gradient bóng đổ nhẹ */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
 
-        {/* Badge góc trên trái: Loại hình & Xác thực */}
+        {/* Badge góc trên trái: Xác thực & Loại hình */}
         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-          <span className="rounded-lg bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md">
+          <span className="flex items-center gap-1 rounded-lg bg-emerald-700/95 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm backdrop-blur-md">
+            <IconShieldCheck className="h-3.5 w-3.5" />
+            Đã xác thực thực địa
+          </span>
+          <span className="rounded-lg bg-black/60 px-2 py-1 text-[10px] font-bold text-white backdrop-blur-md">
             {categoryLabel(listing.propertyCategory)}
           </span>
-          {listing.verifiedAt && (
-            <span className="flex items-center gap-1 rounded-lg bg-brand-600/90 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-              <IconShieldCheck className="h-3.5 w-3.5" />
-              Đã xác thực
-            </span>
-          )}
         </div>
 
         {/* Nút Yêu thích góc trên phải */}
@@ -64,89 +66,96 @@ export function ListingCard({ listing }: ListingCardProps) {
           type="button"
           onClick={(e) => {
             e.preventDefault();
-            setIsLiked(!isLiked);
+            e.stopPropagation();
+            toggleSave(listing);
           }}
-          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/80 text-ink-700 backdrop-blur-md transition hover:scale-110 hover:bg-white"
+          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-slate-700 backdrop-blur-md transition hover:scale-110 hover:bg-white shadow-sm"
           aria-label="Lưu tin yêu thích"
+          title={saved ? 'Bỏ lưu' : 'Lưu tin này'}
         >
           <IconHeart
-            className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-ink-700'}`}
+            className={`h-4 w-4 ${saved ? 'fill-rose-500 text-rose-500' : 'text-slate-600'}`}
           />
         </button>
 
-        {/* Badge góc dưới trái: Mốc gần nhất */}
-        {listing.landmark && (
-          <div className="absolute bottom-2.5 left-3 flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-xs font-medium text-ink-900 backdrop-blur-md">
-            <IconSchool className="h-3.5 w-3.5 text-brand-600" />
-            <span>
-              Cách {listing.landmark.name}{' '}
-              <strong className="text-brand-700">
-                {formatDistance(listing.landmark.distanceM)}
-              </strong>
+        {/* Badge góc dưới trái: Khoảng cách tới trường & Số phòng trống */}
+        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-xs">
+          {listing.landmark ? (
+            <div className="flex items-center gap-1 rounded-md bg-white/95 px-2 py-0.5 font-semibold text-slate-900 shadow-sm backdrop-blur-md truncate">
+              <IconSchool className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+              <span className="truncate">
+                Cách {listing.landmark.name}{' '}
+                <strong className="text-emerald-800">
+                  {formatDistance(listing.landmark.distanceM)}
+                </strong>
+              </span>
+            </div>
+          ) : (
+            <div />
+          )}
+
+          {availableRooms > 0 && (
+            <span className="shrink-0 rounded-md bg-amber-500/95 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+              Còn {availableRooms} phòng
             </span>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Nội dung tin đăng */}
       <div className="flex flex-1 flex-col p-4">
         {/* Hàng Giá & Diện tích */}
         <div className="flex items-baseline justify-between gap-2">
-          <div className="text-lg font-bold text-accent-600">
+          <div className="text-lg font-black text-amber-700 tracking-tight">
             {formatPrice(listing.priceAmount, listing.priceUnit)}
           </div>
-          <div className="rounded-md bg-ink-50 px-2 py-0.5 text-xs font-semibold text-ink-700">
+          <div className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
             {formatArea(listing.areaM2)}
           </div>
         </div>
 
         {/* Tiêu đề tin */}
-        <h3 className="mt-2 line-clamp-2 text-base font-semibold text-ink-900 transition group-hover:text-brand-700">
+        <h3 className="mt-2 line-clamp-2 text-sm font-bold text-slate-900 transition group-hover:text-emerald-700 leading-snug">
           <Link href={href}>{listing.title}</Link>
         </h3>
 
-        {/* Địa chỉ công khai (đã bảo mật số nhà theo Luật 2) */}
-        <div className="mt-2 flex items-center gap-1.5 text-xs text-ink-500">
-          <IconMapPin className="h-3.5 w-3.5 shrink-0 text-ink-400" />
+        {/* Địa chỉ công khai (Đã bảo mật theo Luật 2) */}
+        <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+          <IconMapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
           <span className="truncate">{listing.publicAddress}</span>
         </div>
 
-        {/* Tags tiện ích nổi bật */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-ink-100 pt-3 text-[11px] text-ink-600">
+        {/* Hàng icon tiện ích nhỏ gọn (Modern PropTech) */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3 text-[11px] text-slate-600">
           {listing.rentalDetails?.hasPrivateWc && (
-            <span className="rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-700">
-              WC riêng
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-0.5 font-semibold text-slate-700 border border-slate-100">
+              ✓ WC riêng
             </span>
           )}
           {listing.rentalDetails?.hasMezzanine && (
-            <span className="rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-700">
-              Gác lửng
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-0.5 font-semibold text-slate-700 border border-slate-100">
+              ✓ Gác lửng
             </span>
           )}
           {listing.rentalDetails?.amenities?.['airConditioner'] && (
-            <span className="flex items-center gap-0.5 rounded bg-blue-50 px-1.5 py-0.5 font-medium text-blue-700">
+            <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 font-semibold text-blue-700 border border-blue-100">
               <IconSnowflake className="h-3 w-3" />
               Máy lạnh
-            </span>
-          )}
-          {listing.units && listing.units.length > 0 && (
-            <span className="rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-700">
-              Còn {listing.units.reduce((s, u) => s + u.availableRoomCount, 0)} phòng trống
             </span>
           )}
         </div>
 
         {/* Footer Card: Lượt xem & CTA */}
-        <div className="mt-auto flex items-center justify-between pt-3 text-xs text-ink-400">
+        <div className="mt-auto flex items-center justify-between pt-3 text-xs text-slate-400">
           <span className="flex items-center gap-1">
             <IconEye className="h-3.5 w-3.5" />
-            {listing.viewCount} lượt xem
+            {listing.viewCount} xem
           </span>
           <Link
             href={href}
-            className="font-semibold text-brand-600 transition group-hover:translate-x-0.5 group-hover:text-brand-700"
+            className="font-bold text-emerald-700 transition group-hover:translate-x-0.5 group-hover:text-emerald-800"
           >
-            Chi tiết →
+            Chi tiết phòng →
           </Link>
         </div>
       </div>

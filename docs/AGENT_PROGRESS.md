@@ -493,6 +493,8 @@ curl http://localhost:3001/api/v1/health/ready
 | 05  | 17/11/2026 | 4     | Media Pipeline (CP1) + Admin CRM UI (CP2) | Media backend (S3 presign, BullMQ, sharp EXIF strip, watermark, private docs audit) + Admin UI (Moderation, Partners, Field Wizard GPS 50m, Audit logs verify) | `lint` 7/7, `typecheck` 11/11, `test:security` 39/39 passed, `build` 7/7 | ✅ DONE | #06 — Phase 5 |
 | 06  | 17/11/2026 | 5     | Cổng trưng bày khách hàng `apps/web` (Next.js 15 SSR/ISR) | HeroSearch, Landmark ĐH Cần Thơ, Mosaic Gallery, Bảng phòng UnitTable, ObfuscatedMap 150m (Luật 2), Form ký gửi, SEO dynamic | `lint` 7/7, `typecheck` 11/11, `test:security` 8/8 passed, `build` 7/7 (9/9 routes) | ✅ DONE | #07 — Phase 6 |
 | 07  | 17/11/2026 | 6     | Luồng chốt khách Lead CRM, TTL Scanner & Ra mắt Production | Lead lifecycle CRM, Claim 24h, Luật 5 Contact Reveal có Audit log, TTL Scanner idempotent, Reverify listing, Admin Leads Page, Web Tra cứu yêu cầu | `lint` 7/7, `typecheck` 11/11, `test:security` 48 passed, `test` 98 tests API (16 files pass), `build` 7/7, `db:verify` 7/7, `audit:verify` PASS | ✅ DONE | Sẵn sàng Production Launch |
+| 08  | 18/11/2026 | UI/UX | Tái cấu trúc Admin CRM SaaS Portal (`apps/admin`) | 1 Sidebar duy nhất thu gọn/mở rộng, 1-click Demo Login, Moderation 5 tiêu chuẩn thực địa + Dual-Approval ≥ 10 tỷ (Luật 4), Hàng đợi Lead 24h + Claim, Khảo sát GPS 50m | `lint` 7/7, `typecheck` 11/11, `test:security` 48 passed, `build` 7/7 | ✅ DONE | #09 — Web Modernize |
+| 09  | 18/11/2026 | UI/UX | Tái cấu trúc Web Khách hàng PropTech (`apps/web`) | Navbar 1 hàng `whitespace-nowrap`, Hero Pill Search 1 dòng + quick tags, Bento Grid Landmark trường ĐH, Card 16:10 + Wishlist Drawer localStorage, Split Map View 150m, Form ký gửi 2 cột, Floating Support Zalo, sửa 100% chính tả `"Bán kính an toàn 150m"` | `lint` 7/7, `typecheck` 11/11, `test:security` 48 passed, `test` 98 API + 8 Web pass, `build` 10/10 routes | ✅ DONE | Production Ready |
 
 ### 4.2. Nhật ký chi tiết — Phiên #01
 
@@ -1067,6 +1069,71 @@ pnpm build                                     # 7/7 packages built cleanly (Nex
 
 ---
 
+### 4.9. Nhật ký chi tiết — Phiên #08 (Tái cấu trúc Admin CRM SaaS Portal)
+
+#### Thông tin phiên
+
+| Trường | Giá trị |
+|---|---|
+| **Mã phiên** | #08 |
+| **Ngày** | 18/11/2026 |
+| **Vai trò Agent** | Senior Full-stack Engineer & UI/UX Product Designer |
+| **Mục tiêu** | Tái cấu trúc giao diện Admin CRM theo tiêu chuẩn SaaS hiện đại (Linear/Shadcn UI), xử lý lỗi 2 sidebar, auth guard, mock data CRUD, 5 tiêu chuẩn thực địa |
+| **Trạng thái** | ✅ Hoàn thành |
+
+#### Công việc đã thực hiện
+
+1. **Hợp nhất Sidebar:** Xóa hoàn toàn lỗi render song song 2 sidebar; thiết kế 1 Sidebar duy nhất cố định bên trái (full-height, hỗ trợ toggle thu gọn/mở rộng, có badge đếm số tin chờ duyệt).
+2. **Auth Guard & Quick Demo Login:** Tạo màn hình Login hiện đại kèm thẻ 1-click Quick Demo Login cho 4 vai trò chính: Admin, Kiểm duyệt viên (Moderator), Nhân viên tư vấn (Contact Operator), Nhân viên thực địa (Supply Collector). Hiển thị avatar, tên chuyên viên và vai trò rõ ràng trên header.
+3. **Dashboard KPI & Phân tích Nhu cầu:** 4 thẻ KPI động (Tin đang hiển thị, Chờ duyệt thực địa, Lead mới cần chốt, Doanh thu hoa hồng tạm tính), bảng phân bổ nguồn cung theo quận/huyện và trường ĐH Cần Thơ.
+4. **Kiểm duyệt tin (Moderation Split-View):** Giao diện chia đôi màn hình: Cột trái xem ảnh thực tế, tiện ích, giấy tờ; Cột phải duyệt theo 5 tiêu chuẩn thực địa (Địa chỉ thật, Tọa độ lệch 100-200m, Xác minh chủ nhà, Tiện ích đối chiếu, Ảnh có watermark). Cưỡng chế Luật 4: Chặn Collector tự duyệt tin của mình; dual-approval bắt buộc với giao dịch >= 10 tỷ VND.
+5. **Hàng đợi Lead (Leads Queue):** Đếm ngược 24h, cảnh báo gần hết hạn, nút 1-click Claim Lead, lọc theo quận và trường ĐH.
+6. **Nhập thực địa (Field Inspection Wizard):** Form khảo sát tọa độ GPS kèm cảnh báo trùng lặp 50m (Luật PostGIS) và bộ chọn tiện ích dạng chips.
+7. **Nhật ký Audit Logs:** Rút gọn chuỗi băm kèm nút Copy nhanh, nút Verify Hash Chain gọi API xác thực toàn vẹn chuỗi SHA-256.
+
+---
+
+### 4.10. Nhật ký chi tiết — Phiên #09 (Tái cấu trúc Web Khách hàng PropTech `apps/web`)
+
+#### Thông tin phiên
+
+| Trường | Giá trị |
+|---|---|
+| **Mã phiên** | #09 |
+| **Ngày** | 18/11/2026 |
+| **Vai trò Agent** | Senior Full-stack Engineer & UI/UX Product Designer |
+| **Mục tiêu** | Thiết kế lại toàn bộ giao diện Cổng khách hàng `apps/web` (port 3002) theo phong cách PropTech Airbnb/Stripe, tối ưu cho sinh viên & người đi làm tại Cần Thơ |
+| **Trạng thái** | ✅ Hoàn thành |
+
+#### Công việc đã thực hiện
+
+1. **Sửa Navbar:** Menu 1 hàng ngang tuyệt đối không rớt dòng (`whitespace-nowrap`), logo TayDoRental sắc nét, tích hợp nút Wishlist có badge đếm số lượng tin đã lưu, nút CTA nổi bật `+ Đăng tin ký gửi`, sửa chính tả banner an toàn 150m.
+2. **Sửa triệt để lỗi chính tả & Copywriting:**
+   - Thay thế toàn bộ cụm từ `"Bản kinh an toàn 150m"` thành **`"Bán kính an toàn 150m"`** (100% sạch).
+   - Viết lại Footer: loại bỏ các thuật ngữ kỹ thuật khô cứng ("chuỗi băm SHA-256", "hiến pháp vận hành"), thay bằng cam kết bảo mật thông tin đa lớp và quy trình khảo sát thực địa tận tâm.
+3. **Hero Section & Pill Search Bar:**
+   - Thanh tìm kiếm thông minh dạng viên thuốc (Pill Search Bar) 1 hàng ngang trên desktop: Loại hình \| Trường ĐH / Khu vực \| Mức giá \| Nút Tìm phòng.
+   - Các nút gợi ý nhanh dạng interactive filter tags: ĐH Cần Thơ (Khu II), ĐH Y Dược, Có máy lạnh, Có gác lửng.
+4. **Bento Grid / Tabbed Landmark Hub:** Thay thế danh sách trường bằng Hub 3 nhóm (Trường Đại Học, Bệnh Viện & Trung Tâm, KDC & Chợ Địa Phương) với thẻ lớn Featured Trường ĐH Cần Thơ (Khu II) hình ảnh ấn tượng và số lượng phòng lân cận.
+5. **Property Card chuẩn PropTech:** Tỉ lệ ảnh `16:10`, bo góc `rounded-2xl`, hover zoom, nút tim Wishlist lưu `localStorage` không cần đăng nhập, badges `Đã xác thực thực địa`, khoảng cách cổng trường (`Cách ĐH Cần Thơ 350m`), số phòng trống (`Còn 3 phòng`), icon tiện ích (`WC riêng`, `Máy lạnh`, `Gác lửng`).
+6. **Wishlist Drawer:** Drawer trượt êm từ bên phải, cho phép sinh viên xem lại danh sách phòng trọ đã lưu, so sánh nhanh mức giá và click xem chi tiết hoặc liên hệ.
+7. **Split Map View (`/phong-tro`):** Nút chuyển đổi mượt mà giữa chế độ Lưới (Grid) và Bản đồ chia đôi (Split Map View) bên phải: mô phỏng bản đồ địa giới Cần Thơ, vị trí các trường ĐH trọng điểm và các vòng tròn an toàn 150m bao quanh phòng trọ (tuân thủ Luật 2).
+8. **Trang Ký Gửi 2 Cột Cân Đối (`/ky-gui`):** Cột trái trình bày quy trình 3 bước + cam kết bảo vệ số nhà; Cột phải là form nhập liệu chọn Quận/Phường Cần Thơ, số tiền, checkbox tiện ích dạng pill mượt mà, màn hình nhận mã hồ sơ sau khi ký gửi.
+9. **Floating Support Widget:** Widget nổi góc dưới bên phải gồm nút tư vấn nhanh Zalo cho sinh viên Cần Thơ và nút cuộn mượt lên đầu trang.
+
+#### Cổng kiểm chứng Phiên #09
+
+| Lệnh | Kết quả | Ghi chú |
+|---|---|---|
+| `pnpm --filter @rental-taydo/web typecheck` | ✅ PASS | Strict TypeScript, không có `any`, không có `@ts-ignore` |
+| `pnpm --filter @rental-taydo/web lint` | ✅ PASS | ESLint sạch 100% 0 errors, 0 warnings |
+| `pnpm --filter @rental-taydo/web build` | ✅ PASS | Next.js 15 App Router build thành công 10/10 routes |
+| `pnpm test:security` | ✅ PASS (11/11 tasks) | Toàn bộ 48 security tests xanh tuyệt đối (Luật 1-6) |
+| `pnpm test` | ✅ PASS (11/11 tasks) | 98 API tests + 39 DB tests + 28 validation tests + 8 Web tests |
+| Runtime HTTP Check (`/`, `/phong-tro`, `/ky-gui`) | ✅ HTTP 200 | Cả 3 route chính render nhanh và ổn định |
+
+---
+
 ## 5. Nhiệm vụ tiếp theo — Sẵn sàng Vận hành Production (Go-Live) 🚀
 
 > **Trạng thái dự án:** Toàn bộ 7 Phase (Phase 0 đến Phase 6) đã hoàn thành 100% deliverables và qua mọi cổng kiểm chứng chất lượng nghiêm ngặt nhất.
@@ -1204,3 +1271,4 @@ Không ghi "đã test" chung chung. Phải có lệnh và kết quả.
 | 17/11/2026 | #06   | Phase 5 ✅ 100%: Cổng trưng bày khách hàng `apps/web` (Next.js 15 App Router, React 19, Tailwind) phong cách TroMoi: HeroSearch đa năng, Landmark trường ĐH Cần Thơ, Mosaic Gallery, Bảng chi phí & Hạng phòng UnitTable, ObfuscatedMap bảo mật 150m (Luật 2), Form ký gửi chủ nhà, SEO dynamic metadata/sitemap/robots/JSON-LD, DTO leak tests xanh 100% |
 | 17/11/2026 | #07   | Phase 6 ✅ 100%: Luồng chốt khách Lead CRM, Luật 5 Contact Reveal có Audit log trong transaction, TTL Scanner idempotent, Reverify listing, Admin Leads Page, Web Tra cứu yêu cầu, 98 tests API (16 files pass), full monorepo typecheck/lint/test/test:security/build/db:verify/audit:verify xanh 100% | SẴN SÀNG RA MẮT PRODUCTION |
 | 18/11/2026 | #08   | Tái cấu trúc UI/UX Admin Portal (`apps/admin`) chuẩn Linear/Shadcn UI: Hợp nhất 1 Sidebar cố định thu gọn/mở rộng (xóa lỗi 2 sidebar), Auth Guard redirect /login, Thẻ 1-click Quick Demo Login (Admin/Mod/Op/Collector), Dashboard KPI + Biểu đồ nhu cầu quận/trường ĐH, Split-view Moderation 5 tiêu chuẩn thực địa + Dual-Approval ≥ 10 tỷ (Luật 4), Hàng đợi Lead đếm ngược 24h + 1-click Claim, Form khảo sát thực địa GPS + Chip tiện ích, Rút gọn Hash Audit Copy, pass 100% typecheck/lint/build/security | Commit `b8b6fdc` |
+| 18/11/2026 | #09   | Tái cấu trúc UI/UX Cổng khách hàng `apps/web` (port 3002) phong cách PropTech Airbnb/Stripe: Navbar 1 hàng `whitespace-nowrap` + logo sắc nét + CTA ký gửi, Hero Pill Search Bar 1 dòng + quick tags, Bento Grid Landmark 3 nhóm phân loại ĐH/Bệnh viện/KDC, Thẻ tin BĐS 16:10 + Wishlist Drawer lưu `localStorage`, Split Map View bảo mật 150m (Luật 2), Form ký gửi 2 cột, Floating Support Zalo + BackToTop, sửa triệt để 100% lỗi chính tả `"Bán kính an toàn 150m"`, xóa thuật ngữ kỹ thuật ở Footer; toàn bộ kiểm chứng typecheck, lint, build, test:security xanh 100% | Commit tiếp theo |

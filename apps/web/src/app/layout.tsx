@@ -4,8 +4,10 @@ import type { ReactNode } from 'react';
 import './globals.css';
 import { Footer } from '@/components/footer';
 import { Navbar } from '@/components/navbar';
+import { WishlistProvider } from '@/contexts/wishlist-context';
+import { FloatingSupportWidget } from '@/components/floating-support-widget';
 
-const siteUrl = process.env['NEXT_PUBLIC_SITE_URL'] ?? 'http://localhost:3000';
+const siteUrl = process.env['NEXT_PUBLIC_SITE_URL'] ?? 'http://localhost:3002';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -14,7 +16,7 @@ export const metadata: Metadata = {
     template: '%s | TayDo Rental Cần Thơ',
   },
   description:
-    'Hệ thống phòng trọ, căn hộ mini, mặt bằng và nhà bán tại Cần Thơ. 100% tin đăng được xác minh thực địa, hình ảnh chân thực, vị trí bán kính an toàn 150m.',
+    'Hệ thống phòng trọ sinh viên, căn hộ mini, mặt bằng và nhà bán tại Cần Thơ. 100% tin đăng được xác minh thực địa, hình ảnh chân thực, vị trí bán kính an toàn 150m.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
@@ -31,24 +33,27 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#26a48b',
+  themeColor: '#0F766E',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi" className="h-full scroll-smooth">
-      <body className="flex min-h-full flex-col bg-slate-50 font-sans text-ink-900 antialiased">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-white"
-        >
-          Bỏ qua điều hướng
-        </a>
-        <Navbar />
-        <div id="main" className="flex-1">
-          {children}
-        </div>
-        <Footer />
+      <body className="flex min-h-full flex-col bg-slate-50 font-sans text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+        <WishlistProvider>
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-emerald-700 focus:px-4 focus:py-2 focus:text-white"
+          >
+            Bỏ qua điều hướng
+          </a>
+          <Navbar />
+          <div id="main" className="flex-1">
+            {children}
+          </div>
+          <Footer />
+          <FloatingSupportWidget />
+        </WishlistProvider>
       </body>
     </html>
   );

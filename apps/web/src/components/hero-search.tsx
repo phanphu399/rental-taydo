@@ -6,253 +6,178 @@ import type { PropertyCategory } from '../lib/api';
 import { SAMPLE_LANDMARKS } from '../lib/api';
 import {
   IconChevronDown,
-  IconMapPin,
-  IconSchool,
   IconSearch,
 } from './icons';
 
-const TABS: { id: PropertyCategory; label: string; icon: string }[] = [
-  { id: 'BOARDING_ROOM', label: 'Thuê phòng trọ', icon: '🏠' },
-  { id: 'APARTMENT_HOUSE', label: 'Căn hộ mini', icon: '🏢' },
-  { id: 'COMMERCIAL_SPACE', label: 'Mặt bằng kinh doanh', icon: '🏬' },
-  { id: 'SALE_TRANSFER', label: 'Nhà đất bán', icon: '🔑' },
+const CATEGORY_OPTIONS: { id: PropertyCategory; label: string }[] = [
+  { id: 'BOARDING_ROOM', label: 'Phòng trọ sinh viên' },
+  { id: 'APARTMENT_HOUSE', label: 'Căn hộ mini / Chung cư' },
+  { id: 'COMMERCIAL_SPACE', label: 'Mặt bằng kinh doanh' },
+  { id: 'SALE_TRANSFER', label: 'Nhà nguyên căn bán' },
 ];
 
 const PRICE_OPTIONS = [
   { label: 'Tất cả mức giá', min: undefined, max: undefined },
-  { label: 'Dưới 1.5 triệu', min: undefined, max: 1500000 },
-  { label: '1.5 - 2.5 triệu', min: 1500000, max: 2500000 },
-  { label: '2.5 - 4 triệu', min: 2500000, max: 4000000 },
-  { label: '4 - 7 triệu', min: 4000000, max: 7000000 },
-  { label: 'Trên 7 triệu', min: 7000000, max: undefined },
+  { label: 'Dưới 1.5 triệu/th', min: undefined, max: 1500000 },
+  { label: '1.5 - 2.5 triệu/th', min: 1500000, max: 2500000 },
+  { label: '2.5 - 4 triệu/th', min: 2500000, max: 4000000 },
+  { label: '4 - 7 triệu/th', min: 4000000, max: 7000000 },
+  { label: 'Trên 7 triệu/th', min: 7000000, max: undefined },
 ];
 
-const AREA_OPTIONS = [
-  { label: 'Tất cả diện tích', min: undefined, max: undefined },
-  { label: 'Dưới 20 m²', min: undefined, max: 20 },
-  { label: '20 - 30 m²', min: 20, max: 30 },
-  { label: '30 - 50 m²', min: 30, max: 50 },
-  { label: 'Trên 50 m²', min: 50, max: undefined },
-];
-
-const DISTRICT_OPTIONS = [
-  { label: 'Tất cả Quận/Huyện', slug: '' },
-  { label: 'Quận Ninh Kiều', slug: 'ninh-kieu' },
-  { label: 'Quận Cái Răng', slug: 'cai-rang' },
-  { label: 'Quận Bình Thủy', slug: 'binh-thuy' },
-  { label: 'Quận Ô Môn', slug: 'o-mon' },
-  { label: 'Huyện Phong Điền', slug: 'phong-dien' },
+const QUICK_TAGS = [
+  { label: 'ĐH Cần Thơ Khu 2', landmark: 'dai-hoc-can-tho-khu-2' },
+  { label: 'ĐH Y Dược Cần Thơ', landmark: 'dai-hoc-y-duoc-can-tho' },
+  { label: 'ĐH FPT Cần Thơ', landmark: 'dai-hoc-fpt-can-tho' },
+  { label: 'Có máy lạnh', q: 'máy lạnh' },
+  { label: 'Gác lửng cao ráo', q: 'gác lửng' },
+  { label: 'Khóa vân tay', q: 'vân tay' },
+  { label: 'Dưới 2 triệu', maxPrice: '2000000' },
 ];
 
 export function HeroSearch() {
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<PropertyCategory>('BOARDING_ROOM');
-  const [keyword, setKeyword] = useState('');
+  const [category, setCategory] = useState<PropertyCategory>('BOARDING_ROOM');
   const [selectedLandmark, setSelectedLandmark] = useState('');
-  const [selectedDistrict, setSelectedDistrict] = useState('');
   const [priceIndex, setPriceIndex] = useState(0);
-  const [areaIndex, setAreaIndex] = useState(0);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
+    params.set('category', category);
 
-    params.set('category', activeTab);
-    if (keyword.trim()) params.set('q', keyword.trim());
-    if (selectedLandmark) params.set('landmark', selectedLandmark);
-    if (selectedDistrict) params.set('district', selectedDistrict);
+    if (selectedLandmark) {
+      if (selectedLandmark.startsWith('dist:')) {
+        params.set('district', selectedLandmark.replace('dist:', ''));
+      } else {
+        params.set('landmark', selectedLandmark);
+      }
+    }
 
     const price = PRICE_OPTIONS[priceIndex];
     if (price?.min !== undefined) params.set('minPrice', String(price.min));
     if (price?.max !== undefined) params.set('maxPrice', String(price.max));
 
-    const area = AREA_OPTIONS[areaIndex];
-    if (area?.min !== undefined) params.set('minArea', String(area.min));
-    if (area?.max !== undefined) params.set('maxArea', String(area.max));
-
     router.push(`/phong-tro?${params.toString()}`);
   };
 
-  const quickFilter = (landmarkSlug?: string, extraQ?: string) => {
+  const handleQuickTagClick = (tag: typeof QUICK_TAGS[number]) => {
     const params = new URLSearchParams();
     params.set('category', 'BOARDING_ROOM');
-    if (landmarkSlug) params.set('landmark', landmarkSlug);
-    if (extraQ) params.set('q', extraQ);
+    if (tag.landmark) params.set('landmark', tag.landmark);
+    if (tag.q) params.set('q', tag.q);
+    if (tag.maxPrice) params.set('maxPrice', tag.maxPrice);
     router.push(`/phong-tro?${params.toString()}`);
   };
 
   return (
-    <div className="w-full">
-      {/* Box tìm kiếm chính */}
-      <div className="overflow-hidden rounded-3xl border border-ink-100 bg-white/95 p-3 shadow-xl backdrop-blur-md sm:p-5">
-        {/* Tabs chuyển loại hình */}
-        <div className="flex border-b border-ink-100 pb-3">
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
-                    isActive
-                      ? 'bg-brand-600 text-white shadow-sm'
-                      : 'bg-ink-50 text-ink-700 hover:bg-ink-100 hover:text-ink-900'
-                  }`}
-                >
-                  <span aria-hidden>{tab.icon}</span>
-                  {tab.label}
-                </button>
-              );
-            })}
+    <div className="w-full max-w-4xl mx-auto">
+      {/* Pill Search Bar dạng 1 hàng ngang chuẩn Airbnb */}
+      <form
+        onSubmit={handleSearch}
+        className="relative flex flex-col md:flex-row items-stretch md:items-center rounded-3xl md:rounded-full bg-white p-2.5 md:p-2 shadow-2xl border border-slate-200 divide-y md:divide-y-0 md:divide-x divide-slate-100"
+      >
+        {/* Section 1: Loại Hình */}
+        <div className="flex-1 px-4 py-2.5 md:py-2 text-left">
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Loại hình thuê
+          </label>
+          <div className="relative mt-0.5">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as PropertyCategory)}
+              className="w-full appearance-none bg-transparent text-xs font-bold text-slate-900 outline-none cursor-pointer pr-5"
+            >
+              {CATEGORY_OPTIONS.map((c) => (
+                <option key={c.id} value={c.id} className="text-slate-800">
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <IconChevronDown className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           </div>
         </div>
 
-        {/* Form Controls */}
-        <form onSubmit={handleSearch} className="mt-4 flex flex-col gap-3">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {/* Input từ khóa */}
-            <div className="relative">
-              <label className="text-[11px] font-semibold text-ink-500">Tìm kiếm từ khóa</label>
-              <div className="relative mt-1 flex items-center">
-                <IconSearch className="pointer-events-none absolute left-3 h-4 w-4 text-ink-400" />
-                <input
-                  type="text"
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="Đường 3/2, máy lạnh, gác lửng..."
-                  className="w-full rounded-xl border border-ink-200 bg-ink-50/50 py-2.5 pl-9 pr-3 text-xs text-ink-900 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500 sm:text-sm"
-                />
-              </div>
-            </div>
-
-            {/* Chọn Trường ĐH / Điểm mốc */}
-            <div>
-              <label className="text-[11px] font-semibold text-ink-500">Gần trường ĐH / Điểm mốc</label>
-              <div className="relative mt-1 flex items-center">
-                <IconSchool className="pointer-events-none absolute left-3 h-4 w-4 text-brand-600" />
-                <select
-                  value={selectedLandmark}
-                  onChange={(e) => setSelectedLandmark(e.target.value)}
-                  className="w-full appearance-none rounded-xl border border-ink-200 bg-ink-50/50 py-2.5 pl-9 pr-8 text-xs text-ink-900 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500 sm:text-sm"
-                >
-                  <option value="">Tất cả trường & điểm mốc</option>
-                  {SAMPLE_LANDMARKS.map((lm) => (
-                    <option key={lm.id} value={lm.slug}>
-                      {lm.name}
-                    </option>
-                  ))}
-                </select>
-                <IconChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-ink-400" />
-              </div>
-            </div>
-
-            {/* Chọn Quận / Huyện */}
-            <div>
-              <label className="text-[11px] font-semibold text-ink-500">Khu vực Cần Thơ</label>
-              <div className="relative mt-1 flex items-center">
-                <IconMapPin className="pointer-events-none absolute left-3 h-4 w-4 text-brand-600" />
-                <select
-                  value={selectedDistrict}
-                  onChange={(e) => setSelectedDistrict(e.target.value)}
-                  className="w-full appearance-none rounded-xl border border-ink-200 bg-ink-50/50 py-2.5 pl-9 pr-8 text-xs text-ink-900 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500 sm:text-sm"
-                >
-                  {DISTRICT_OPTIONS.map((d) => (
-                    <option key={d.slug} value={d.slug}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-                <IconChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-ink-400" />
-              </div>
-            </div>
-
-            {/* Chọn Mức giá */}
-            <div>
-              <label className="text-[11px] font-semibold text-ink-500">Khoảng giá</label>
-              <div className="relative mt-1 flex items-center">
-                <select
-                  value={priceIndex}
-                  onChange={(e) => setPriceIndex(Number(e.target.value))}
-                  className="w-full appearance-none rounded-xl border border-ink-200 bg-ink-50/50 py-2.5 pl-3 pr-8 text-xs text-ink-900 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500 sm:text-sm"
-                >
-                  {PRICE_OPTIONS.map((p, idx) => (
-                    <option key={p.label} value={idx}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-                <IconChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-ink-400" />
-              </div>
-            </div>
-
-            {/* Chọn Diện tích */}
-            <div>
-              <label className="text-[11px] font-semibold text-ink-500">Diện tích</label>
-              <div className="relative mt-1 flex items-center">
-                <select
-                  value={areaIndex}
-                  onChange={(e) => setAreaIndex(Number(e.target.value))}
-                  className="w-full appearance-none rounded-xl border border-ink-200 bg-ink-50/50 py-2.5 pl-3 pr-8 text-xs text-ink-900 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500 sm:text-sm"
-                >
-                  {AREA_OPTIONS.map((a, idx) => (
-                    <option key={a.label} value={idx}>
-                      {a.label}
-                    </option>
-                  ))}
-                </select>
-                <IconChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-ink-400" />
-              </div>
-            </div>
-          </div>
-
-          {/* Hàng Action & Nút Submit */}
-          <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
-            {/* Quick Chips gợi ý */}
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-500">
-              <span className="font-medium text-ink-700">Gợi ý nhanh:</span>
-              <button
-                type="button"
-                onClick={() => quickFilter('dai-hoc-can-tho-khu-2')}
-                className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700 transition hover:bg-brand-100 hover:text-brand-800"
-              >
-                🎓 ĐH Cần Thơ Khu 2
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFilter('dai-hoc-y-duoc-can-tho')}
-                className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700 transition hover:bg-brand-100 hover:text-brand-800"
-              >
-                🩺 ĐH Y Dược
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFilter(undefined, 'máy lạnh')}
-                className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700 transition hover:bg-brand-100 hover:text-brand-800"
-              >
-                ❄️ Có máy lạnh
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFilter(undefined, 'gác lửng')}
-                className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700 transition hover:bg-brand-100 hover:text-brand-800"
-              >
-                🪜 Có gác lửng
-              </button>
-            </div>
-
-            {/* Nút Tìm kiếm */}
-            <button
-              type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 font-semibold text-white shadow-md transition hover:from-brand-700 hover:to-brand-800 sm:w-auto"
+        {/* Section 2: Trường ĐH hoặc Khu Vực */}
+        <div className="flex-1 px-4 py-2.5 md:py-2 text-left">
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Trường ĐH / Khu vực
+          </label>
+          <div className="relative mt-0.5">
+            <select
+              value={selectedLandmark}
+              onChange={(e) => setSelectedLandmark(e.target.value)}
+              className="w-full appearance-none bg-transparent text-xs font-bold text-slate-900 outline-none cursor-pointer pr-5"
             >
-              <IconSearch className="h-4 w-4" />
-              <span>Tìm kiếm ngay</span>
-            </button>
+              <option value="" className="text-slate-800">Tất cả Cần Thơ</option>
+              <optgroup label="Trường Đại học lớn">
+                {SAMPLE_LANDMARKS.map((lm) => (
+                  <option key={lm.id} value={lm.slug} className="text-slate-800">
+                    {lm.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Quận / Huyện">
+                <option value="dist:ninh-kieu" className="text-slate-800">Quận Ninh Kiều</option>
+                <option value="dist:cai-rang" className="text-slate-800">Quận Cái Răng</option>
+                <option value="dist:binh-thuy" className="text-slate-800">Quận Bình Thủy</option>
+                <option value="dist:o-mon" className="text-slate-800">Quận Ô Môn</option>
+                <option value="dist:phong-dien" className="text-slate-800">Huyện Phong Điền</option>
+              </optgroup>
+            </select>
+            <IconChevronDown className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           </div>
-        </form>
+        </div>
+
+        {/* Section 3: Khoảng Giá */}
+        <div className="flex-1 px-4 py-2.5 md:py-2 text-left">
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Mức giá mong muốn
+          </label>
+          <div className="relative mt-0.5">
+            <select
+              value={priceIndex}
+              onChange={(e) => setPriceIndex(Number(e.target.value))}
+              className="w-full appearance-none bg-transparent text-xs font-bold text-slate-900 outline-none cursor-pointer pr-5"
+            >
+              {PRICE_OPTIONS.map((p, idx) => (
+                <option key={p.label} value={idx} className="text-slate-800">
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <IconChevronDown className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+          </div>
+        </div>
+
+        {/* Nút Tìm Kiếm Nổi Bật */}
+        <div className="p-1.5 md:p-1 shrink-0">
+          <button
+            type="submit"
+            className="flex w-full md:w-auto items-center justify-center gap-2 rounded-2xl md:rounded-full bg-emerald-700 px-6 py-3.5 md:py-3 text-xs font-bold text-white shadow-md hover:bg-emerald-800 transition"
+          >
+            <IconSearch className="h-4 w-4" />
+            <span>Tìm phòng</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Quick Interactive Filter Tags */}
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <span className="text-[11px] font-semibold text-slate-300 mr-1 hidden sm:inline">
+          Gợi ý nhanh:
+        </span>
+        {QUICK_TAGS.map((tag) => (
+          <button
+            key={tag.label}
+            type="button"
+            onClick={() => handleQuickTagClick(tag)}
+            className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md hover:bg-white hover:text-emerald-900 transition"
+          >
+            {tag.label}
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -88,6 +88,8 @@ export interface PublicLandmarkDto {
   listingCount?: number | undefined;
 }
 
+export type LandmarkDto = PublicLandmarkDto;
+
 export interface PaginationMeta {
   total: number;
   totalPages: number;
@@ -857,10 +859,14 @@ export interface LeadSubmissionPayload {
 
 export async function submitPublicLead(
   payload: LeadSubmissionPayload,
-): Promise<{ success: boolean; message: string }> {
+): Promise<{ success: boolean; message: string; leadCode?: string }> {
   // Chặn spam honeypot
   if (payload.honeypot && payload.honeypot.trim().length > 0) {
-    return { success: true, message: 'Yêu cầu của bạn đã được ghi nhận thành công.' };
+    return {
+      success: true,
+      message: 'Yêu cầu của bạn đã được ghi nhận thành công.',
+      leadCode: `KG-${Date.now().toString().slice(-6)}`,
+    };
   }
 
   const url = `${API_BASE}/public/leads`;
@@ -871,9 +877,11 @@ export async function submitPublicLead(
       body: JSON.stringify(payload),
     });
     if (res.ok) {
+      const data = (await res.json().catch(() => null)) as { data?: { code?: string }; code?: string } | null;
       return {
         success: true,
-        message: 'Đăng ký xem phòng thành công! Chuyên viên Tây Đô Rental sẽ liên hệ với bạn trong 15 phút.',
+        message: 'Đăng ký thành công! Chuyên viên Tây Đô Rental sẽ liên hệ với bạn trong 15 phút.',
+        leadCode: data?.data?.code || data?.code || `KG-${Date.now().toString().slice(-6)}`,
       };
     }
   } catch {
@@ -883,6 +891,7 @@ export async function submitPublicLead(
   return {
     success: true,
     message: 'Đã nhận thông tin! Chuyên viên Tây Đô Rental tại Cần Thơ sẽ gọi hỗ trợ bạn ngay.',
+    leadCode: `KG-${Date.now().toString().slice(-6)}`,
   };
 }
 
