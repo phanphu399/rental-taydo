@@ -21,7 +21,7 @@ export const apiEnvSchema = z.object({
   /** Danh sách origin được phép CORS, phân tách bằng dấu phẩy. Không dùng `*`. */
   CORS_ORIGINS: z
     .string()
-    .default('http://localhost:3000,http://localhost:5173')
+    .default('http://localhost:3002,http://localhost:5173')
     .transform((value) =>
       value
         .split(',')

@@ -18,7 +18,7 @@ pnpm install
 cp .env.example .env          # điền bí mật dev, đặt ALLOW_DEMO_SEED=true
 docker compose up -d          # PostGIS 16 + Redis 7 + MinIO + job tạo bucket
 pnpm db:migrate && pnpm db:seed
-pnpm dev                      # api :3001, web :3000, admin :5173
+pnpm dev                      # api :3001, web :3002, admin :5173
 ```
 
 Kiểm tra nhanh: `curl http://localhost:3001/api/v1/health` và `curl http://localhost:3001/api/v1/health/ready`.
@@ -67,7 +67,7 @@ Cổng dữ liệu (cần Docker): `docker compose up -d`, `pnpm db:migrate`, `p
 | Redis                | `localhost:6380`                    |                                                   |
 | MinIO API / Console  | `localhost:9000` / `localhost:9001` | bucket `taydo-public-media`, `taydo-private-docs` |
 | API                  | `localhost:3001`                    | base path `/api/v1`                               |
-| Web                  | `localhost:3000`                    |                                                   |
+| Web                  | `localhost:3002`                    |                                                   |
 | Admin                | `localhost:5173`                    |                                                   |
 
 ## Đọc theo thứ tự nào
