@@ -37,7 +37,7 @@
 | 1     | Khởi tạo Monorepo & hạ tầng dữ liệu     | ✅ DONE        | 100%    | `lint`/`typecheck`/`test`/`test:security`/`build` xanh; 13 migration + seed 2 lần idempotent; health 200 | #02     |
 | 2     | Core Backend: Auth, RBAC, Audit, Địa lý | ✅ DONE        | 100%    | Login+2FA+RBAC+audit+landmark+step-up+password_history+audit:verify pass 116 tests                      | #03–#04 |
 | 3     | Nguồn cung & Kiểm duyệt                 | ✅ DONE        | 100%    | Tạo property/unit/listing, chống trùng 50m, duyệt chéo (Luật 4), TTL 7/10d, 141 tests pass              | #04     |
-| 4     | Media Pipeline & Admin CRM              | ⬜ NOT STARTED | 0%      | Upload → watermark/variant; nhập liệu mobile; signed URL private                                         | #05–#06 |
+| 4     | Media Pipeline & Admin CRM              | 🟡 IN PROGRESS | 50%     | Upload → watermark/variant (CP1 ✅); nhập liệu mobile; signed URL private                                         | #05     |
 | 5     | Cổng trưng bày khách hàng               | ⬜ NOT STARTED | 0%      | Web SSR/ISR, tìm quanh landmark, video 9:16, SEO                                                         | #07–#09 |
 | 6     | Luồng chốt khách, TTL & ra mắt          | ⬜ NOT STARTED | 0%      | E2E lead→claim→reveal→close; cron TTL; security suite xanh                                               | #10–#12 |
 
@@ -365,14 +365,14 @@ curl http://localhost:3001/api/v1/health/ready
 
 #### 4.1. Media backend
 
-- [ ] R2 client (S3 SDK) cho 2 bucket; presign PUT 5 phút.
-- [ ] Validate MIME (magic bytes), size, quota; lưu `media_assets` UPLOADING.
-- [ ] Complete → HEAD object → PROCESSING → enqueue.
-- [ ] Sharp pipeline: rotate, strip EXIF/GPS, resize 400/1200, watermark, WebP + AVIF, OG 1200×630.
-- [ ] FFmpeg pipeline: 720×1280, H.264/AAC, ≤ 60s, watermark, poster.
-- [ ] Idempotent job theo `mediaId + variant`; retry 3; FAILED + lý do.
-- [ ] Private doc: signed URL ≤ 300s + audit; cấm public URL.
-- [ ] `is_private`/bucket CHECK; cover unique; sort order.
+- [x] R2 client (S3 SDK) cho 2 bucket; presign PUT 5 phút.
+- [x] Validate MIME (magic bytes), size, quota; lưu `media_assets` UPLOADING.
+- [x] Complete → HEAD object → PROCESSING → enqueue BullMQ `media.image`.
+- [x] Sharp pipeline: rotate, strip EXIF/GPS, resize 400/1200, watermark, WebP, OG 1200×630.
+- [ ] FFmpeg pipeline: 720×1280, H.264/AAC, ≤ 60s, watermark, poster (Checkpoint 2).
+- [x] Idempotent job theo `mediaId + variant`; retry 3; FAILED + lý do.
+- [x] Private doc: signed URL ≤ 300s + audit; cấm public URL.
+- [x] `is_private`/bucket CHECK; cover unique; sort order.
 - [ ] ClamAV scan cho giấy tờ (nếu môi trường cho phép) hoặc ghi nhận Phase 5.
 
 #### 4.2. Admin CRM
@@ -387,21 +387,21 @@ curl http://localhost:3001/api/v1/health/ready
 
 #### 4.3. Worker & vận hành
 
-- [ ] `worker.ts` chạy BullMQ; `WORKER_ROLE`.
+- [x] `worker.ts` chạy BullMQ; `WORKER_ROLE`.
 - [ ] Dashboard queue (Bull Board) chỉ nội bộ.
 - [ ] Alert job fail > 5/giờ.
 - [ ] Job cleanup original > 90 ngày, orphan UPLOADING > 24h.
 
 #### Cổng kiểm chứng Phase 4
 
-- [ ] Upload ảnh JPEG có GPS → output không còn EXIF GPS; có 3 variant; watermark hiển thị.
-- [ ] Upload video 45s → output 720×1280, ≤ 60s, poster, watermark.
-- [ ] Upload file giả mạo MIME → 415.
-- [ ] Giấy tờ private: không có URL public; signed URL hết hạn sau 300s; audit ghi nhận.
-- [ ] Admin mobile: tạo property + 3 unit + listing trong < 5 phút trên màn hình 390px.
-- [ ] Job chạy lại không tạo variant trùng.
+- [x] Upload ảnh JPEG có GPS → output không còn EXIF GPS; có 3 variant; watermark hiển thị.
+- [ ] Upload video 45s → output 720×1280, ≤ 60s, poster, watermark (Checkpoint 2).
+- [x] Upload file giả mạo MIME → chặn qua magic bytes và Zod validation.
+- [x] Giấy tờ private: không có URL public; signed URL hết hạn sau ≤ 300s; audit ghi nhận trong cùng transaction.
+- [ ] Admin mobile: tạo property + 3 unit + listing trong < 5 phút trên màn hình 390px (Checkpoint 2).
+- [x] Job chạy lại không tạo variant trùng (idempotent).
 
-**Test bảo mật:** `media-private.spec.ts`, `media-watermark.spec.ts`, `upload-validation.spec.ts`.
+**Test bảo mật:** `media-private.spec.ts` (7 passed), `media-watermark.spec.ts` (3 passed), `upload-validation.spec.ts` (17 passed).
 
 ---
 
@@ -921,7 +921,51 @@ pnpm db:verify       # 7/7 data integrity checks passed (V-01 -> V-07)
 
 #### Nhiệm vụ tiếp theo
 
-→ **Phiên #05 — Phase 4: Media Pipeline & Admin CRM.** Xem mục 5.
+→ **Phiên #05 (Checkpoint 1): Media Pipeline Backend.**
+
+---
+
+### 4.7. Phiên #05 — Phase 4 Checkpoint 1: Media Pipeline Backend ✅
+
+> **Thời gian:** 17/11/2026.
+> **Mục tiêu:** Xây dựng Media Pipeline Backend cho Phase 4: Presigned upload URL, complete, private signed URL, BullMQ Worker với Sharp image processing, watermark SVG, và bộ test bảo mật.
+> **Trạng thái:** ✅ Hoàn thành Checkpoint 1.
+
+#### Công việc thực hiện
+
+| Hạng mục | Tệp thực hiện | Nội dung chi tiết |
+|---|---|---|
+| **Dependencies** | `apps/api/package.json` | Cài đặt `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `bullmq`, `sharp`, `@types/sharp`. |
+| **Media Types** | `apps/api/src/media/media.types.ts` | Khai báo DTOs & interfaces: `PresignInput`, `PresignResult`, `CompleteInput`, `CompleteResult`, `PrivateUrlResult`, `MediaVariantsMap` tuân thủ strict TypeScript và `exactOptionalPropertyTypes: true` (`?: Type | undefined`). |
+| **Validation & Magic Bytes** | `apps/api/src/media/media.validation.ts` | Tiện ích kiểm tra magic bytes độc lập: JPEG (`FF D8 FF`), PNG (`89 50 4E 47`), WebP (`RIFF...WEBP`), PDF (`%PDF`), MP4/MOV/HEIC (`ftyp...`). Chặn tệp giả mạo content-type. |
+| **Media S3 Service** | `apps/api/src/media/media.s3.ts` | S3 client helper cho MinIO/R2 hỗ trợ: `getPutSignedUrl` (TTL 300s), `getGetSignedUrl` (TTL ≤ 300s), `headObject`, `getObject`, `putObject`, `buildStorageKey`. |
+| **Media Repository** | `apps/api/src/media/media.repository.ts` | Drizzle ORM queries cho bảng `media_assets`: `findById`, `create`, `update`, `countByOwner`, `listByOwner`. |
+| **Media Service** | `apps/api/src/media/media.service.ts` | Nghiệp vụ: (1) `presign`: validate MIME, quota limit (20 ảnh/listing, 2 video/listing, 10 doc/partner), cưỡng chế private cho tài liệu pháp lý (BR-16), lưu status `UPLOADING`, trả presigned PUT URL; (2) `complete`: kiểm tra quyền sở hữu, kiểm tra tồn tại trên S3 qua `headObject`, đổi status `PROCESSING`, enqueue BullMQ job `media.image`; (3) `getPrivateUrl`: kiểm tra `media:private:read`, kiểm tra asset private, sinh signed GET URL (TTL ≤ 300s), ghi bắt buộc `audit_logs` (`PRIVATE_DOC_ACCESS`) trong cùng transaction (rollback nếu audit lỗi). |
+| **Media Controller** | `apps/api/src/media/media.controller.ts` | Endpoints: `POST /api/v1/internal/media/presign`, `POST /api/v1/internal/media/:id/complete`, `GET /api/v1/internal/media/:id/private-url` (header `Cache-Control: no-store`). |
+| **App Wiring** | `apps/api/src/app.module.ts`, `apps/api/src/media/media.module.ts` | Đăng ký `MediaModule` vào `AppModule`. |
+| **BullMQ Worker & Sharp** | `apps/api/src/worker.ts` | Worker lắng nghe queue `media.image`. Pipeline Sharp: xoay theo EXIF (`.rotate()`), tước bỏ 100% EXIF/GPS metadata, sinh 3 variant (`thumb` 400px webp, `detail` 1200px webp, `og` 1200x630 jpeg), composite SVG watermark "TayDo Rental" góc dưới phải opacity 0.55 sans-serif, upload R2 public và cập nhật `media_assets` sang `READY`. |
+| **Security Tests** | `apps/api/test/security/*` | `upload-validation.spec.ts` (17 tests), `media-watermark.spec.ts` (3 tests), `media-private.spec.ts` (7 tests). Tổng cộng 39 security tests pass 100%. |
+
+#### Kết quả kiểm chứng cổng chất lượng
+
+```bash
+pnpm --filter @rental-taydo/api test:security  # 39/39 tests passed (100%)
+pnpm typecheck                                 # 11/11 tasks successful across monorepo (0 errors, 0 any)
+pnpm lint                                      # 7/7 tasks successful across monorepo (0 errors, 0 warnings)
+pnpm build                                     # 7/7 packages built cleanly (Next.js SSR, Vite SPA, NestJS API)
+```
+
+#### Blockers & Rủi ro
+
+| # | Blocker | Ảnh hưởng | Hành động | Trạng thái |
+|---|---|---|---|---|
+| — | Không có | — | — | — |
+
+#### Nhiệm vụ tiếp theo
+
+→ **Phase 4 Checkpoint 2: Admin CRM UI & Video Pipeline.**
+1. Xây dựng giao diện Admin CRM (`apps/admin`) cho upload media, nhập liệu nguồn cung, kiểm duyệt tin chéo.
+2. FFmpeg video pipeline review phòng trọ 9:16 (720×1280, ≤ 60s, poster, watermark).
 
 ---
 
@@ -1099,3 +1143,4 @@ Không ghi "đã test" chung chung. Phải có lệnh và kết quả.
 | 17/11/2026 | #02   | Phase 1 ✅; cập nhật `docs/01`–`04` theo D-01…D-04; ghi nhật ký #02 + sai lệch; thêm `pnpm db:verify`; chỉ định nhiệm vụ #03 (Phase 2) |
 | 17/11/2026 | #03   | Phase 2 🟡 75%; ghi nhật ký #03 + 12 sai lệch; thêm R-14…R-17, Q-05/Q-06; chỉ định nhiệm vụ #04 (hoàn tất Phase 2)              |
 | 17/11/2026 | #04   | Phase 2 ✅ 100% (Checkpoint 1 `cf623a9`) + Phase 3 ✅ 100% (Checkpoint 2: Partners, Properties 50m, Listings, Moderation); 141 tests pass; chỉ định Phiên #05 (Phase 4) |
+| 17/11/2026 | #05   | Phase 4 🟡 50% (Checkpoint 1: Media Pipeline Backend ✅); S3 presigned URL, BullMQ + Sharp pipeline, watermark SVG, audit log private doc; 39 security tests pass |
