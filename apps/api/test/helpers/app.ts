@@ -74,6 +74,12 @@ export async function ensureFixtureUser(email: string, roleCode: RoleCode): Prom
     SELECT ${user.id}::uuid, id FROM roles WHERE code = ${roleCode}
     ON CONFLICT DO NOTHING
   `;
+  // Fixture thao tác trong địa bàn Cần Thơ (province scope bắt buộc cho non-SUPER_ADMIN).
+  await sql`
+    INSERT INTO user_province_scopes (user_id, province_id)
+    SELECT ${user.id}::uuid, id FROM provinces WHERE code = 'CT'
+    ON CONFLICT DO NOTHING
+  `;
   await resetFixtureUser(user.id);
   return user.id;
 }

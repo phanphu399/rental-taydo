@@ -88,3 +88,79 @@ export interface LandmarkUpdateInput {
   readonly isFeatured?: boolean;
   readonly sortOrder?: number;
 }
+
+/** ---- CRUD địa giới hành chính cho Admin (docs/03 mục 4) ---- */
+
+export interface AdminProvinceDto extends ProvinceDto {
+  readonly isActive: boolean;
+  readonly sortOrder: number;
+}
+
+export interface AdminDistrictDto extends DistrictDto {
+  readonly provinceId: string;
+  readonly isActive: boolean;
+  readonly sortOrder: number;
+}
+
+export interface AdminWardDto extends WardDto {
+  readonly districtId: string;
+  readonly isActive: boolean;
+  readonly sortOrder: number;
+}
+
+export type ProvinceType = 'PROVINCE' | 'CITY';
+export type ProvinceRegion =
+  | 'MEKONG_DELTA'
+  | 'SOUTHEAST'
+  | 'RED_RIVER_DELTA'
+  | 'CENTRAL'
+  | 'HIGHLANDS'
+  | 'OTHER';
+
+export interface ProvinceCreateInput {
+  readonly code: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly type: ProvinceType;
+  readonly region: ProvinceRegion;
+  readonly sortOrder: number;
+}
+
+export interface ProvinceUpdateInput {
+  readonly name?: string;
+  readonly slug?: string;
+  readonly type?: ProvinceType;
+  readonly region?: ProvinceRegion;
+  readonly isActive?: boolean;
+  readonly sortOrder?: number;
+}
+
+export interface DistrictCreateInput {
+  readonly provinceId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly sortOrder: number;
+}
+
+export interface DistrictUpdateInput {
+  readonly name?: string;
+  readonly slug?: string;
+  readonly isActive?: boolean;
+  readonly sortOrder?: number;
+}
+
+export interface WardCreateInput {
+  readonly districtId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly sortOrder: number;
+}
+
+export interface WardUpdateInput {
+  readonly name?: string;
+  readonly slug?: string;
+  readonly isActive?: boolean;
+  readonly sortOrder?: number;
+}

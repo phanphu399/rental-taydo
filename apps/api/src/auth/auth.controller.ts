@@ -23,6 +23,7 @@ import { getApiEnv } from '../config/env.js';
 
 import { AuthService, type LoginResult, type LoginSuccess } from './auth.service.js';
 import {
+  changePasswordInputSchema,
   disableTwoFactorInputSchema,
   enableTwoFactorInputSchema,
   loginInputSchema,
@@ -30,6 +31,7 @@ import {
   parseBody,
   parseDurationSeconds,
   refreshInputSchema,
+  stepUpInputSchema,
 } from './auth.schemas.js';
 import type { IssuedTokens, MeDto } from './auth.types.js';
 
@@ -42,6 +44,11 @@ interface LoginResponseBody {
 }
 
 interface RefreshResponseBody {
+  readonly expiresInSeconds: number;
+}
+
+interface StepUpResponseBody {
+  readonly mfaProof: string;
   readonly expiresInSeconds: number;
 }
 
@@ -224,6 +231,28 @@ export class AuthController {
   @Get('me')
   async me(@CurrentUser() user: RequestUser): Promise<ApiResponse<MeDto, null>> {
     return { data: await this.authService.me(user), meta: null };
+  }
+
+  @Post('password/change')
+  @HttpCode(200)
+  async changePassword(
+    @CurrentUser() user: RequestUser,
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+  ): Promise<ApiResponse<{ changed: true }, null>> {
+    const input = parseBody(changePasswordInputSchema, body);
+    await this.authService.changePassword(user, input, sessionMeta(request));
+    return { data: { changed: true }, meta: null };
+  }
+
+  @Post('step-up')
+  @HttpCode(200)
+  async stepUp(
+    @CurrentUser() user: RequestUser,
+    @Body() body: unknown,
+  ): Promise<ApiResponse<StepUpResponseBody, null>> {
+    const input = parseBody(stepUpInputSchema, body);
+    return { data: await this.authService.issueStepUp(user, input.code), meta: null };
   }
 
   @Post('2fa/setup')

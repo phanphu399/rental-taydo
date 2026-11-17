@@ -27,6 +27,6 @@ import { SessionResolverService } from './session-resolver.service.js';
     SessionResolverService,
     { provide: AccessTokenResolver, useExisting: SessionResolverService },
   ],
-  exports: [AuthService, AccessTokenResolver, AuthRepository],
+  exports: [AuthService, AccessTokenResolver, AuthRepository, JwtModule],
 })
 export class AuthModule {}

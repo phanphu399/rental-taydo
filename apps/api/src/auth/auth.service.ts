@@ -38,6 +38,8 @@ import {
 } from './auth.schemas.js';
 
 const MFA_CHALLENGE_TTL_SECONDS = 300;
+const STEP_UP_TTL_SECONDS = 300;
+const PASSWORD_HISTORY_LIMIT = 3;
 const MAX_FAILED_BEFORE_LOCK_15M = 5;
 const MAX_FAILED_BEFORE_LOCK_1H = 10;
 const SECRET_AAD_PREFIX = 'user:totp:';
@@ -442,6 +444,97 @@ export class AuthService {
         after: { sessionId },
       });
     });
+  }
+
+  /**
+   * Đổi mật khẩu: xác minh mật khẩu hiện tại, chặn trùng mật khẩu hiện tại
+   * và 3 hash gần nhất, lưu hash cũ vào lịch sử, thu hồi mọi phiên khác.
+   */
+  async changePassword(
+    user: RequestUser,
+    input: { currentPassword: string; newPassword: string },
+    meta: RequestContext,
+  ): Promise<void> {
+    const record = await this.repository.findUserById(user.id);
+    if (record === null) throw DomainErrors.unauthenticated();
+
+    const currentOk = await this.passwords.verify(record.user.passwordHash, input.currentPassword);
+    if (!currentOk) throw DomainErrors.invalidCredentials();
+
+    const previousHashes = await this.repository.listRecentPasswordHashes(
+      user.id,
+      PASSWORD_HISTORY_LIMIT,
+    );
+    for (const hash of [record.user.passwordHash, ...previousHashes]) {
+      if (await this.passwords.verify(hash, input.newPassword)) {
+        throw DomainErrors.validation(
+          'PASSWORD_REUSED',
+          'Mật khẩu mới không được trùng mật khẩu hiện tại hoặc 3 mật khẩu gần nhất.',
+        );
+      }
+    }
+
+    const newHash = await this.passwords.hash(input.newPassword);
+    await this.db.transaction(async (tx) => {
+      await this.repository.insertPasswordHistory(tx, user.id, record.user.passwordHash);
+      await this.repository.prunePasswordHistory(tx, user.id, PASSWORD_HISTORY_LIMIT);
+      await this.repository.updatePassword(tx, user.id, newHash);
+      await this.repository.revokeOtherSessions(tx, user.id, user.sessionId);
+      await this.audit.record(tx, {
+        actorId: user.id,
+        actorRole: user.roles.join(',') || null,
+        action: 'PASSWORD_CHANGED',
+        resourceType: 'USER',
+        resourceId: user.id,
+        targetUserId: user.id,
+        reason: 'Người dùng tự đổi mật khẩu',
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+        requestId: meta.requestId,
+        before: null,
+        after: { otherSessionsRevoked: true },
+      });
+    });
+  }
+
+  /**
+   * Phát hành bằng chứng step-up dùng một lần (TTL 5 phút).
+   * Yêu cầu tài khoản đã bật 2FA và mã TOTP/mã dự phòng hợp lệ.
+   */
+  async issueStepUp(
+    user: RequestUser,
+    code: string,
+  ): Promise<{ mfaProof: string; expiresInSeconds: number }> {
+    const record = await this.repository.findUserById(user.id);
+    if (record === null) throw DomainErrors.unauthenticated();
+    if (!record.user.twoFactorEnabled) {
+      throw DomainErrors.validation(
+        'MFA_NOT_ENABLED',
+        'Tài khoản chưa bật xác thực hai lớp nên không cần step-up.',
+      );
+    }
+
+    const env = getApiEnv();
+    const jti = randomUUID();
+    const expiresAt = new Date(Date.now() + STEP_UP_TTL_SECONDS * 1000);
+
+    await this.db.transaction(async (tx) => {
+      const ok = await this.consumeSecondFactor(tx, record, code);
+      if (!ok) throw DomainErrors.mfaInvalid();
+      await this.repository.insertStepUpProof(tx, { jti, userId: user.id, expiresAt });
+    });
+
+    const mfaProof = await this.jwt.signAsync(
+      { sub: user.id, purpose: 'step_up', jti },
+      {
+        secret: env.JWT_ACCESS_SECRET,
+        issuer: env.JWT_ISSUER,
+        audience: env.JWT_AUDIENCE,
+        algorithm: 'HS256',
+        expiresIn: STEP_UP_TTL_SECONDS,
+      },
+    );
+    return { mfaProof, expiresInSeconds: STEP_UP_TTL_SECONDS };
   }
 
   private async createSession(

@@ -130,3 +130,85 @@ export function parseAdminLandmarkQuery(query: unknown): LandmarkListFilters {
   const base = parseLandmarkQuery(query);
   return { ...base, includeInactive: true };
 }
+
+/** ---- CRUD địa giới hành chính cho Admin ---- */
+
+const PROVINCE_TYPES = ['PROVINCE', 'CITY'] as const;
+const PROVINCE_REGIONS = [
+  'MEKONG_DELTA',
+  'SOUTHEAST',
+  'RED_RIVER_DELTA',
+  'CENTRAL',
+  'HIGHLANDS',
+  'OTHER',
+] as const;
+
+const adminCodeSchema = z.string().trim().min(1).max(20);
+const adminNameSchema = z.string().trim().min(2).max(200);
+const adminSlugSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug chỉ gồm chữ thường, số và dấu gạch ngang')
+  .max(200);
+const sortOrderSchema = z.number().int().min(0).max(1_000_000);
+
+export const nearLandmarkQuerySchema = z.object({
+  lat: z.coerce.number().min(8).max(24),
+  lng: z.coerce.number().min(102).max(110.5),
+  radiusM: z.coerce.number().int().min(100).max(10_000).default(2_000),
+  limit: z.coerce.number().int().min(1).max(200).default(20),
+});
+
+export const createProvinceSchema = z.object({
+  code: adminCodeSchema,
+  name: adminNameSchema,
+  slug: adminSlugSchema,
+  type: z.enum(PROVINCE_TYPES),
+  region: z.enum(PROVINCE_REGIONS),
+  sortOrder: sortOrderSchema.default(0),
+});
+
+export const updateProvinceSchema = z
+  .object({
+    name: adminNameSchema.optional(),
+    slug: adminSlugSchema.optional(),
+    type: z.enum(PROVINCE_TYPES).optional(),
+    region: z.enum(PROVINCE_REGIONS).optional(),
+    isActive: z.boolean().optional(),
+    sortOrder: sortOrderSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'Không có trường để cập nhật' });
+
+export const createDistrictSchema = z.object({
+  provinceId: z.string().uuid(),
+  code: adminCodeSchema,
+  name: adminNameSchema,
+  slug: adminSlugSchema,
+  sortOrder: sortOrderSchema.default(0),
+});
+
+export const updateDistrictSchema = z
+  .object({
+    name: adminNameSchema.optional(),
+    slug: adminSlugSchema.optional(),
+    isActive: z.boolean().optional(),
+    sortOrder: sortOrderSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'Không có trường để cập nhật' });
+
+export const createWardSchema = z.object({
+  districtId: z.string().uuid(),
+  code: adminCodeSchema,
+  name: adminNameSchema,
+  slug: adminSlugSchema,
+  sortOrder: sortOrderSchema.default(0),
+});
+
+export const updateWardSchema = z
+  .object({
+    name: adminNameSchema.optional(),
+    slug: adminSlugSchema.optional(),
+    isActive: z.boolean().optional(),
+    sortOrder: sortOrderSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'Không có trường để cập nhật' });

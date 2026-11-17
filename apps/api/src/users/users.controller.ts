@@ -15,7 +15,7 @@ import {
 import type { ApiResponse, PaginationMeta, RoleCode } from '@rental-taydo/shared-types';
 import type { FastifyRequest } from 'fastify';
 
-import { CurrentUser, Permissions } from '../common/decorators/access.decorators.js';
+import { CurrentUser, Permissions, RequireStepUp } from '../common/decorators/access.decorators.js';
 import { DomainErrors } from '../common/errors/domain-error.js';
 import { requestContext } from '../common/security/access-token-resolver.js';
 import type { RequestContext, RequestUser } from '../common/security/request-user.js';
@@ -115,6 +115,7 @@ export class UsersController {
   @Post(':id/roles')
   @HttpCode(200)
   @Permissions('role:assign')
+  @RequireStepUp()
   async assignRole(
     @CurrentUser() actor: RequestUser,
     @Param('id') id: string,
@@ -135,6 +136,7 @@ export class UsersController {
 
   @Delete(':id/roles/:roleCode')
   @Permissions('role:assign')
+  @RequireStepUp()
   async revokeRole(
     @CurrentUser() actor: RequestUser,
     @Param('id') id: string,
@@ -157,6 +159,7 @@ export class UsersController {
 
   @Put(':id/province-scopes')
   @Permissions('role:assign')
+  @RequireStepUp()
   async replaceScopes(
     @CurrentUser() actor: RequestUser,
     @Param('id') id: string,
@@ -178,6 +181,7 @@ export class UsersController {
   @Post(':id/deactivate')
   @HttpCode(200)
   @Permissions('user:deactivate')
+  @RequireStepUp()
   async deactivate(
     @CurrentUser() actor: RequestUser,
     @Param('id') id: string,

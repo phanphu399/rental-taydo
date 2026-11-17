@@ -5,13 +5,22 @@ import { sql, type SQL } from 'drizzle-orm';
 import { DB, type DbExecutor } from '../common/database.module.js';
 
 import type {
+  AdminDistrictDto,
+  AdminProvinceDto,
+  AdminWardDto,
+  DistrictCreateInput,
   DistrictDto,
+  DistrictUpdateInput,
   LandmarkCreateInput,
   LandmarkDto,
   LandmarkListFilters,
   LandmarkUpdateInput,
+  ProvinceCreateInput,
   ProvinceDto,
+  ProvinceUpdateInput,
+  WardCreateInput,
   WardDto,
+  WardUpdateInput,
 } from './geo.types.js';
 
 type ProvinceRow = {
@@ -308,6 +317,311 @@ export class GeoRepository {
       SET is_active = ${isActive}, updated_at = now()
       WHERE id = ${id}::uuid
     `);
+  }
+
+  // ---------------------------------------------------------------------
+  // CRUD địa giới hành chính (Admin) — docs/03 mục 4.
+  // Xóa cứng chỉ được phép khi không còn bản ghi nào tham chiếu.
+  // ---------------------------------------------------------------------
+
+  async listAdminProvinces(): Promise<AdminProvinceDto[]> {
+    const rows = await this.db.execute<{
+      id: string;
+      code: string;
+      name: string;
+      slug: string;
+      type: string;
+      region: string;
+      is_active: boolean;
+      sort_order: number;
+    }>(sql`
+      SELECT id, code, name, slug, type, region, is_active, sort_order
+      FROM provinces
+      ORDER BY sort_order ASC, name ASC
+    `);
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      slug: row.slug,
+      type: row.type,
+      region: row.region,
+      isActive: row.is_active,
+      sortOrder: row.sort_order,
+    }));
+  }
+
+  async listAdminDistricts(province?: string): Promise<AdminDistrictDto[]> {
+    const filter =
+      province === undefined
+        ? sql`TRUE`
+        : sql`(p.id::text = ${province} OR p.code = ${province} OR p.slug = ${province})`;
+    const rows = await this.db.execute<{
+      id: string;
+      code: string;
+      name: string;
+      slug: string;
+      province_id: string;
+      is_active: boolean;
+      sort_order: number;
+    }>(sql`
+      SELECT d.id, d.code, d.name, d.slug, d.province_id, d.is_active, d.sort_order
+      FROM districts d
+      JOIN provinces p ON p.id = d.province_id
+      WHERE ${filter}
+      ORDER BY d.sort_order ASC, d.name ASC
+    `);
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      slug: row.slug,
+      provinceId: row.province_id,
+      isActive: row.is_active,
+      sortOrder: row.sort_order,
+    }));
+  }
+
+  async listAdminWards(district?: string): Promise<AdminWardDto[]> {
+    const filter =
+      district === undefined
+        ? sql`TRUE`
+        : sql`(d.id::text = ${district} OR d.code = ${district} OR d.slug = ${district})`;
+    const rows = await this.db.execute<{
+      id: string;
+      code: string;
+      name: string;
+      slug: string;
+      district_id: string;
+      is_active: boolean;
+      sort_order: number;
+    }>(sql`
+      SELECT w.id, w.code, w.name, w.slug, w.district_id, w.is_active, w.sort_order
+      FROM wards w
+      JOIN districts d ON d.id = w.district_id
+      WHERE ${filter}
+      ORDER BY w.sort_order ASC, w.name ASC
+    `);
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      slug: row.slug,
+      districtId: row.district_id,
+      isActive: row.is_active,
+      sortOrder: row.sort_order,
+    }));
+  }
+
+  async provinceExists(id: string): Promise<boolean> {
+    const rows = await this.db.execute<{ id: string }>(sql`
+      SELECT id FROM provinces WHERE id = ${id}::uuid LIMIT 1
+    `);
+    return rows.length > 0;
+  }
+
+  async districtExists(id: string): Promise<boolean> {
+    const rows = await this.db.execute<{ id: string }>(sql`
+      SELECT id FROM districts WHERE id = ${id}::uuid LIMIT 1
+    `);
+    return rows.length > 0;
+  }
+
+  async wardExists(id: string): Promise<boolean> {
+    const rows = await this.db.execute<{ id: string }>(sql`
+      SELECT id FROM wards WHERE id = ${id}::uuid LIMIT 1
+    `);
+    return rows.length > 0;
+  }
+
+  async provinceCodeExists(code: string, excludeId?: string): Promise<boolean> {
+    const exclude = excludeId === undefined ? sql`TRUE` : sql`id <> ${excludeId}::uuid`;
+    const rows = await this.db.execute<{ id: string }>(sql`
+      SELECT id FROM provinces WHERE code = ${code} AND ${exclude} LIMIT 1
+    `);
+    return rows.length > 0;
+  }
+
+  async districtCodeExists(
+    provinceId: string,
+    code: string,
+    excludeId?: string,
+  ): Promise<boolean> {
+    const exclude = excludeId === undefined ? sql`TRUE` : sql`id <> ${excludeId}::uuid`;
+    const rows = await this.db.execute<{ id: string }>(sql`
+      SELECT id FROM districts
+      WHERE province_id = ${provinceId}::uuid AND code = ${code} AND ${exclude}
+      LIMIT 1
+    `);
+    return rows.length > 0;
+  }
+
+  async wardCodeExists(districtId: string, code: string, excludeId?: string): Promise<boolean> {
+    const exclude = excludeId === undefined ? sql`TRUE` : sql`id <> ${excludeId}::uuid`;
+    const rows = await this.db.execute<{ id: string }>(sql`
+      SELECT id FROM wards
+      WHERE district_id = ${districtId}::uuid AND code = ${code} AND ${exclude}
+      LIMIT 1
+    `);
+    return rows.length > 0;
+  }
+
+  async createProvince(
+    executor: DbExecutor,
+    input: ProvinceCreateInput,
+  ): Promise<{ id: string }> {
+    const rows = await executor.execute<{ id: string }>(sql`
+      INSERT INTO provinces (code, name, slug, type, region, sort_order)
+      VALUES (
+        ${input.code},
+        ${input.name},
+        ${input.slug},
+        ${input.type}::provinces_type_enum,
+        ${input.region}::provinces_region_enum,
+        ${input.sortOrder}
+      )
+      RETURNING id
+    `);
+    const row = rows[0];
+    if (row === undefined) throw new Error('Không tạo được tỉnh/thành');
+    return row;
+  }
+
+  async updateProvince(
+    executor: DbExecutor,
+    id: string,
+    input: ProvinceUpdateInput,
+  ): Promise<void> {
+    const sets: SQL[] = [];
+    if (input.name !== undefined) sets.push(sql`name = ${input.name}`);
+    if (input.slug !== undefined) sets.push(sql`slug = ${input.slug}`);
+    if (input.type !== undefined) sets.push(sql`type = ${input.type}::provinces_type_enum`);
+    if (input.region !== undefined) sets.push(sql`region = ${input.region}::provinces_region_enum`);
+    if (input.isActive !== undefined) sets.push(sql`is_active = ${input.isActive}`);
+    if (input.sortOrder !== undefined) sets.push(sql`sort_order = ${input.sortOrder}`);
+    if (sets.length === 0) return;
+    sets.push(sql`updated_at = now()`);
+    await executor.execute(sql`
+      UPDATE provinces SET ${sql.join(sets, sql`, `)} WHERE id = ${id}::uuid
+    `);
+  }
+
+  async createDistrict(
+    executor: DbExecutor,
+    input: DistrictCreateInput,
+  ): Promise<{ id: string }> {
+    const rows = await executor.execute<{ id: string }>(sql`
+      INSERT INTO districts (province_id, code, name, slug, sort_order)
+      VALUES (
+        ${input.provinceId}::uuid,
+        ${input.code},
+        ${input.name},
+        ${input.slug},
+        ${input.sortOrder}
+      )
+      RETURNING id
+    `);
+    const row = rows[0];
+    if (row === undefined) throw new Error('Không tạo được quận/huyện');
+    return row;
+  }
+
+  async updateDistrict(
+    executor: DbExecutor,
+    id: string,
+    input: DistrictUpdateInput,
+  ): Promise<void> {
+    const sets: SQL[] = [];
+    if (input.name !== undefined) sets.push(sql`name = ${input.name}`);
+    if (input.slug !== undefined) sets.push(sql`slug = ${input.slug}`);
+    if (input.isActive !== undefined) sets.push(sql`is_active = ${input.isActive}`);
+    if (input.sortOrder !== undefined) sets.push(sql`sort_order = ${input.sortOrder}`);
+    if (sets.length === 0) return;
+    sets.push(sql`updated_at = now()`);
+    await executor.execute(sql`
+      UPDATE districts SET ${sql.join(sets, sql`, `)} WHERE id = ${id}::uuid
+    `);
+  }
+
+  async createWard(executor: DbExecutor, input: WardCreateInput): Promise<{ id: string }> {
+    const rows = await executor.execute<{ id: string }>(sql`
+      INSERT INTO wards (district_id, code, name, slug, sort_order)
+      VALUES (
+        ${input.districtId}::uuid,
+        ${input.code},
+        ${input.name},
+        ${input.slug},
+        ${input.sortOrder}
+      )
+      RETURNING id
+    `);
+    const row = rows[0];
+    if (row === undefined) throw new Error('Không tạo được phường/xã');
+    return row;
+  }
+
+  async updateWard(executor: DbExecutor, id: string, input: WardUpdateInput): Promise<void> {
+    const sets: SQL[] = [];
+    if (input.name !== undefined) sets.push(sql`name = ${input.name}`);
+    if (input.slug !== undefined) sets.push(sql`slug = ${input.slug}`);
+    if (input.isActive !== undefined) sets.push(sql`is_active = ${input.isActive}`);
+    if (input.sortOrder !== undefined) sets.push(sql`sort_order = ${input.sortOrder}`);
+    if (sets.length === 0) return;
+    sets.push(sql`updated_at = now()`);
+    await executor.execute(sql`
+      UPDATE wards SET ${sql.join(sets, sql`, `)} WHERE id = ${id}::uuid
+    `);
+  }
+
+  async provinceReferenceCount(id: string): Promise<number> {
+    const rows = await this.db.execute<{ total: number }>(sql`
+      SELECT (
+        (SELECT count(*) FROM districts WHERE province_id = ${id}::uuid)
+        + (SELECT count(*) FROM landmarks WHERE province_id = ${id}::uuid)
+        + (SELECT count(*) FROM partners WHERE province_id = ${id}::uuid)
+        + (SELECT count(*) FROM properties WHERE province_id = ${id}::uuid)
+        + (SELECT count(*) FROM listings WHERE province_id = ${id}::uuid)
+        + (SELECT count(*) FROM user_province_scopes WHERE province_id = ${id}::uuid)
+      )::int AS total
+    `);
+    return rows[0]?.total ?? 0;
+  }
+
+  async districtReferenceCount(id: string): Promise<number> {
+    const rows = await this.db.execute<{ total: number }>(sql`
+      SELECT (
+        (SELECT count(*) FROM wards WHERE district_id = ${id}::uuid)
+        + (SELECT count(*) FROM landmarks WHERE district_id = ${id}::uuid)
+        + (SELECT count(*) FROM partners WHERE district_id = ${id}::uuid)
+        + (SELECT count(*) FROM properties WHERE district_id = ${id}::uuid)
+        + (SELECT count(*) FROM listings WHERE district_id = ${id}::uuid)
+      )::int AS total
+    `);
+    return rows[0]?.total ?? 0;
+  }
+
+  async wardReferenceCount(id: string): Promise<number> {
+    const rows = await this.db.execute<{ total: number }>(sql`
+      SELECT (
+        (SELECT count(*) FROM landmarks WHERE ward_id = ${id}::uuid)
+        + (SELECT count(*) FROM partners WHERE ward_id = ${id}::uuid)
+        + (SELECT count(*) FROM properties WHERE ward_id = ${id}::uuid)
+        + (SELECT count(*) FROM listings WHERE ward_id = ${id}::uuid)
+      )::int AS total
+    `);
+    return rows[0]?.total ?? 0;
+  }
+
+  async deleteProvince(executor: DbExecutor, id: string): Promise<void> {
+    await executor.execute(sql`DELETE FROM provinces WHERE id = ${id}::uuid`);
+  }
+
+  async deleteDistrict(executor: DbExecutor, id: string): Promise<void> {
+    await executor.execute(sql`DELETE FROM districts WHERE id = ${id}::uuid`);
+  }
+
+  async deleteWard(executor: DbExecutor, id: string): Promise<void> {
+    await executor.execute(sql`DELETE FROM wards WHERE id = ${id}::uuid`);
   }
 }
 

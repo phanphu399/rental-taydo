@@ -1,16 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type Database,
+  passwordHistory,
   refreshTokens,
   roles as rolesTable,
   sessions,
+  stepUpProofs,
   userProvinceScopes,
   userRoles,
   users,
   type RefreshTokenRow,
 } from '@rental-taydo/db';
 import type { RoleCode } from '@rental-taydo/shared-types';
-import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 
 import { DB, type DbTransaction } from '../common/database.module.js';
 
@@ -226,6 +228,101 @@ export class AuthRepository {
       .update(users)
       .set({ tokenVersion: sql`${users.tokenVersion} + 1` })
       .where(eq(users.id, userId));
+  }
+
+  /** `limit` hash gần nhất, mới nhất trước — dùng để chặn tái sử dụng mật khẩu. */
+  async listRecentPasswordHashes(userId: string, limit: number): Promise<string[]> {
+    const rows = await this.db
+      .select({ passwordHash: passwordHistory.passwordHash })
+      .from(passwordHistory)
+      .where(eq(passwordHistory.userId, userId))
+      .orderBy(desc(passwordHistory.createdAt))
+      .limit(limit);
+    return rows.map((row) => row.passwordHash);
+  }
+
+  async insertPasswordHistory(
+    tx: DbTransaction,
+    userId: string,
+    passwordHash: string,
+  ): Promise<void> {
+    await tx.insert(passwordHistory).values({ userId, passwordHash });
+  }
+
+  /** Giữ tối đa `keep` bản ghi mới nhất; xóa phần cũ hơn để bảng không phình. */
+  async prunePasswordHistory(tx: DbTransaction, userId: string, keep: number): Promise<void> {
+    await tx.execute(sql`
+      DELETE FROM password_history
+      WHERE user_id = ${userId}::uuid
+        AND id NOT IN (
+          SELECT id FROM password_history
+          WHERE user_id = ${userId}::uuid
+          ORDER BY created_at DESC, id DESC
+          LIMIT ${keep}
+        )
+    `);
+  }
+
+  async updatePassword(tx: DbTransaction, userId: string, passwordHash: string): Promise<void> {
+    await tx
+      .update(users)
+      .set({
+        passwordHash,
+        passwordChangedAt: new Date(),
+        mustChangePassword: false,
+        failedLoginCount: 0,
+        lockedUntil: null,
+      })
+      .where(eq(users.id, userId));
+  }
+
+  /** Thu hồi mọi phiên trừ phiên hiện tại (đổi mật khẩu không đăng xuất chính mình). */
+  async revokeOtherSessions(
+    tx: DbTransaction,
+    userId: string,
+    keepSessionId: string,
+  ): Promise<void> {
+    const revoked = await tx
+      .update(sessions)
+      .set({ revokedAt: new Date(), revokeReason: 'ADMIN_REVOKE' })
+      .where(
+        and(
+          eq(sessions.userId, userId),
+          isNull(sessions.revokedAt),
+          ne(sessions.id, keepSessionId),
+        ),
+      )
+      .returning({ id: sessions.id });
+    for (const row of revoked) {
+      await tx
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(refreshTokens.sessionId, row.id), isNull(refreshTokens.revokedAt)));
+    }
+  }
+
+  async insertStepUpProof(
+    tx: DbTransaction,
+    input: { jti: string; userId: string; expiresAt: Date },
+  ): Promise<void> {
+    await tx.insert(stepUpProofs).values(input);
+  }
+
+  /**
+   * Tiêu thụ bằng chứng step-up nguyên tử. Trả false nếu không tồn tại,
+   * đã dùng, hết hạn hoặc không thuộc người dùng hiện tại.
+   */
+  async consumeStepUpProof(userId: string, jti: string): Promise<boolean> {
+    const rows = await this.db.execute<{ jti: string }>(sql`
+      UPDATE step_up_proofs
+      SET used_at = now()
+      WHERE jti = ${jti}::uuid
+        AND user_id = ${userId}::uuid
+        AND used_at IS NULL
+        AND expires_at > now()
+      RETURNING jti
+    `);
+    return rows.length > 0;
   }
 
   async listUserSessions(userId: string): Promise<

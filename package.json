@@ -22,6 +22,7 @@
     "db:rollback": "pnpm --filter @rental-taydo/db rollback",
     "db:seed": "pnpm --filter @rental-taydo/db seed",
     "db:verify": "pnpm --filter @rental-taydo/db verify",
+    "audit:verify": "pnpm --filter @rental-taydo/db audit:verify",
     "db:reset": "pnpm --filter @rental-taydo/db reset",
     "openapi:generate": "pnpm --filter @rental-taydo/api openapi:generate",
     "api-client:generate": "pnpm --filter @rental-taydo/api-client generate",

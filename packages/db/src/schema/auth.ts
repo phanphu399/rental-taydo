@@ -134,6 +134,44 @@ export const refreshTokens = pgTable(
   ],
 );
 
+/**
+ * Lịch sử hash mật khẩu cũ — chặn đặt lại mật khẩu trùng 3 hash gần nhất.
+ * Chỉ lưu hash Argon2id, không bao giờ lưu plaintext.
+ */
+export const passwordHistory = pgTable(
+  'password_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    passwordHash: text('password_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_password_history_user').on(table.userId, table.createdAt)],
+);
+
+/**
+ * Bằng chứng step-up 2FA dùng một lần. Chỉ lưu `jti`; token JWT `purpose=step_up`
+ * có TTL ngắn, tiêu thụ nguyên tử bằng `UPDATE ... WHERE used_at IS NULL`.
+ */
+export const stepUpProofs = pgTable(
+  'step_up_proofs',
+  {
+    jti: uuid('jti').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_step_up_proofs_user').on(table.userId, table.createdAt),
+    index('idx_step_up_proofs_expires').on(table.expiresAt),
+  ],
+);
+
 /** Mã dự phòng TOTP dùng một lần; chỉ lưu hash, không lưu plaintext. */
 export const userRecoveryCodes = pgTable(
   'user_recovery_codes',
@@ -170,3 +208,5 @@ export type RoleRow = typeof roles.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
 export type RecoveryCodeRow = typeof userRecoveryCodes.$inferSelect;
+export type PasswordHistoryRow = typeof passwordHistory.$inferSelect;
+export type StepUpProofRow = typeof stepUpProofs.$inferSelect;

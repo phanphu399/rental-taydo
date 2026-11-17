@@ -9,6 +9,7 @@ export const IS_PUBLIC_KEY = 'rental:is-public';
 export const ROLES_KEY = 'rental:roles';
 export const PERMISSIONS_KEY = 'rental:permissions';
 export const POLICY_KEY = 'rental:policy';
+export const REQUIRE_STEP_UP_KEY = 'rental:require-step-up';
 
 /** Route công khai: bỏ qua xác thực nhưng vẫn bị quét khóa cấm DTO. */
 export const Public = (): MethodDecorator & ClassDecorator => SetMetadata(IS_PUBLIC_KEY, true);
@@ -27,6 +28,14 @@ export type PolicyHandler = (
 /** Policy chạy sau RBAC, nhận actor + request để kiểm tra quan hệ trên bản ghi cụ thể. */
 export const CheckPolicy = (handler: PolicyHandler): MethodDecorator =>
   SetMetadata(POLICY_KEY, handler);
+
+/**
+ * Thao tác đặc biệt nhạy cảm: yêu cầu header `x-mfa-proof` hợp lệ do
+ * `POST /internal/auth/step-up` phát hành (dùng một lần, TTL 5 phút).
+ * Tài khoản chưa bật 2FA được bỏ qua vì không có yếu tố thứ hai để chứng minh.
+ */
+export const RequireStepUp = (): MethodDecorator & ClassDecorator =>
+  SetMetadata(REQUIRE_STEP_UP_KEY, true);
 
 export const CurrentUser = createParamDecorator(
   (_data: unknown, context: ExecutionContext): RequestUser => {

@@ -25,6 +25,21 @@ export const refreshInputSchema = z.object({
   refreshToken: z.string().min(20).optional(),
 });
 
+/** Step-up (nâng quyền tạm thời) — mã TOTP hoặc mã dự phòng. */
+export const stepUpInputSchema = z.object({
+  code: z.string().trim().min(6, 'Thiếu mã xác thực').max(20),
+});
+
+export const changePasswordInputSchema = z
+  .object({
+    currentPassword: z.string().min(8, 'Mật khẩu hiện tại tối thiểu 8 ký tự').max(200),
+    newPassword: z.string().min(8, 'Mật khẩu mới tối thiểu 8 ký tự').max(200),
+  })
+  .refine((value) => value.currentPassword !== value.newPassword, {
+    message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
+    path: ['newPassword'],
+  });
+
 export const accessTokenPayloadSchema = z.object({
   sub: z.string().uuid(),
   sid: z.string().uuid(),
@@ -38,6 +53,12 @@ export const mfaChallengePayloadSchema = z.object({
   sub: z.string().uuid(),
   purpose: z.literal('mfa'),
   jti: z.string().optional(),
+});
+
+export const stepUpPayloadSchema = z.object({
+  sub: z.string().uuid(),
+  purpose: z.literal('step_up'),
+  jti: z.string().uuid(),
 });
 
 /** Hỗ trợ `900`, `15m`, `7d`, `2h`. */

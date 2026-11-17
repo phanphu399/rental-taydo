@@ -4,6 +4,7 @@ import type { Database } from '@rental-taydo/db';
 import { AuditService } from '../audit/audit.service.js';
 import { DB } from '../common/database.module.js';
 import { DomainErrors } from '../common/errors/domain-error.js';
+import { assertProvinceScope } from '../common/security/province-scope.js';
 import type { RequestContext, RequestUser } from '../common/security/request-user.js';
 
 import { GeoRepository } from './geo.repository.js';
@@ -59,6 +60,8 @@ export class GeoService {
     input: LandmarkCreateInput,
     meta: RequestContext,
   ): Promise<LandmarkDto> {
+    assertProvinceScope(actor, input.provinceId);
+
     const belongs = await this.repository.districtBelongsToProvince(
       input.districtId,
       input.provinceId,
@@ -106,6 +109,7 @@ export class GeoService {
     meta: RequestContext,
   ): Promise<LandmarkDto> {
     const current = await this.getLandmarkById(id);
+    assertProvinceScope(actor, current.province.id);
 
     if (input.slug !== undefined && input.slug !== current.slug) {
       if (await this.repository.landmarkSlugExists(current.province.id, input.slug, id)) {
@@ -140,6 +144,7 @@ export class GeoService {
     meta: RequestContext,
   ): Promise<LandmarkDto> {
     const current = await this.getLandmarkById(id);
+    assertProvinceScope(actor, current.province.id);
     await this.db.transaction(async (tx) => {
       await this.repository.setLandmarkActive(tx, id, isActive);
       await this.audit.record(tx, {

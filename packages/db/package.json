@@ -29,6 +29,7 @@
     "rollback": "tsx scripts/rollback.ts",
     "seed": "tsx scripts/seed.ts",
     "verify": "tsx scripts/verify.ts",
+    "audit:verify": "tsx scripts/audit-verify.ts",
     "reset": "tsx scripts/reset.ts",
     "generate": "tsx scripts/new-migration.ts"
   },
