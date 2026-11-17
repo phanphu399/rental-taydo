@@ -1,10 +1,13 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { AuthProvider } from './contexts/auth-context';
 import { useAuth } from './hooks/use-auth';
+import { AuditLogsPage } from './routes/audit-logs-page';
 import { DashboardPage } from './routes/dashboard-page';
+import { FieldCollectionPage } from './routes/field-collection-page';
 import { LoginPage } from './routes/login-page';
 import { ModerationQueuePage } from './routes/moderation-queue-page';
+import { PartnersPage } from './routes/partners-page';
 
 function AppShell() {
   const auth = useAuth();
@@ -24,6 +27,9 @@ function AppShell() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard" element={<AdminLayout><DashboardPage /></AdminLayout>} />
         <Route path="/moderation" element={<AdminLayout><ModerationQueuePage /></AdminLayout>} />
+        <Route path="/partners" element={<AdminLayout><PartnersPage /></AdminLayout>} />
+        <Route path="/field-collection" element={<AdminLayout><FieldCollectionPage /></AdminLayout>} />
+        <Route path="/audit-logs" element={<AdminLayout><AuditLogsPage /></AdminLayout>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </AuthProvider>
@@ -32,17 +38,17 @@ function AppShell() {
 
 function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
+  const location = useLocation();
 
   const NAV: { label: string; href: string }[] = [
     { label: 'Tổng quan', href: '/dashboard' },
-    { label: 'Kiểm duyệt', href: '/moderation' },
-    { label: 'Tin đăng', href: '/dashboard' },
-    { label: 'Đối tác', href: '/dashboard' },
-    { label: 'Tài sản', href: '/dashboard' },
-    { label: 'Người dùng', href: '/dashboard' },
+    { label: 'Kiểm duyệt tin', href: '/moderation' },
+    { label: 'Nhập thực địa', href: '/field-collection' },
+    { label: 'Đối tác', href: '/partners' },
+    { label: 'Nhật ký Audit', href: '/audit-logs' },
   ];
 
-  const currentPath = window.location.pathname;
+  const currentPath = location.pathname;
 
   return (
     <div className="mx-auto flex min-h-full max-w-6xl gap-6 px-5 py-8">
@@ -51,13 +57,13 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
           <span className="grid h-8 w-8 place-items-center rounded-card bg-brand-600 text-sm font-semibold text-white">
             TD
           </span>
-          <span className="text-sm font-semibold">Quản trị</span>
+          <span className="text-sm font-semibold">Quản trị Tây Đô</span>
         </div>
         <nav className="mt-6 space-y-1">
           {NAV.map((item) => (
-            <a
+            <Link
               key={item.label}
-              href={item.href}
+              to={item.href}
               className={
                 currentPath === item.href
                   ? 'block rounded-card bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700'
@@ -65,7 +71,7 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
               }
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
 

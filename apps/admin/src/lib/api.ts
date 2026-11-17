@@ -209,3 +209,419 @@ export async function submitModerationDecision(
     body: JSON.stringify(input),
   });
 }
+
+// ─── Partners ─────────────────────────────────────────────────────────────────
+
+export type PartnerType = 'OWNER' | 'BROKER' | 'BOTH';
+export type CommissionType = 'PERCENT_FIRST_MONTH' | 'PERCENT_TOTAL' | 'FIXED_AMOUNT';
+
+export interface CommissionRule {
+  type: CommissionType;
+  value: number;
+  minAmount?: number | null | undefined;
+}
+
+export interface PartnerDto {
+  id: string;
+  code: string;
+  type: PartnerType;
+  fullName: string;
+  displayName: string;
+  phoneMasked: string;
+  email: string | null;
+  provinceId: string;
+  districtId: string | null;
+  wardId: string | null;
+  commission: CommissionRule | null;
+  commissionNote: string | null;
+  source: string;
+  notes: string | null;
+  status: string;
+  activePropertyCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PartnerListResponse {
+  data: PartnerDto[];
+  meta: PaginationMeta;
+}
+
+export interface CreatePartnerInput {
+  type: PartnerType;
+  fullName: string;
+  displayName: string;
+  phone: string;
+  email?: string | null | undefined;
+  idCardNumber?: string | null | undefined;
+  address?: string | null | undefined;
+  provinceId: string;
+  districtId?: string | null | undefined;
+  wardId?: string | null | undefined;
+  commission?: CommissionRule | null | undefined;
+  commissionNote?: string | null | undefined;
+  source?: string | undefined;
+  notes?: string | null | undefined;
+}
+
+export async function getPartners(params: {
+  page?: number | undefined;
+  pageSize?: number | undefined;
+  type?: PartnerType | undefined;
+  search?: string | undefined;
+  provinceId?: string | undefined;
+}): Promise<PartnerListResponse> {
+  const sp = new URLSearchParams();
+  if (params.page !== undefined) sp.set('page', String(params.page));
+  if (params.pageSize !== undefined) sp.set('pageSize', String(params.pageSize));
+  if (params.type !== undefined) sp.set('type', params.type);
+  if (params.search !== undefined) sp.set('search', params.search);
+  if (params.provinceId !== undefined) sp.set('provinceId', params.provinceId);
+
+  const qs = sp.toString();
+  const res = await fetch(`${API_BASE}/api/v1/internal/partners${qs ? `?${qs}` : ''}`, {
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) throw new ApiError('FETCH_FAILED', 'Failed to fetch partners', res.status);
+  return (await res.json()) as PartnerListResponse;
+}
+
+export async function createPartner(input: CreatePartnerInput): Promise<PartnerDto> {
+  return request<PartnerDto>('/internal/partners', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+// ─── Properties ───────────────────────────────────────────────────────────────
+
+export interface PropertyDuplicateCheckInput {
+  partnerId: string;
+  propertyCategory: PropertyCategory;
+  exactLocation: { lat: number; lng: number };
+  radiusM?: number | undefined;
+}
+
+export interface DuplicatePropertyMatch {
+  id: string;
+  name: string;
+  exactAddress: string;
+  distanceMeters: number;
+  category: PropertyCategory;
+}
+
+export interface PropertyDuplicateCheckResult {
+  hasDuplicate: boolean;
+  count: number;
+  matches: DuplicatePropertyMatch[];
+}
+
+export async function checkPropertyDuplicate(
+  input: PropertyDuplicateCheckInput,
+): Promise<PropertyDuplicateCheckResult> {
+  return request<PropertyDuplicateCheckResult>('/internal/properties/check-duplicate', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export interface CreatePropertyInput {
+  partnerId: string;
+  provinceId: string;
+  districtId: string;
+  wardId: string;
+  propertyCategory: PropertyCategory;
+  name: string;
+  exactAddress: string;
+  exactLocation: { lat: number; lng: number };
+  landmarkId?: string | null | undefined;
+  totalUnits?: number | undefined;
+  totalFloors?: number | null | undefined;
+  yearBuilt?: number | null | undefined;
+  frontageM?: number | null | undefined;
+  alleyWidthM?: number | null | undefined;
+  commission?: CommissionRule | null | undefined;
+  descriptionInternal?: string | null | undefined;
+}
+
+export interface PropertyDto {
+  id: string;
+  code: string;
+  partnerId: string;
+  propertyCategory: PropertyCategory;
+  name: string;
+  exactAddress: string;
+  publicAddress: string;
+  exactLocation: { lat: number; lng: number };
+  publicLocation: { lat: number; lng: number };
+  publicRadiusM: number;
+  provinceId: string;
+  districtId: string;
+  wardId: string;
+  totalUnits: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function createProperty(input: CreatePropertyInput): Promise<PropertyDto> {
+  return request<PropertyDto>('/internal/properties', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getProperties(params: {
+  page?: number | undefined;
+  pageSize?: number | undefined;
+  search?: string | undefined;
+}): Promise<{ data: PropertyDto[]; meta: PaginationMeta }> {
+  const sp = new URLSearchParams();
+  if (params.page !== undefined) sp.set('page', String(params.page));
+  if (params.pageSize !== undefined) sp.set('pageSize', String(params.pageSize));
+  if (params.search !== undefined) sp.set('search', params.search);
+
+  const qs = sp.toString();
+  const res = await fetch(`${API_BASE}/api/v1/internal/properties${qs ? `?${qs}` : ''}`, {
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) throw new ApiError('FETCH_FAILED', 'Failed to fetch properties', res.status);
+  return (await res.json()) as { data: PropertyDto[]; meta: PaginationMeta };
+}
+
+// ─── Property Units ───────────────────────────────────────────────────────────
+
+export interface CreateUnitInput {
+  code: string;
+  name: string;
+  unitCategory: string;
+  areaM2: number;
+  maxOccupants?: number | undefined;
+  standardRentPrice?: number | null | undefined;
+  depositAmount?: number | null | undefined;
+  availableRoomCount?: number | undefined;
+  totalRoomCount?: number | undefined;
+}
+
+export interface PropertyUnitDto {
+  id: string;
+  propertyId: string;
+  code: string;
+  name: string;
+  unitCategory: string;
+  areaM2: number;
+  standardRentPrice: number | null;
+  depositAmount: number | null;
+  availableRoomCount: number;
+  totalRoomCount: number;
+}
+
+export async function createPropertyUnit(
+  propertyId: string,
+  input: CreateUnitInput,
+): Promise<PropertyUnitDto> {
+  return request<PropertyUnitDto>(`/internal/properties/${propertyId}/units`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+// ─── Create & Submit Listing ──────────────────────────────────────────────────
+
+export interface CreateListingInput {
+  propertyId: string;
+  unitId?: string | null | undefined;
+  listingType: ListingType;
+  propertyCategory: PropertyCategory;
+  title: string;
+  slug: string;
+  description: string;
+  priceAmount?: number | null | undefined;
+  priceUnit?: 'PER_MONTH' | 'PER_MONTH_PER_PERSON' | 'TOTAL' | 'PER_M2' | undefined;
+  depositAmount?: number | null | undefined;
+  priceNote?: string | null | undefined;
+  areaM2: number;
+  bedrooms?: number | null | undefined;
+  bathrooms?: number | null | undefined;
+}
+
+export async function createListing(input: CreateListingInput): Promise<InternalListingDto> {
+  return request<InternalListingDto>('/internal/listings', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function submitListing(listingId: string): Promise<InternalListingDto> {
+  return request<InternalListingDto>(`/internal/listings/${listingId}/submit`, {
+    method: 'POST',
+  });
+}
+
+// ─── Media Upload ─────────────────────────────────────────────────────────────
+
+export interface PresignMediaInput {
+  ownerType: 'LISTING' | 'PROPERTY' | 'PARTNER' | 'USER';
+  ownerId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  role: 'COVER' | 'GALLERY' | 'VIDEO_REVIEW' | 'LEGAL_DOC' | 'FLOORPLAN' | 'AVATAR';
+  isPrivate?: boolean | undefined;
+}
+
+export interface PresignMediaResult {
+  mediaId: string;
+  uploadUrl: string;
+  method: 'PUT';
+  headers: Record<string, string>;
+  expiresAt: string;
+  maxSizeBytes: number;
+}
+
+export async function presignMedia(input: PresignMediaInput): Promise<PresignMediaResult> {
+  return request<PresignMediaResult>('/internal/media/presign', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function completeMedia(
+  mediaId: string,
+  checksumSha256: string,
+): Promise<{ success: boolean; mediaId: string }> {
+  return request<{ success: boolean; mediaId: string }>(`/internal/media/${mediaId}/complete`, {
+    method: 'POST',
+    body: JSON.stringify({ checksumSha256 }),
+  });
+}
+
+export async function uploadMediaFile(
+  file: File,
+  role: 'COVER' | 'GALLERY' | 'VIDEO_REVIEW' | 'LEGAL_DOC' | 'FLOORPLAN' | 'AVATAR',
+  ownerType: 'LISTING' | 'PROPERTY' | 'PARTNER' | 'USER',
+  ownerId: string,
+): Promise<{ mediaId: string }> {
+  const presign = await presignMedia({
+    ownerType,
+    ownerId,
+    fileName: file.name,
+    mimeType: file.type,
+    sizeBytes: file.size,
+    role,
+    isPrivate: role === 'LEGAL_DOC',
+  });
+
+  const uploadRes = await fetch(presign.uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': file.type,
+      ...presign.headers,
+    },
+    body: file,
+  });
+
+  if (!uploadRes.ok) {
+    throw new ApiError('UPLOAD_FAILED', `Failed to upload file: ${uploadRes.statusText}`, uploadRes.status);
+  }
+
+  // Calculate sha256 checksum or placeholder
+  const buffer = await file.arrayBuffer();
+  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const checksumSha256 = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  await completeMedia(presign.mediaId, checksumSha256);
+  return { mediaId: presign.mediaId };
+}
+
+// ─── Locations & Geo ──────────────────────────────────────────────────────────
+
+export interface ProvinceDto {
+  id: string;
+  code: string;
+  name: string;
+  slug: string;
+}
+
+export interface DistrictDto {
+  id: string;
+  code: string;
+  name: string;
+  slug: string;
+  provinceCode: string;
+}
+
+export interface WardDto {
+  id: string;
+  code: string;
+  name: string;
+  slug: string;
+  districtCode: string;
+}
+
+export async function getProvinces(): Promise<ProvinceDto[]> {
+  return request<ProvinceDto[]>('/public/locations/provinces');
+}
+
+export async function getDistricts(provinceCode: string): Promise<DistrictDto[]> {
+  return request<DistrictDto[]>(`/public/locations/provinces/${provinceCode}/districts`);
+}
+
+export async function getWards(districtCode: string): Promise<WardDto[]> {
+  return request<WardDto[]>(`/public/locations/districts/${districtCode}/wards`);
+}
+
+// ─── Audit Logs & Chain Verification ──────────────────────────────────────────
+
+export interface AuditLogDto {
+  id: string;
+  action: string;
+  actorId: string | null;
+  actorRole: string | null;
+  resourceType: string;
+  resourceId: string;
+  reason: string | null;
+  ip: string | null;
+  entryHash: string;
+  prevHash: string | null;
+  createdAt: string;
+}
+
+export interface AuditChainVerificationResult {
+  total: number;
+  valid: boolean;
+  brokenLinks: number;
+  brokenHashes: number;
+  checkedAt: string;
+}
+
+export async function getAuditLogs(params: {
+  page?: number | undefined;
+  pageSize?: number | undefined;
+  action?: string | undefined;
+  actorId?: string | undefined;
+  resourceType?: string | undefined;
+}): Promise<{ data: AuditLogDto[]; meta: PaginationMeta }> {
+  const sp = new URLSearchParams();
+  if (params.page !== undefined) sp.set('page', String(params.page));
+  if (params.pageSize !== undefined) sp.set('pageSize', String(params.pageSize));
+  if (params.action !== undefined) sp.set('action', params.action);
+  if (params.actorId !== undefined) sp.set('actorId', params.actorId);
+  if (params.resourceType !== undefined) sp.set('resourceType', params.resourceType);
+
+  const qs = sp.toString();
+  const res = await fetch(`${API_BASE}/api/v1/admin/audit-logs${qs ? `?${qs}` : ''}`, {
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) throw new ApiError('FETCH_FAILED', 'Failed to fetch audit logs', res.status);
+  return (await res.json()) as { data: AuditLogDto[]; meta: PaginationMeta };
+}
+
+export async function verifyAuditChain(): Promise<AuditChainVerificationResult> {
+  return request<AuditChainVerificationResult>('/admin/audit-logs/verify-chain', {
+    method: 'POST',
+  });
+}
