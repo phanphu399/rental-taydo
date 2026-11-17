@@ -42,7 +42,11 @@ export function useAuth() {
           setState((s) => ({ ...s, loading: false }));
           return { requiresMfa: true as const };
         }
-        await fetchMe();
+        if (result.user) {
+          setState({ user: result.user, loading: false, error: null });
+        } else {
+          await fetchMe();
+        }
         return { requiresMfa: false as const };
       } catch (err) {
         const msg =

@@ -84,7 +84,8 @@ export class AuthService {
     input: { email: string; password: string },
     meta: SessionMeta & { requestId: string },
   ): Promise<LoginResult | LoginSuccess> {
-    this.enforceRateLimit(`login:ip:${meta.ip ?? 'unknown'}`, 20, 900);
+    const isProd = getApiEnv().NODE_ENV === 'production';
+    this.enforceRateLimit(`login:ip:${meta.ip ?? 'unknown'}`, isProd ? 20 : 1000, 900);
 
     const record = await this.repository.findUserByEmail(input.email);
     if (record === null) {
@@ -126,7 +127,8 @@ export class AuthService {
     input: { mfaToken: string; code: string },
     meta: SessionMeta & { requestId: string },
   ): Promise<LoginSuccess> {
-    this.enforceRateLimit(`mfa:ip:${meta.ip ?? 'unknown'}`, 20, 900);
+    const isProd = getApiEnv().NODE_ENV === 'production';
+    this.enforceRateLimit(`mfa:ip:${meta.ip ?? 'unknown'}`, isProd ? 20 : 1000, 900);
 
     const payload = await this.verifyMfaChallenge(input.mfaToken);
     this.enforceRateLimit(`mfa:user:${payload.sub}`, MAX_FAILED_BEFORE_LOCK_15M, 900);
@@ -151,7 +153,8 @@ export class AuthService {
     rawToken: string,
     meta: SessionMeta & { requestId: string },
   ): Promise<IssuedTokens> {
-    this.enforceRateLimit(`refresh:ip:${meta.ip ?? 'unknown'}`, 60, 900);
+    const isProd = getApiEnv().NODE_ENV === 'production';
+    this.enforceRateLimit(`refresh:ip:${meta.ip ?? 'unknown'}`, isProd ? 60 : 2000, 900);
     const env = getApiEnv();
     const tokenHash = hashRefreshToken(rawToken, env.JWT_REFRESH_SECRET);
     const refreshTtl = parseDurationSeconds(env.JWT_REFRESH_TTL);

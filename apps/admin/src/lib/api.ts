@@ -99,10 +99,17 @@ export async function getMe(): Promise<AuthUser> {
 }
 
 export async function login(input: LoginInput): Promise<LoginResult> {
-  return request<LoginResult>('/internal/auth/login', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
+  const data = await request<{ mfaRequired?: boolean; requiresMfa?: boolean; user?: AuthUser | null }>(
+    '/internal/auth/login',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+  return {
+    requiresMfa: data.mfaRequired ?? data.requiresMfa ?? false,
+    user: data.user ?? undefined,
+  };
 }
 
 export async function logout(): Promise<void> {

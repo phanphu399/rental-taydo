@@ -57,6 +57,7 @@ export function LoginPage() {
   const fromLocation = (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? '/dashboard';
 
   const executeLogin = async (targetEmail: string, targetPass: string, code?: string) => {
+    if (loading) return;
     setLocalError(null);
     try {
       const result = await login(targetEmail, targetPass, code);
@@ -198,8 +199,9 @@ export function LoginPage() {
                 <button
                   key={acc.email}
                   type="button"
+                  disabled={loading}
                   onClick={() => { void handleSelectDemo(acc.email); }}
-                  className="flex flex-col text-left p-2.5 rounded-lg border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50/40 transition group"
+                  className="flex flex-col text-left p-2.5 rounded-lg border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50/40 transition group disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-semibold text-slate-800 group-hover:text-emerald-900">
