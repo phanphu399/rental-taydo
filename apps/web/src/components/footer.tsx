@@ -1,19 +1,19 @@
 import Link from 'next/link';
-import { IconHome, IconMapPin, IconPhone, IconShieldCheck } from './icons';
+import { ShieldCheck, Home, MapPin, PhoneCall, Building2, Sparkles } from 'lucide-react';
 
 export function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-white text-slate-600">
+    <footer className="border-t border-slate-200/80 bg-white text-slate-600">
       {/* 4 Trụ Cột Cam Kết Của Tây Đô Rental */}
       <div className="border-b border-slate-100 bg-slate-50/70 py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <div className="flex items-start gap-3.5">
-              <div className="rounded-xl bg-emerald-100 p-2.5 text-emerald-800 shrink-0">
-                <IconShieldCheck className="h-6 w-6" />
+              <div className="rounded-2xl bg-emerald-100/80 p-3 text-emerald-800 shrink-0">
+                <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">100% Khảo sát thực tế</h4>
+                <h4 className="font-display text-sm font-bold text-slate-900">100% Khảo sát thực tế</h4>
                 <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                   Chuyên viên bản địa đến tận nơi kiểm tra phòng, quay video, xác minh áp lực nước và PCCC trước khi đăng.
                 </p>
@@ -21,11 +21,11 @@ export function Footer() {
             </div>
 
             <div className="flex items-start gap-3.5">
-              <div className="rounded-xl bg-emerald-100 p-2.5 text-emerald-800 shrink-0">
-                <IconHome className="h-6 w-6" />
+              <div className="rounded-2xl bg-emerald-100/80 p-3 text-emerald-800 shrink-0">
+                <Home className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Cam kết giá chuẩn chủ nhà</h4>
+                <h4 className="font-display text-sm font-bold text-slate-900">Cam kết giá chuẩn chủ nhà</h4>
                 <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                   Giá niêm yết minh bạch, tiền cọc rõ ràng. Cập nhật phòng trống thực tế định kỳ, không để tin ảo.
                 </p>
@@ -33,11 +33,11 @@ export function Footer() {
             </div>
 
             <div className="flex items-start gap-3.5">
-              <div className="rounded-xl bg-emerald-100 p-2.5 text-emerald-800 shrink-0">
-                <IconMapPin className="h-6 w-6" />
+              <div className="rounded-2xl bg-emerald-100/80 p-3 text-emerald-800 shrink-0">
+                <MapPin className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Bán kính an toàn 150m</h4>
+                <h4 className="font-display text-sm font-bold text-slate-900">Bán kính an toàn 150m</h4>
                 <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                   Bảo vệ số nhà và số điện thoại chủ trọ. Chuyên viên đón và hướng dẫn sinh viên xem phòng hoàn toàn miễn phí.
                 </p>
@@ -45,11 +45,11 @@ export function Footer() {
             </div>
 
             <div className="flex items-start gap-3.5">
-              <div className="rounded-xl bg-emerald-100 p-2.5 text-emerald-800 shrink-0">
-                <IconPhone className="h-6 w-6" />
+              <div className="rounded-2xl bg-emerald-100/80 p-3 text-emerald-800 shrink-0">
+                <PhoneCall className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Đồng hành cùng sinh viên</h4>
+                <h4 className="font-display text-sm font-bold text-slate-900">Đồng hành cùng sinh viên</h4>
                 <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                   Hỗ trợ tìm phòng trọ gần trường ĐH Cần Thơ, ĐH Y Dược, ĐH FPT... Hướng dẫn thủ tục đăng ký tạm trú an tâm.
                 </p>
@@ -64,11 +64,11 @@ export function Footer() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           {/* Brand Info */}
           <div className="lg:col-span-2">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 font-bold text-white shadow-sm">
-                TĐ
+            <Link href="/" className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-800 to-teal-600 font-bold text-white shadow-sm">
+                <Building2 className="h-5 w-5" />
               </div>
-              <span className="text-xl font-bold tracking-tight text-slate-900">
+              <span className="font-display text-xl font-extrabold tracking-[-0.02em] text-slate-900">
                 TayDo<span className="text-emerald-700">Rental</span>
               </span>
             </Link>
@@ -179,7 +179,7 @@ export function Footer() {
                 </Link>
               </li>
               <li className="pt-2">
-                <span className="inline-block rounded-lg bg-emerald-50 border border-emerald-200 p-2 text-[11px] text-emerald-900 leading-snug">
+                <span className="inline-block rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] text-emerald-900 leading-snug">
                   🛡️ <strong>Bảo mật thông tin:</strong> Tọa độ thật và số điện thoại chủ nhà được bảo vệ đa lớp, chỉ cấp khi có lịch hẹn thực tế.
                 </span>
               </li>
@@ -190,8 +190,13 @@ export function Footer() {
         {/* Copyright Bottom */}
         <div className="mt-10 border-t border-slate-100 pt-6 text-center text-[11px] text-slate-400">
           <p>© 2026 TayDo Rental. Bản quyền thuộc về Hệ thống Bất động sản Tây Đô Cần Thơ.</p>
-          <p className="mt-1">
-            Cam kết 100% hình ảnh thực tế • Bán kính an toàn 150m • Dẫn xem phòng miễn phí.
+          <p className="mt-1 flex items-center justify-center gap-1.5">
+            <span>Cam kết 100% hình ảnh thực tế</span>
+            <span>•</span>
+            <span>Bán kính an toàn 150m</span>
+            <span>•</span>
+            <span>Dẫn xem phòng miễn phí</span>
+            <Sparkles className="h-3 w-3 text-amber-500 ml-1 inline" />
           </p>
         </div>
       </div>

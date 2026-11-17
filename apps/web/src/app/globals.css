@@ -12,5 +12,32 @@ body {
 }
 
 body {
-  @apply bg-ink-50 text-ink-900 antialiased;
+  background-color: #fafafa;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-plus-jakarta), sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Glassmorphism helpers */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+.glass-panel-dark {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Ambient glow */
+.ambient-glow {
+  background: radial-gradient(circle at 50% 0%, rgba(15, 118, 110, 0.12) 0%, rgba(245, 158, 11, 0.08) 40%, transparent 70%);
 }
