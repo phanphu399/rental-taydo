@@ -1,7 +1,7 @@
 # AGENT_PROGRESS — Bảng điều khiển tiến độ & Nhật ký phiên
 
 > **Single Source of Truth** cho tiến độ dự án.
-> **Cập nhật lần cuối:** 17/11/2026 — Phiên #01
+> **Cập nhật lần cuối:** 17/11/2026 — Phiên #01b (phát hành kho mã nguồn)
 > **Trạng thái tổng:** Phase 0 ✅ Hoàn thành · Phase 1 ⬜ Chưa bắt đầu
 > **Quy tắc:** Mọi Agent phải đọc tệp này **đầu tiên** và cập nhật **cuối cùng** trong mỗi phiên.
 
@@ -505,6 +505,7 @@ curl http://localhost:3001/health/ready
 | # | Ngày | Phase | Phạm vi | Kết quả | Test | Trạng thái | Phiên sau |
 |---|---|---|---|---|---|---|---|
 | 01 | 17/11/2026 | 0 | Khởi tạo 7 tệp tài liệu kiến trúc & quy tắc | 7/7 tệp, 22 BR, 19 sơ đồ, 5 ADR | Kiểm tra tài liệu (không có code) | ✅ DONE | #02 — Phase 1 |
+| 01b | 17/11/2026 | 0 | Phát hành kho mã nguồn lên GitHub | Nhánh `main`, commit `d14a66b`, 10 tệp, remote `phanphu399/rental-taydo` | `git ls-remote` khớp hash; working tree sạch | ✅ DONE | #02 — Phase 1 |
 
 ### 4.2. Nhật ký chi tiết — Phiên #01
 
@@ -591,6 +592,68 @@ Không có.
 #### Nhiệm vụ tiếp theo
 
 → **Phiên #02 — Phase 1: Khởi tạo Monorepo & hạ tầng dữ liệu.** Chi tiết ở mục 5.
+
+---
+
+### 4.3. Nhật ký chi tiết — Phiên #01b (phát hành kho mã nguồn)
+
+#### Thông tin phiên
+
+| Trường | Giá trị |
+|---|---|
+| **Mã phiên** | #01b |
+| **Ngày** | 17/11/2026 |
+| **Phase** | 0 — đóng gói và phát hành tài liệu |
+| **Mục tiêu** | Đưa toàn bộ tài liệu Phase 0 lên kho Git từ xa, có lịch sử commit rõ ràng |
+| **Trạng thái** | ✅ Hoàn thành |
+
+#### Bối cảnh đầu vào
+
+Repository cục bộ chưa được khởi tạo Git (`Test-Path .git` = `False`), chưa có `README.md` gốc, `.gitignore`, `.gitattributes`. Yêu cầu từ con người: đẩy dự án lên `https://github.com/phanphu399/rental-taydo.git`.
+
+**Khác biệt so với lệnh mẫu của GitHub:** lệnh mẫu chỉ tạo `README.md` một dòng và commit duy nhất tệp đó, sẽ đẩy lên kho trống. Phiên này commit **toàn bộ** tài liệu (`AGENTS.md` + 6 tệp `docs/`), vì mục tiêu là phát hành sản phẩm Phase 0 chứ không phải tạo kho rỗng.
+
+#### Công việc đã thực hiện
+
+| Bước | Việc làm | Kết quả |
+|---|---|---|
+| 1 | Tạo `README.md` gốc | Mô tả sản phẩm, mô hình curated, cấu trúc kho, thứ tự đọc tài liệu, bảng trạng thái 7 phase, nguyên tắc đóng góp |
+| 2 | Tạo `.gitignore` | Bỏ qua `node_modules`, `dist`, `.next`, `.env`, log, coverage, cache, media, dump |
+| 3 | Tạo `.gitattributes` | Chuẩn hóa `eol=lf` trong kho, `crlf` cho script Windows, đánh dấu binary, lockfile không diff |
+| 4 | `git init` + `git add -A` | 10 tệp được đưa vào vùng staging |
+| 5 | Commit gốc | `docs(phase-0): khởi tạo bộ tài liệu kiến trúc và hiến pháp Agent` |
+| 6 | Đổi tên nhánh | `git branch -M main` |
+| 7 | Thêm remote | `origin` → `https://github.com/phanphu399/rental-taydo.git` |
+| 8 | Push | `git push -u origin main`, đặt tracking `origin/main` |
+
+#### Kiểm chứng
+
+| Kiểm tra | Lệnh / cách làm | Kết quả |
+|---|---|---|
+| Commit gốc | `git log --pretty=format:"%h %s" -1` | `d14a66b docs(phase-0): khởi tạo bộ tài liệu kiến trúc và hiến pháp Agent` |
+| Số tệp trong commit | `git show --stat` | 10 tệp, 7.561 dòng thêm mới |
+| Nhánh hiện tại | `git branch --show-current` | `main` |
+| Đồng bộ với remote | `git ls-remote --heads origin` | `d14a66be…` khớp commit cục bộ |
+| Trạng thái working tree | `git status -sb` | `## main...origin/main`, không có tệp chưa commit |
+| Số tệp tài liệu | `Get-ChildItem` | 7 tệp yêu cầu + `README.md`, `.gitignore`, `.gitattributes` |
+
+#### Sai lệch & xử lý
+
+| Vấn đề | Xử lý |
+|---|---|
+| Lệnh mẫu chỉ commit `README.md` | Commit toàn bộ tài liệu; `README.md` gốc viết nội dung thật thay vì một dòng tiêu đề |
+| `git push` trả mã thoát 1 trong PowerShell | Nguyên nhân: Git ghi tiến trình ra `stderr`, PowerShell coi là lỗi. Xác minh lại bằng `git ls-remote` và `git status` — push thực tế thành công |
+| Cảnh báo LF sẽ thành CRLF khi checkout | Thêm `.gitattributes` với `* text=auto eol=lf`, commit trong cùng phiên |
+| Commit đầu tiên mất dấu tiếng Việt do encoding console | Viết lại message bằng tệp UTF-8 và `git commit --amend -F`; lịch sử vẫn chỉ có một commit gốc |
+| `gh` CLI không có trong môi trường | Dùng `git` + credential helper sẵn có của Git for Windows; không cần cài thêm công cụ |
+
+#### Blockers
+
+Không có. Kho từ xa đã nhận nhánh `main`.
+
+#### Nhiệm vụ tiếp theo
+
+→ **Phiên #02 — Phase 1.** Không thay đổi phạm vi; xem mục 5.
 
 ---
 
@@ -782,3 +845,4 @@ Không ghi "đã test" chung chung. Phải có lệnh và kết quả.
 | Ngày | Phiên | Thay đổi |
 |---|---|---|
 | 17/11/2026 | #01 | Tạo tệp; Phase 0 ✅; ghi nhật ký #01; chỉ định nhiệm vụ #02 (Phase 1) |
+| 17/11/2026 | #01b | Thêm `README.md`, `.gitignore`, `.gitattributes`; khởi tạo Git; phát hành nhánh `main` lên `phanphu399/rental-taydo` |
