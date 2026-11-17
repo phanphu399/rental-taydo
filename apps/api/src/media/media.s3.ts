@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import {
   GetObjectCommand,
   HeadObjectCommand,
@@ -48,7 +48,7 @@ export class MediaS3Service {
   public readonly privateBucket: string;
   public readonly publicBaseUrl: string;
 
-  constructor(options?: MediaS3Options | undefined) {
+  constructor(@Optional() options?: MediaS3Options | undefined) {
     let endpoint = options?.endpoint;
     let region = options?.region ?? 'us-east-1';
     let accessKey = options?.accessKey;

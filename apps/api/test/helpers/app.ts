@@ -85,7 +85,8 @@ export async function ensureFixtureUser(email: string, roleCode: RoleCode): Prom
 }
 
 /** Đưa tài khoản fixture về trạng thái sạch (2FA tắt, không session, không khóa). */
-export async function resetFixtureUser(userId: string): Promise<void> {
+export async function resetFixtureUser(userId?: string | undefined): Promise<void> {
+  if (!userId) return;
   const sql = sqlClient();
   await sql`
     UPDATE users
