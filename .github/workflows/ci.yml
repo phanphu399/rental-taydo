@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: test
+  DATABASE_URL: postgres://rental:rental_dev_password@localhost:5434/rental_taydo
+  REDIS_URL: redis://localhost:6380
+  JWT_ACCESS_SECRET: ci-only-access-secret-change-me-32bytes!!
+  JWT_REFRESH_SECRET: ci-only-refresh-secret-change-me-32bytes!
+  PHONE_HASH_PEPPER: ci-only-phone-pepper-change-me-32bytes!!
+  PII_ENCRYPTION_KEY: Y2ktb25seS1waWkta2V5LTMyLWJ5dGVzLWxvbmchIQ==
+  OBFUSCATION_SALT: ci-only-obfuscation-salt-change-me-32b!!
+  S3_ENDPOINT: http://localhost:9000
+  S3_ACCESS_KEY: taydo_minio
+  S3_SECRET_KEY: taydo_minio_password
+  S3_PUBLIC_BASE_URL: http://localhost:9000/taydo-public-media
+  ALLOW_DEMO_SEED: 'true'
+  API_PORT: '3001'
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: rental
+          POSTGRES_PASSWORD: rental_dev_password
+          POSTGRES_DB: rental_taydo
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U rental -d rental_taydo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 3s
+          --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Cài dependency
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit + integration test
+        run: pnpm test
+
+      - name: Test bảo mật DTO/authorization/obfuscation
+        run: pnpm test:security
+
+      - name: Build toàn bộ
+        run: pnpm build
+
+      - name: Migration + seed (idempotent)
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+          pnpm db:seed

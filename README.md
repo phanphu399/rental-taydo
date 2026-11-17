@@ -1,8 +1,8 @@
 # rental-taydo
 
-Nền tảng trung bày và vận hành bất động sản cho thuê & chuyển nhượng có kiểm duyệt, khởi đầu tại **Cần Thơ** và thiết kế sẵn để mở rộng đa tỉnh thành qua `province_code`.
+Nền tảng trưng bày và vận hành bất động sản cho thuê & chuyển nhượng có kiểm duyệt, khởi đầu tại **Cần Thơ** và thiết kế sẵn để mở rộng đa tỉnh thành qua `province_code`.
 
-Đây là kho **tài liệu kiến trúc trước, mã nguồn sau**. Ở thời điểm hiện tại kho chưa chứa mã ứng dụng; toàn bộ quyết định về nghiệp vụ, kiến trúc, dữ liệu và bảo mật đã được chốt trong `docs/` và có hiệu lực bắt buộc cho mọi phiên làm việc tiếp theo.
+Mọi quyết định về nghiệp vụ, kiến trúc, dữ liệu và bảo mật đã được chốt trong `docs/` và có hiệu lực bắt buộc cho mọi phiên làm việc tiếp theo.
 
 ## Mô hình sản phẩm
 
@@ -10,20 +10,66 @@ Nền tảng trung bày và vận hành bất động sản cho thuê & chuyển
 - **Bốn dòng sản phẩm**: phòng trọ (`BOARDING_ROOM`), nhà nguyên căn (`APARTMENT_HOUSE`), mặt bằng kinh doanh (`COMMERCIAL_SPACE`), chuyển nhượng (`SALE_TRANSFER`).
 - **Phân cấp dữ liệu**: `Property` → `Unit` → `Listing`, tách tài sản gốc khỏi tin rao theo thời điểm.
 - **Lead do nhân sự xử lý**: khách để lại nhu cầu, sale claim lead trong 24 giờ, mở số điện thoại chủ nhà qua đúng một endpoint có ghi audit log bất biến.
-- **Bảo vệ dữ liệu nhạy cảm**: tọa độ công khai bị làm lệch tất định 100–200m, số điện thoại chỉ lưu dạng `phone_hash` + `phone_encrypted`, không bao giờ xuất hiện trong DTO public.
+- **Bảo vệ dữ liệu nhạy cảm**: tọa độ công khai bị làm lệch tất định 100–200 m, số điện thoại chỉ lưu dạng `phone_hash` + `phone_encrypted`, không bao giờ xuất hiện trong DTO public.
+
+## Quickstart (5 lệnh)
+
+```bash
+pnpm install
+cp .env.example .env          # điền bí mật dev, đặt ALLOW_DEMO_SEED=true
+docker compose up -d          # PostGIS 16 + Redis 7 + MinIO + job tạo bucket
+pnpm db:migrate && pnpm db:seed
+pnpm dev                      # api :3001, web :3000, admin :5173
+```
+
+Kiểm tra nhanh: `curl http://localhost:3001/api/v1/health` và `curl http://localhost:3001/api/v1/health/ready`.
 
 ## Cấu trúc kho
 
 ```
 AGENTS.md          Hiến pháp vận hành AI Agent: 6 luật cấm, quy trình phiên, Definition of Done
+docker-compose.yml PostGIS 16, Redis 7, MinIO, job tạo bucket public/private
+apps/
+├── api            NestJS 10 + Fastify 4 — /api/v1/health, /api/v1/health/ready
+├── web            Next.js 15 App Router (mobile-first, SEO)
+└── admin          Vite + React 19 + React Router
+packages/
+├── config         ESLint flat/TS/Tailwind/Prettier dùng chung
+├── shared-types   Enum, DTO contract, tiện ích thuần (không import DB)
+├── validation     Zod schema cho request/response + env
+├── db             Drizzle schema, migration SQL tay, PostGIS, PII crypto, seed
+└── api-client     openapi-typescript + openapi-fetch
 docs/
-├── README.md                              Mục lục, sơ đồ tổng quan, quy trình 6 lát cắt dọc
-├── 01-system-overview-and-business-rules.md   Bối cảnh, actor, 22 quy tắc BR-01 → BR-22, state machine
-├── 02-system-architecture-and-security.md     Monorepo, module boundary, bảo mật nhiều lớp, media pipeline
-├── 03-database-and-api-design.md              Schema, index, hợp đồng API, so sánh DTO public/internal
-├── 04-adr-decisions.md                        ADR-001 → ADR-005
-└── AGENT_PROGRESS.md                          Nguồn chân lý duy nhất về tiến độ và nhiệm vụ phiên sau
+├── README.md                                  Mục lục, sơ đồ tổng quan, quy trình 6 lát cắt dọc
+├── 01-system-overview-and-business-rules.md    Bối cảnh, actor, 22 quy tắc BR-01 → BR-22, state machine
+├── 02-system-architecture-and-security.md      Monorepo, module boundary, bảo mật nhiều lớp, media pipeline
+├── 03-database-and-api-design.md               Schema, index, hợp đồng API, so sánh DTO public/internal
+├── 04-adr-decisions.md                         ADR-001 → ADR-009
+└── AGENT_PROGRESS.md                           Nguồn chân lý duy nhất về tiến độ và nhiệm vụ phiên sau
 ```
+
+## Cổng kiểm chứng
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:security
+pnpm build
+```
+
+Cổng dữ liệu (cần Docker): `docker compose up -d`, `pnpm db:migrate`, `pnpm db:seed` (chạy hai lần phải idempotent).
+
+## Cổng dịch vụ dev
+
+| Dịch vụ              | Địa chỉ                             | Ghi chú                                           |
+| -------------------- | ----------------------------------- | ------------------------------------------------- |
+| PostgreSQL + PostGIS | `localhost:5434`                    | cổng 5433 thường bị project khác chiếm            |
+| Redis                | `localhost:6380`                    |                                                   |
+| MinIO API / Console  | `localhost:9000` / `localhost:9001` | bucket `taydo-public-media`, `taydo-private-docs` |
+| API                  | `localhost:3001`                    | base path `/api/v1`                               |
+| Web                  | `localhost:3000`                    |                                                   |
+| Admin                | `localhost:5173`                    |                                                   |
 
 ## Đọc theo thứ tự nào
 
@@ -36,15 +82,15 @@ docs/
 
 ## Trạng thái
 
-| Phase | Nội dung | Trạng thái |
-|---|---|---|
-| 0 | Tài liệu kiến trúc & quy tắc Agent | Hoàn thành |
-| 1 | Khởi tạo monorepo & hạ tầng dữ liệu | Chưa bắt đầu |
-| 2 | Core backend: auth, RBAC, audit, địa lý | Chưa bắt đầu |
-| 3 | Nguồn cung & kiểm duyệt | Chưa bắt đầu |
-| 4 | Media pipeline & admin CRM | Chưa bắt đầu |
-| 5 | Cổng trung bày khách hàng | Chưa bắt đầu |
-| 6 | Luồng chốt khách, TTL & ra mắt | Chưa bắt đầu |
+| Phase | Nội dung                                | Trạng thái    |
+| ----- | --------------------------------------- | ------------- |
+| 0     | Tài liệu kiến trúc & quy tắc Agent      | ✅ Hoàn thành |
+| 1     | Khởi tạo monorepo & hạ tầng dữ liệu     | ✅ Hoàn thành |
+| 2     | Core backend: auth, RBAC, audit, địa lý | Chưa bắt đầu  |
+| 3     | Nguồn cung & kiểm duyệt                 | Chưa bắt đầu  |
+| 4     | Media pipeline & admin CRM              | Chưa bắt đầu  |
+| 5     | Cổng trưng bày khách hàng               | Chưa bắt đầu  |
+| 6     | Luồng chốt khách, TTL & ra mắt          | Chưa bắt đầu  |
 
 Chi tiết tiến độ và nhiệm vụ của phiên kế tiếp nằm trong [`docs/AGENT_PROGRESS.md`](./docs/AGENT_PROGRESS.md).
 

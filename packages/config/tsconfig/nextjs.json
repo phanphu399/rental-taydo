@@ -1,0 +1,19 @@
+{
+  "extends": "./base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "allowJs": true,
+    "incremental": true,
+    "types": ["node"],
+    // Next.js chỉ inline biến môi trường khi truy cập dạng `process.env.NEXT_PUBLIC_*`
+    // (không hỗ trợ `process.env['...']`), nên phải tắt cờ này cho app frontend.
+    "noPropertyAccessFromIndexSignature": false,
+    "plugins": [{ "name": "next" }]
+  }
+}

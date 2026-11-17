@@ -1,0 +1,98 @@
+name: rental-taydo
+
+# Hạ tầng dev: PostGIS + Redis + MinIO (thay cho Cloudflare R2 ở local).
+# Quyết định D-02: bucket `taydo-public-media` và `taydo-private-docs` được tạo tự động.
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: taydo-postgres
+    environment:
+      POSTGRES_USER: rental
+      POSTGRES_PASSWORD: rental_dev_password
+      POSTGRES_DB: rental_taydo
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - '5434:5432'
+    volumes:
+      - taydo-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rental -d rental_taydo']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: taydo-redis
+    command: ['redis-server', '--appendonly', 'yes', '--appendfsync', 'everysec']
+    ports:
+      - '6380:6379'
+    volumes:
+      - taydo-redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  minio:
+    # Ghi chú: MinIO đã gỡ image khỏi Docker Hub (2025). `pgsty/*` là bản đóng gói lại
+    # binary MinIO/MC chính thức, dùng cho dev. Production dùng Cloudflare R2 (ADR-007).
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    container_name: taydo-minio
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-taydo_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-taydo_minio_password}
+      MINIO_BROWSER_REDIRECT_URL: http://localhost:9001
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - taydo-minio-data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/minio/health/live']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+
+  # Job một lần: tạo bucket public/private, đặt quyền đọc công khai cho bucket public.
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
+    container_name: taydo-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-taydo_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-taydo_minio_password}
+      S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:-taydo-public-media}
+      S3_PRIVATE_BUCKET: ${S3_PRIVATE_BUCKET:-taydo-private-docs}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$S3_PUBLIC_BUCKET"
+        mc mb --ignore-existing "local/$$S3_PRIVATE_BUCKET"
+        mc anonymous set download "local/$$S3_PUBLIC_BUCKET"
+        mc anonymous set none "local/$$S3_PRIVATE_BUCKET"
+        echo "Bucket sẵn sàng: $$S3_PUBLIC_BUCKET, $$S3_PRIVATE_BUCKET"
+    restart: 'no'
+
+volumes:
+  taydo-postgres-data:
+    name: taydo-postgres-data
+  taydo-redis-data:
+    name: taydo-redis-data
+  taydo-minio-data:
+    name: taydo-minio-data

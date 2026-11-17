@@ -1,0 +1,7 @@
+{
+  "extends": "@rental-taydo/config/tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["scripts/**/*.ts"]
+}

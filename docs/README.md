@@ -14,10 +14,10 @@ Thư mục `docs/` là **Single Source of Truth (SSOT)** của dự án. Mọi q
 
 Ba đối tượng sử dụng:
 
-| Đối tượng | Cách dùng |
-|---|---|
-| AI Agent | Đọc `AGENT_PROGRESS.md` trước, rồi 4 tệp thiết kế, tuân thủ `AGENTS.md` |
-| Lập trình viên mới | Đọc theo thứ tự 01 → 02 → 03 → 04, sau đó làm theo lát cắt được giao |
+| Đối tượng               | Cách dùng                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| AI Agent                | Đọc `AGENT_PROGRESS.md` trước, rồi 4 tệp thiết kế, tuân thủ `AGENTS.md`          |
+| Lập trình viên mới      | Đọc theo thứ tự 01 → 02 → 03 → 04, sau đó làm theo lát cắt được giao             |
 | Chủ sản phẩm / vận hành | Đọc 01 để hiểu quy tắc nghiệp vụ, đọc 02 mục bảo mật để hiểu cam kết với chủ nhà |
 
 ---
@@ -34,13 +34,13 @@ docs/
 └── AGENT_PROGRESS.md                           # Bảng điều khiển tiến độ + nhật ký phiên
 ```
 
-| Tệp | Nội dung cốt lõi | Khi nào phải đọc |
-|---|---|---|
-| `01-system-overview-and-business-rules.md` | Bài toán Cần Thơ, mô hình curated, 6 nhóm actor, 22 quy tắc nghiệp vụ, 2 state machine | Trước khi thiết kế bất kỳ tính năng nào |
-| `02-system-architecture-and-security.md` | Cây monorepo, 13 module API, JWT + 2FA, RBAC + policy, obfuscation, R2, BullMQ | Trước khi tạo module, endpoint, job |
-| `03-database-and-api-design.md` | ERD, 20+ bảng, index chiến lược, public vs internal API, DTO | Trước khi viết migration hoặc controller |
-| `04-adr-decisions.md` | 5 quyết định nền tảng và hệ quả | Khi muốn thay đổi kiến trúc |
-| `AGENT_PROGRESS.md` | Phase 0–6, checklist, nhật ký phiên, task kế tiếp | **Đầu tiên**, mỗi phiên |
+| Tệp                                        | Nội dung cốt lõi                                                                       | Khi nào phải đọc                         |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `01-system-overview-and-business-rules.md` | Bài toán Cần Thơ, mô hình curated, 6 nhóm actor, 22 quy tắc nghiệp vụ, 2 state machine | Trước khi thiết kế bất kỳ tính năng nào  |
+| `02-system-architecture-and-security.md`   | Cây monorepo, 13 module API, JWT + 2FA, RBAC + policy, obfuscation, R2, BullMQ         | Trước khi tạo module, endpoint, job      |
+| `03-database-and-api-design.md`            | ERD, 20+ bảng, index chiến lược, public vs internal API, DTO                           | Trước khi viết migration hoặc controller |
+| `04-adr-decisions.md`                      | 5 quyết định nền tảng và hệ quả                                                        | Khi muốn thay đổi kiến trúc              |
+| `AGENT_PROGRESS.md`                        | Phase 0–6, checklist, nhật ký phiên, task kế tiếp                                      | **Đầu tiên**, mỗi phiên                  |
 
 Tệp quy tắc gốc: [`../AGENTS.md`](../AGENTS.md) — hiến pháp vận hành, 6 luật cấm.
 
@@ -124,12 +124,12 @@ flowchart LR
 
 ### 4.1. Lộ trình 90 phút cho người mới
 
-| Phút | Việc cần làm |
-|---|---|
-| 0–10 | Đọc tệp này, xem 3 sơ đồ |
-| 10–30 | Đọc `01`, tập trung mục Actors và BR-01 → BR-22 |
-| 30–55 | Đọc `02`, tập trung mục 4 (bảo mật) và mục 7 (media) |
-| 55–80 | Đọc `03`, xem ERD và phần so sánh Public/Internal DTO |
+| Phút  | Việc cần làm                                           |
+| ----- | ------------------------------------------------------ |
+| 0–10  | Đọc tệp này, xem 3 sơ đồ                               |
+| 10–30 | Đọc `01`, tập trung mục Actors và BR-01 → BR-22        |
+| 30–55 | Đọc `02`, tập trung mục 4 (bảo mật) và mục 7 (media)   |
+| 55–80 | Đọc `03`, xem ERD và phần so sánh Public/Internal DTO  |
 | 80–90 | Đọc `04` và `AGENT_PROGRESS.md` để biết Phase hiện tại |
 
 ### 4.2. Quy tắc đọc cho Agent
@@ -141,18 +141,18 @@ flowchart LR
 
 ### 4.3. Quy ước thuật ngữ
 
-| Thuật ngữ | Ý nghĩa | Không nhầm với |
-|---|---|---|
-| `Property` | Tài sản gốc: khu trọ, tòa nhà, căn nhà, mặt bằng | Listing |
-| `PropertyUnit` | Hạng phòng/đơn vị cụ thể trong property | Property |
-| `Listing` | Tin đăng công khai, gắn 1 property và (với cho thuê) 1 unit | Property |
-| `Partner` | Chủ nhà hoặc môi giới liên kết — **dữ liệu CRM**, không phải user | User |
-| `Lead` | Yêu cầu đặt lịch/tư vấn từ khách | Customer account |
-| `Claim` | Hành động nhân viên nhận xử lý độc quyền một lead | Assign |
-| `Reveal` | Hành động mở khóa SĐT/địa chỉ thật, kèm audit | View |
-| `TTL` | Hạn xác minh của tin đăng (7–10 ngày) | Cache TTL |
-| `Obfuscation` | Làm lệch tọa độ công khai 100–200m | Clustering |
-| `Curated` | Nguồn cung do nội bộ kiểm soát và kiểm duyệt | Marketplace mở |
+| Thuật ngữ      | Ý nghĩa                                                           | Không nhầm với   |
+| -------------- | ----------------------------------------------------------------- | ---------------- |
+| `Property`     | Tài sản gốc: khu trọ, tòa nhà, căn nhà, mặt bằng                  | Listing          |
+| `PropertyUnit` | Hạng phòng/đơn vị cụ thể trong property                           | Property         |
+| `Listing`      | Tin đăng công khai, gắn 1 property và (với cho thuê) 1 unit       | Property         |
+| `Partner`      | Chủ nhà hoặc môi giới liên kết — **dữ liệu CRM**, không phải user | User             |
+| `Lead`         | Yêu cầu đặt lịch/tư vấn từ khách                                  | Customer account |
+| `Claim`        | Hành động nhân viên nhận xử lý độc quyền một lead                 | Assign           |
+| `Reveal`       | Hành động mở khóa SĐT/địa chỉ thật, kèm audit                     | View             |
+| `TTL`          | Hạn xác minh của tin đăng (7–10 ngày)                             | Cache TTL        |
+| `Obfuscation`  | Làm lệch tọa độ công khai 100–200m                                | Clustering       |
+| `Curated`      | Nguồn cung do nội bộ kiểm soát và kiểm duyệt                      | Marketplace mở   |
 
 ---
 
@@ -177,14 +177,14 @@ Nếu thiếu bất kỳ lớp nào, lát cắt **chưa xong** và không đư�
 
 ### 5.2. Sáu lát cắt
 
-| Lát cắt | Phase | Câu chuyện người dùng xuyên suốt | Kết quả kiểm chứng được |
-|---|---|---|---|
-| Nền móng | 1 | "Một lập trình viên clone repo, chạy `pnpm dev`, có DB PostGIS + Redis, seed Cần Thơ, mọi package build được" | `docker compose up` + `pnpm db:migrate` + `pnpm build` thành công |
-| Danh tính & địa lý | 2 | "Admin tạo nhân sự, gán role, đăng nhập 2FA; khách chọn quận Cần Thơ và thấy landmark ĐH Cần Thơ" | Login + RBAC + audit + GET landmarks hoạt động |
-| Nguồn cung & kiểm duyệt | 3 | "Collector nhập khu trọ 12 phòng, 3 hạng phòng; Moderator duyệt; tin hiện public với tọa độ lệch" | Tạo property/unit/listing, chống trùng 50m, duyệt chéo, public DTO sạch |
-| Media & CRM | 4 | "Collector chụp ảnh bằng điện thoại, ảnh tự nén + watermark; admin quản lý chủ nhà" | Upload → job → 3 variant WebP/AVIF có watermark; private doc qua signed URL |
-| Trưng bày | 5 | "Khách tìm phòng quanh ĐH Y Dược trong 2km, lọc giá < 2 triệu, xem video 9:16, trang SEO" | Web pages + filter PostGIS + sitemap + Lighthouse mobile ≥ 85 |
-| Chốt khách | 6 | "Khách đặt lịch, sale claim, mở SĐT có audit, TTL tự ẩn tin cũ" | E2E lead → claim → reveal → close; cron TTL chạy đúng |
+| Lát cắt                 | Phase | Câu chuyện người dùng xuyên suốt                                                                              | Kết quả kiểm chứng được                                                     |
+| ----------------------- | ----- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Nền móng                | 1     | "Một lập trình viên clone repo, chạy `pnpm dev`, có DB PostGIS + Redis, seed Cần Thơ, mọi package build được" | `docker compose up` + `pnpm db:migrate` + `pnpm build` thành công           |
+| Danh tính & địa lý      | 2     | "Admin tạo nhân sự, gán role, đăng nhập 2FA; khách chọn quận Cần Thơ và thấy landmark ĐH Cần Thơ"             | Login + RBAC + audit + GET landmarks hoạt động                              |
+| Nguồn cung & kiểm duyệt | 3     | "Collector nhập khu trọ 12 phòng, 3 hạng phòng; Moderator duyệt; tin hiện public với tọa độ lệch"             | Tạo property/unit/listing, chống trùng 50m, duyệt chéo, public DTO sạch     |
+| Media & CRM             | 4     | "Collector chụp ảnh bằng điện thoại, ảnh tự nén + watermark; admin quản lý chủ nhà"                           | Upload → job → 3 variant WebP/AVIF có watermark; private doc qua signed URL |
+| Trưng bày               | 5     | "Khách tìm phòng quanh ĐH Y Dược trong 2km, lọc giá < 2 triệu, xem video 9:16, trang SEO"                     | Web pages + filter PostGIS + sitemap + Lighthouse mobile ≥ 85               |
+| Chốt khách              | 6     | "Khách đặt lịch, sale claim, mở SĐT có audit, TTL tự ẩn tin cũ"                                               | E2E lead → claim → reveal → close; cron TTL chạy đúng                       |
 
 ### 5.3. Vòng lặp trong một lát cắt
 
@@ -240,11 +240,11 @@ graph LR
 
 ### 7.1. Ai cập nhật gì
 
-| Vai trò | Tệp được sửa | Tệp không được tự sửa |
-|---|---|---|
-| Agent thực thi | `AGENT_PROGRESS.md`, tệp thiết kế liên quan trực tiếp | `AGENTS.md`, ADR đã chốt |
-| Reviewer | `AGENT_PROGRESS.md` (mục review), comment | — |
-| Con người (Architect) | Tất cả, bao gồm `AGENTS.md` và ADR mới | — |
+| Vai trò               | Tệp được sửa                                          | Tệp không được tự sửa    |
+| --------------------- | ----------------------------------------------------- | ------------------------ |
+| Agent thực thi        | `AGENT_PROGRESS.md`, tệp thiết kế liên quan trực tiếp | `AGENTS.md`, ADR đã chốt |
+| Reviewer              | `AGENT_PROGRESS.md` (mục review), comment             | —                        |
+| Con người (Architect) | Tất cả, bao gồm `AGENTS.md` và ADR mới                | —                        |
 
 ### 7.2. Quy tắc sửa
 
@@ -271,13 +271,13 @@ grep -c 'mermaid' docs/*.md
 
 ## 8. Trạng thái hiện tại & việc cần làm
 
-| Hạng mục | Trạng thái |
-|---|---|
-| Phase 0 — Tài liệu | ✅ Hoàn thành (Phiên #01) |
-| Phase 1 — Monorepo & DB | ⏳ Chưa bắt đầu |
-| Code ứng dụng | Chưa có (đúng quy định Phase 0) |
-| Database | Chưa khởi tạo |
-| Môi trường dev | Chưa có Docker Compose |
+| Hạng mục                | Trạng thái                      |
+| ----------------------- | ------------------------------- |
+| Phase 0 — Tài liệu      | ✅ Hoàn thành (Phiên #01)       |
+| Phase 1 — Monorepo & DB | ⏳ Chưa bắt đầu                 |
+| Code ứng dụng           | Chưa có (đúng quy định Phase 0) |
+| Database                | Chưa khởi tạo                   |
+| Môi trường dev          | Chưa có Docker Compose          |
 
 **Việc tiếp theo:** xem mục "Nhiệm vụ cho Phiên #02" ở cuối [`AGENT_PROGRESS.md`](./AGENT_PROGRESS.md).
 

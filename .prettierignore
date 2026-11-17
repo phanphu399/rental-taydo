@@ -1,0 +1,19 @@
+# Sinh tự động — không format
+pnpm-lock.yaml
+node_modules/
+dist/
+.next/
+build/
+coverage/
+.turbo/
+.changeset/
+
+# Dữ liệu & media
+uploads/
+*.dump
+
+# Hiến pháp do con người sở hữu — không tự định dạng lại
+AGENTS.md
+
+# Tài liệu tham chiếu dài (bảng rộng) — format vẫn chạy được nhưng tạo diff lớn vô ích
+packages/db/migrations/

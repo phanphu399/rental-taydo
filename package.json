@@ -1,0 +1,41 @@
+{
+  "name": "rental-taydo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nền tảng trưng bày bất động sản có kiểm duyệt — Cần Thơ",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:security": "turbo run test:security",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @rental-taydo/db generate",
+    "db:migrate": "pnpm --filter @rental-taydo/db migrate",
+    "db:rollback": "pnpm --filter @rental-taydo/db rollback",
+    "db:seed": "pnpm --filter @rental-taydo/db seed",
+    "db:verify": "pnpm --filter @rental-taydo/db verify",
+    "db:reset": "pnpm --filter @rental-taydo/db reset",
+    "openapi:generate": "pnpm --filter @rental-taydo/api openapi:generate",
+    "api-client:generate": "pnpm --filter @rental-taydo/api-client generate",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "fastify": "4.29.1"
+    }
+  }
+}

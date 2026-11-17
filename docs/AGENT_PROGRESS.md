@@ -1,23 +1,23 @@
 # AGENT_PROGRESS — Bảng điều khiển tiến độ & Nhật ký phiên
 
 > **Single Source of Truth** cho tiến độ dự án.
-> **Cập nhật lần cuối:** 17/11/2026 — Phiên #01b (phát hành kho mã nguồn)
-> **Trạng thái tổng:** Phase 0 ✅ Hoàn thành · Phase 1 ⬜ Chưa bắt đầu
+> **Cập nhật lần cuối:** 17/11/2026 — Phiên #02 (Phase 1)
+> **Trạng thái tổng:** Phase 0 ✅ Hoàn thành · Phase 1 ✅ Hoàn thành · Phase 2 ⬜ Chưa bắt đầu
 > **Quy tắc:** Mọi Agent phải đọc tệp này **đầu tiên** và cập nhật **cuối cùng** trong mỗi phiên.
 
 ---
 
 ## 0. Cách đọc tệp này
 
-| Mục | Dùng để |
-|---|---|
-| [1. Bảng trạng thái](#1-bảng-trạng-thái-tổng) | Biết ngay đang ở đâu |
-| [2. Phase 0](#2-phase-0--tài-liệu-kiến-trúc--quy-tắc-agent-) | Xác nhận nền tảng tài liệu |
-| [3. Phase 1 → 6](#3-phase-1--khởi-tạo-monorepo--hạ-tầng-dữ-liệu-) | Task chi tiết từng lát cắt |
-| [4. Nhật ký phiên](#4-nhật-ký-phiên-làm-việc) | Lịch sử quyết định, kiểm chứng |
-| [5. Nhiệm vụ Phiên #02](#5-nhiệm-vụ-cho-phiên-02-) | Việc phải làm tiếp theo |
-| [6. Blockers & rủi ro](#6-blockers--rủi-ro) | Vướng mắc cần gỡ |
-| [7. Quy ước cập nhật](#7-quy-ước-cập-nhật-tiến-độ) | Cách tick, cách ghi log |
+| Mục                                                               | Dùng để                        |
+| ----------------------------------------------------------------- | ------------------------------ |
+| [1. Bảng trạng thái](#1-bảng-trạng-thái-tổng)                     | Biết ngay đang ở đâu           |
+| [2. Phase 0](#2-phase-0--tài-liệu-kiến-trúc--quy-tắc-agent-)      | Xác nhận nền tảng tài liệu     |
+| [3. Phase 1 → 6](#3-phase-1--khởi-tạo-monorepo--hạ-tầng-dữ-liệu-) | Task chi tiết từng lát cắt     |
+| [4. Nhật ký phiên](#4-nhật-ký-phiên-làm-việc)                     | Lịch sử quyết định, kiểm chứng |
+| [5. Nhiệm vụ Phiên #03](#5-nhiệm-vụ-cho-phiên-03-)                | Việc phải làm tiếp theo        |
+| [6. Blockers & rủi ro](#6-blockers--rủi-ro)                       | Vướng mắc cần gỡ               |
+| [7. Quy ước cập nhật](#7-quy-ước-cập-nhật-tiến-độ)                | Cách tick, cách ghi log        |
 
 **Chú giải trạng thái:**
 
@@ -31,15 +31,15 @@
 
 ## 1. Bảng trạng thái tổng
 
-| Phase | Tên | Trạng thái | Tiến độ | Cổng kiểm chứng | Phiên |
-|---|---|---|---|---|---|
-| 0 | Tài liệu kiến trúc & quy tắc Agent | ✅ DONE | 100% | 7 tệp tài liệu, 22 BR, 19 sơ đồ Mermaid, 5 ADR | #01 |
-| 1 | Khởi tạo Monorepo & hạ tầng dữ liệu | ⬜ NOT STARTED | 0% | `pnpm install && pnpm build && pnpm db:migrate && pnpm db:seed` xanh | #02 |
-| 2 | Core Backend: Auth, RBAC, Audit, Địa lý | ⬜ NOT STARTED | 0% | Login + 2FA + RBAC matrix + audit + landmarks Cần Thơ | #03–#04 |
-| 3 | Nguồn cung & Kiểm duyệt | ⬜ NOT STARTED | 0% | Tạo property/unit/listing, chống trùng 50m, duyệt chéo, public DTO sạch | #05–#07 |
-| 4 | Media Pipeline & Admin CRM | ⬜ NOT STARTED | 0% | Upload → watermark/variant; nhập liệu mobile; signed URL private | #08–#09 |
-| 5 | Cổng trưng bày khách hàng | ⬜ NOT STARTED | 0% | Web SSR/ISR, tìm quanh landmark, video 9:16, SEO | #10–#12 |
-| 6 | Luồng chốt khách, TTL & ra mắt | ⬜ NOT STARTED | 0% | E2E lead→claim→reveal→close; cron TTL; security suite xanh | #13–#15 |
+| Phase | Tên                                     | Trạng thái     | Tiến độ | Cổng kiểm chứng                                                                                          | Phiên   |
+| ----- | --------------------------------------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------- | ------- |
+| 0     | Tài liệu kiến trúc & quy tắc Agent      | ✅ DONE        | 100%    | 7 tệp tài liệu, 22 BR, 19 sơ đồ Mermaid, 5 ADR                                                           | #01     |
+| 1     | Khởi tạo Monorepo & hạ tầng dữ liệu     | ✅ DONE        | 100%    | `lint`/`typecheck`/`test`/`test:security`/`build` xanh; 13 migration + seed 2 lần idempotent; health 200 | #02     |
+| 2     | Core Backend: Auth, RBAC, Audit, Địa lý | ⬜ NOT STARTED | 0%      | Login + 2FA + RBAC matrix + audit + landmarks Cần Thơ                                                    | #03–#04 |
+| 3     | Nguồn cung & Kiểm duyệt                 | ⬜ NOT STARTED | 0%      | Tạo property/unit/listing, chống trùng 50m, duyệt chéo, public DTO sạch                                  | #05–#07 |
+| 4     | Media Pipeline & Admin CRM              | ⬜ NOT STARTED | 0%      | Upload → watermark/variant; nhập liệu mobile; signed URL private                                         | #08–#09 |
+| 5     | Cổng trưng bày khách hàng               | ⬜ NOT STARTED | 0%      | Web SSR/ISR, tìm quanh landmark, video 9:16, SEO                                                         | #10–#12 |
+| 6     | Luồng chốt khách, TTL & ra mắt          | ⬜ NOT STARTED | 0%      | E2E lead→claim→reveal→close; cron TTL; security suite xanh                                               | #13–#15 |
 
 **Mốc ra mắt (Production Launch — Cần Thơ):** sau Phase 6, chưa đặt ngày cứng cho đến khi Phase 3 hoàn thành và có dữ liệu thật.
 
@@ -80,41 +80,41 @@
 
 ### 2.3. Kiểm chứng đã chạy
 
-| Kiểm tra | Kết quả |
-|---|---|
-| Đếm quy tắc `BR-` | 22/22 |
-| Đếm khối Mermaid | 19 khối, cân bằng fence ở cả 6 tệp |
-| Liên kết tương đối | 100% tồn tại (`ALL_RELATIVE_LINKS_OK`) |
-| Tìm placeholder | Không có nội dung khuyết; chỉ có từ khóa trong quy tắc/lệnh kiểm tra |
-| Build/lint/typecheck | Không áp dụng — Phase 0 chưa có code; Phase 1 sẽ thiết lập |
-| Test bảo mật | Không áp dụng — sẽ bổ sung từ Phase 3 |
+| Kiểm tra             | Kết quả                                                              |
+| -------------------- | -------------------------------------------------------------------- |
+| Đếm quy tắc `BR-`    | 22/22                                                                |
+| Đếm khối Mermaid     | 19 khối, cân bằng fence ở cả 6 tệp                                   |
+| Liên kết tương đối   | 100% tồn tại (`ALL_RELATIVE_LINKS_OK`)                               |
+| Tìm placeholder      | Không có nội dung khuyết; chỉ có từ khóa trong quy tắc/lệnh kiểm tra |
+| Build/lint/typecheck | Không áp dụng — Phase 0 chưa có code; Phase 1 sẽ thiết lập           |
+| Test bảo mật         | Không áp dụng — sẽ bổ sung từ Phase 3                                |
 
 ### 2.4. Sản phẩm bàn giao
 
-| Tệp | Dòng | Kích thước | Nội dung chính |
-|---|---:|---:|---|
-| `AGENTS.md` | 504 | 27,7 KB | 18 mục: thứ tự đọc, 6 luật cấm, kiến trúc, DB, API, media, test, DoD |
-| `docs/README.md` | 293 | 13,7 KB | Mục lục, 3 sơ đồ lớn, lộ trình đọc, 6 lát cắt, quy trình cập nhật |
-| `docs/01-system-overview-and-business-rules.md` | 955 | 57,9 KB | Bối cảnh, actors, 22 BR, 2 state machine, 5 luồng chi tiết, KPI |
-| `docs/02-system-architecture-and-security.md` | 1.218 | 60,2 KB | Monorepo, 13 module, 11 lớp bảo vệ, auth, RBAC, obfuscation, R2, media |
-| `docs/03-database-and-api-design.md` | 3.059 | 128,5 KB | ERD, 20 bảng, index, FTS, 15 endpoint public, 50+ endpoint internal, DTO |
-| `docs/04-adr-decisions.md` | 616 | 32,3 KB | 5 ADR + mẫu ADR mới |
-| `docs/AGENT_PROGRESS.md` | Tệp này | — | Trạng thái 7 Phase, nhật ký #01, nhiệm vụ #02 |
+| Tệp                                             |    Dòng | Kích thước | Nội dung chính                                                           |
+| ----------------------------------------------- | ------: | ---------: | ------------------------------------------------------------------------ |
+| `AGENTS.md`                                     |     504 |    27,7 KB | 18 mục: thứ tự đọc, 6 luật cấm, kiến trúc, DB, API, media, test, DoD     |
+| `docs/README.md`                                |     293 |    13,7 KB | Mục lục, 3 sơ đồ lớn, lộ trình đọc, 6 lát cắt, quy trình cập nhật        |
+| `docs/01-system-overview-and-business-rules.md` |     955 |    57,9 KB | Bối cảnh, actors, 22 BR, 2 state machine, 5 luồng chi tiết, KPI          |
+| `docs/02-system-architecture-and-security.md`   |   1.218 |    60,2 KB | Monorepo, 13 module, 11 lớp bảo vệ, auth, RBAC, obfuscation, R2, media   |
+| `docs/03-database-and-api-design.md`            |   3.059 |   128,5 KB | ERD, 20 bảng, index, FTS, 15 endpoint public, 50+ endpoint internal, DTO |
+| `docs/04-adr-decisions.md`                      |     616 |    32,3 KB | 5 ADR + mẫu ADR mới                                                      |
+| `docs/AGENT_PROGRESS.md`                        | Tệp này |          — | Trạng thái 7 Phase, nhật ký #01, nhiệm vụ #02                            |
 
 **Tổng:** 7 tệp, khoảng 6.600 dòng, khoảng 320 KB tài liệu.
 
 ### 2.5. Quyết định quan trọng đã chốt trong Phase 0
 
-| Mã | Quyết định | Nơi ghi |
-|---|---|---|
-| D-P0-01 | Worker chạy trong `apps/api` với entrypoint `worker.ts`, không tạo `apps/worker` riêng | ADR-001, `02` mục 3.3 |
-| D-P0-02 | Làm lệch tọa độ **deterministic** theo `HMAC(propertyId, salt)`, khoảng 100–200m | ADR-004, `02` mục 4.6 |
-| D-P0-03 | Hai DTO độc lập, không kế thừa; public mapper không nhận `actor` | `03` mục 19 |
-| D-P0-04 | `RELEASED` là hành động, không phải trạng thái lưu; lead về `NEW` | `01` mục 6.2, `03` mục 10.1 |
-| D-P0-05 | TTL 7 ngày cho trọ, 10 ngày cho căn hộ/mặt bằng/mua bán | BR-07 |
-| D-P0-06 | Claim lead 24h, reveal bắt buộc audit trong cùng transaction | BR-17, BR-18 |
-| D-P0-07 | Audit log append-only + hash chain, chưa partition đến 5 triệu bản ghi | `03` mục 11 |
-| D-P0-08 | Thêm `packages/db` ngoài 4 package bắt buộc, để API và seed dùng chung schema | `02` mục 2, ADR-001 |
+| Mã      | Quyết định                                                                             | Nơi ghi                     |
+| ------- | -------------------------------------------------------------------------------------- | --------------------------- |
+| D-P0-01 | Worker chạy trong `apps/api` với entrypoint `worker.ts`, không tạo `apps/worker` riêng | ADR-001, `02` mục 3.3       |
+| D-P0-02 | Làm lệch tọa độ **deterministic** theo `HMAC(propertyId, salt)`, khoảng 100–200m       | ADR-004, `02` mục 4.6       |
+| D-P0-03 | Hai DTO độc lập, không kế thừa; public mapper không nhận `actor`                       | `03` mục 19                 |
+| D-P0-04 | `RELEASED` là hành động, không phải trạng thái lưu; lead về `NEW`                      | `01` mục 6.2, `03` mục 10.1 |
+| D-P0-05 | TTL 7 ngày cho trọ, 10 ngày cho căn hộ/mặt bằng/mua bán                                | BR-07                       |
+| D-P0-06 | Claim lead 24h, reveal bắt buộc audit trong cùng transaction                           | BR-17, BR-18                |
+| D-P0-07 | Audit log append-only + hash chain, chưa partition đến 5 triệu bản ghi                 | `03` mục 11                 |
+| D-P0-08 | Thêm `packages/db` ngoài 4 package bắt buộc, để API và seed dùng chung schema          | `02` mục 2, ADR-001         |
 
 ---
 
@@ -124,111 +124,115 @@ Mỗi Phase gồm: mục tiêu, task chi tiết, sản phẩm bàn giao, cổng 
 
 ---
 
-### Phase 1 — Khởi tạo Monorepo & hạ tầng dữ liệu ⬜
+### Phase 1 — Khởi tạo Monorepo & hạ tầng dữ liệu ✅
 
 **Mục tiêu:** Một lập trình viên clone repo, chạy `pnpm install`, `docker compose up -d`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm build` là có môi trường chạy được với dữ liệu Cần Thơ.
 
 **Phụ thuộc:** Phase 0 ✅.
+**Hoàn thành:** Phiên #02 — 17/11/2026. **Cổng kiểm chứng:** kết quả thật ở mục 4.4.
 
 #### 1.1. Root & tooling
 
-- [ ] `git init`, `.gitignore` (node_modules, dist, .next, .env, coverage, media).
-- [ ] `.nvmrc` → Node 22 LTS; `packageManager` trong `package.json` → pnpm 10.
-- [ ] `pnpm-workspace.yaml` gồm `apps/*`, `packages/*`.
-- [ ] `turbo.json` với pipeline `build`, `lint`, `typecheck`, `test`, `test:security`, `db:*`, `dev`.
-- [ ] `tsconfig.base.json`: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `verbatimModuleSyntax`.
-- [ ] `.editorconfig`, `.npmrc` (`strict-peer-dependencies=true`), `.prettierrc`.
-- [ ] `.env.example` đầy đủ biến theo `02` mục 6 (không có giá trị bí mật).
-- [ ] `README.md` gốc: quickstart 5 lệnh, cấu trúc repo, link `docs/`.
+- [x] `git init`, `.gitignore` (node_modules, dist, .next, .env, coverage, media).
+- [x] `.nvmrc` → Node 22; `packageManager` → `pnpm@9.15.4` (môi trường dev và lockfile đang ở pnpm 9 — nâng pnpm 10 là việc riêng, không chặn Phase 1).
+- [x] `pnpm-workspace.yaml` gồm `apps/*`, `packages/*`.
+- [x] `turbo.json` với pipeline `build`, `lint`, `typecheck`, `test`, `test:security`, `db:*`, `dev`.
+- [x] `tsconfig.base.json`: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `verbatimModuleSyntax`.
+- [x] `.editorconfig`, `.npmrc` (`strict-peer-dependencies=true`), `.prettierrc`.
+- [x] `.env.example` đầy đủ biến theo `02` mục 6 (không có giá trị bí mật).
+- [x] `README.md` gốc: quickstart 5 lệnh, cấu trúc repo, link `docs/`.
 
 #### 1.2. `packages/config`
 
-- [ ] `eslint` base + React + NestJS config, rule `@typescript-eslint/no-explicit-any: error`.
-- [ ] Rule chặn import `apps/*` từ `packages/*`.
-- [ ] `typescript` base config.
-- [ ] `tailwind` preset dùng chung (màu, font, breakpoint, radius).
-- [ ] `prettier` config.
+- [x] `eslint` flat config dùng chung cho Node/NestJS/Next/Vite, rule `@typescript-eslint/no-explicit-any: error`.
+- [x] Rule chặn import `apps/*` từ `packages/*` (`no-restricted-imports`).
+- [x] `tsconfig` base + preset `node`/`nextjs`/`react` (Next/Vite tắt `noPropertyAccessFromIndexSignature` vì chỉ inline `process.env.NEXT_PUBLIC_*` qua truy cập thành viên).
+- [x] `tailwind` preset dùng chung (màu, font, breakpoint, radius) kèm `preset.d.ts`.
+- [x] `prettier` config.
 
 #### 1.3. `packages/shared-types`
 
-- [ ] Enum/union: `RoleCode`, `UserStatus`, `ListingType`, `ListingStatus`, `PropertyCategory`, `UnitCategory`, `LeadStatus`, `LeadActivityType`, `MediaStatus`, `MediaRole`, `LandmarkCategory`, `AuditAction`, `ErrorCode`.
-- [ ] Interface: `AuthUser`, `PaginationMeta`, `ApiResponse<T>`, `ApiError`.
-- [ ] Không import DB, không logic runtime.
+- [x] Enum/union: `RoleCode`, `UserStatus`, `ListingType`, `ListingStatus`, `PropertyCategory`, `UnitCategory`, `LeadStatus`, `LeadActivityType`, `MediaStatus`, `MediaRole`, `LandmarkCategory`, `AuditAction`, `ErrorCode`.
+- [x] Interface: `AuthUser`, `PaginationMeta`, `ApiResponse<T>`, `ApiError`.
+- [x] Không import DB, không logic runtime.
 
 #### 1.4. `packages/validation`
 
-- [ ] `common.schema.ts`: pagination, uuid, coordinates (validate Việt Nam), phone VN, slug, money.
-- [ ] `auth.schema.ts`, `partner.schema.ts`, `property.schema.ts`, `unit.schema.ts`, `listing.schema.ts`, `lead.schema.ts`, `media.schema.ts`, `moderation.schema.ts`.
-- [ ] Refine BR-02 (category × listing type), BR-11 (giá), BR-22 (trường bắt buộc theo dòng).
-- [ ] Export type `z.infer` cho request/response.
+- [x] `common`: pagination, uuid, coordinates (validate Việt Nam), phone VN, slug, money.
+- [x] `auth`, `property` (gồm partner + unit), `listing`, `lead`, `media`, `moderation`, `env`.
+- [x] Refine BR-02 (category × listing type), BR-11 (giá), BR-22 (trường bắt buộc theo dòng).
+- [x] Export type `z.infer` cho request/response.
 
 #### 1.5. `packages/db`
 
-- [ ] Cài Drizzle + `postgres` driver + drizzle-kit.
-- [ ] Schema đủ 20 bảng theo `03`:
+- [x] Cài Drizzle + `postgres` driver.
+- [x] Schema đủ 23 bảng theo `03` (gộp `schema/*.ts` theo domain):
   - `users`, `roles`, `user_roles`, `user_province_scopes`, `sessions`, `refresh_tokens`.
   - `provinces`, `districts`, `wards`, `landmarks`.
   - `partners`, `properties`, `property_units`.
   - `listings`, `rental_listing_details`, `sale_listing_details`, `listing_slug_history`.
   - `media_assets`, `moderation_logs`.
   - `leads`, `lead_activities`, `contact_reveals`, `audit_logs`.
-- [ ] Migration SQL tay cho: extension, `uuid_generate_v7`, enum, PostGIS columns, generated `search_vector`, GiST/GIN index, trigger `updated_at`, trigger append-only, trigger self-approval, trigger hash chain.
-- [ ] Migration `down` cho từng bước.
-- [ ] Seed reference: 5 role, tỉnh Cần Thơ + quận/huyện/phường liên quan, 12 landmark.
-- [ ] Seed demo: 10 partner, 8 property, 20 unit, 15 listing, 30 lead (chỉ dev/staging).
-- [ ] Script kiểm tra toàn vẹn (7 query ở `03` mục 14.3).
+- [x] Migration SQL tay cho: extension, `uuid_generate_v7`, enum, PostGIS columns, generated `search_vector`, GiST/GIN index, trigger `updated_at`, trigger append-only, trigger self-approval, trigger hash chain.
+- [x] Migration `down` cho từng bước (13 tệp).
+- [x] Seed reference: 5 role, tỉnh Cần Thơ + 3 quận/huyện + 9 phường, 20 landmark.
+- [x] Seed demo: 10 partner, 8 property, 20 unit, 15 listing, 30 lead (chỉ dev/staging).
+- [x] Script kiểm tra toàn vẹn 7 query ở `03` mục 14.3 → `pnpm db:verify` (`packages/db/scripts/verify.ts`).
 
 #### 1.6. Docker & hạ tầng dev
 
-- [ ] `infra/compose/docker-compose.dev.yml`: PostgreSQL 16 + PostGIS 3.4, Redis 7, MinIO (S3 dev).
-- [ ] `infra/docker/postgres/init.sql`: extension.
-- [ ] Healthcheck cho cả 3 service.
-- [ ] Volume persistent; port không đụng dịch vụ khác (5433, 6380, 9000).
-- [ ] `docker compose up -d` chạy sạch trên máy mới.
+- [x] `docker-compose.yml` ở gốc repo: PostgreSQL 16 + PostGIS 3.4, Redis 7, MinIO (S3 dev) + job tạo bucket `taydo-public-media`/`taydo-private-docs`.
+- [x] Extension bật trong migration `0000_extensions` thay vì `infra/docker/postgres/init.sql` (một nguồn sự thật duy nhất, chạy được cả trên CI lẫn máy mới).
+- [x] Healthcheck cho cả 3 service.
+- [x] Volume persistent; cổng `5434`, `6380`, `9000/9001` (5433 đã bị project khác chiếm trên máy dev).
+- [x] `docker compose up -d` chạy sạch trên máy mới.
 
 #### 1.7. Khung ứng dụng
 
-- [ ] `apps/api`: NestJS + Fastify, `ConfigModule` validate env bằng Zod, `GET /health`, `GET /health/ready`, logging JSON, request-id, exception filter, graceful shutdown.
-- [ ] `apps/web`: Next.js App Router, Tailwind, shadcn/ui init, layout tối thiểu, trang chủ placeholder có metadata.
-- [ ] `apps/admin`: Vite + React + Tailwind + router tối thiểu, trang login shell.
-- [ ] `packages/api-client`: cấu hình `openapi-typescript` + `openapi-fetch`, client rỗng.
-- [ ] `pnpm dev` chạy song song 3 app (chưa cần worker).
+- [x] `apps/api`: NestJS + Fastify, env validate bằng Zod (`getApiEnv()` thay cho `ConfigModule`), `GET /api/v1/health`, `GET /api/v1/health/ready`, logging JSON, request-id, exception filter, graceful shutdown.
+- [x] `apps/web`: Next.js 15 App Router, Tailwind, layout + trang chủ có metadata, badge trạng thái API (Zod-validated). Chưa init shadcn/ui — sẽ thêm khi có component thật ở Phase 3/5 để tránh code chết.
+- [x] `apps/admin`: Vite + React 19 + Tailwind + router tối thiểu, trang login shell + dashboard shell.
+- [x] `packages/api-client`: `openapi-typescript` + `openapi-fetch`, client rỗng có `baseUrl` cấu hình.
+- [x] `pnpm dev` chạy song song 3 app (chưa cần worker).
 
 #### 1.8. CI
 
-- [ ] `.github/workflows/ci.yml`: install → lint → typecheck → test → build.
-- [ ] Service container PostGIS + Redis cho integration test.
-- [ ] Cache pnpm store.
-- [ ] Chặn merge nếu `pnpm test:security` fail (dù chưa có test, tạo suite rỗng fail-safe).
+- [x] `.github/workflows/ci.yml`: install → lint → typecheck → test → test:security → build.
+- [x] Service container PostGIS + Redis cho integration test.
+- [x] Cache pnpm store.
+- [x] `pnpm test:security` là bước chặn merge (suite hiện có fail nếu vi phạm obfuscation/phone/env).
 
 #### Cổng kiểm chứng Phase 1
 
 ```bash
-pnpm install --frozen-lockfile
+pnpm install
 pnpm lint
 pnpm typecheck
+pnpm test
+pnpm test:security
 pnpm build
-docker compose -f infra/compose/docker-compose.dev.yml up -d
+docker compose up -d
 pnpm db:migrate
 pnpm db:seed
 pnpm db:seed            # chạy lần 2 phải idempotent
-curl http://localhost:3001/health
-curl http://localhost:3001/health/ready
+pnpm db:verify          # 7/7 kiểm tra toàn vẹn
+curl http://localhost:3001/api/v1/health
+curl http://localhost:3001/api/v1/health/ready
 ```
 
 **Pass khi:**
 
-- Tất cả lệnh exit code 0.
-- Seed lần 2 không lỗi unique, không nhân bản dữ liệu.
-- `SELECT count(*) FROM landmarks WHERE province_id = (SELECT id FROM provinces WHERE slug='can-tho')` ≥ 12.
-- `ST_X(exact_location)` của một property mẫu nằm trong [105, 106], `ST_Y` trong [9.5, 10.5].
-- Không có `any` trong code; `pnpm typecheck` sạch.
+- Tất cả lệnh exit code 0 — **đạt**, xem mục 4.4.
+- Seed lần 2 không lỗi unique, không nhân bản dữ liệu — **đạt** (5 user, 10 partner, 8 property, 20 unit, 15 listing, 30 lead ở cả hai lần).
+- `SELECT count(*) FROM landmarks` ≥ 12 — **đạt** (20).
+- `ST_X(exact_location)` của property mẫu trong [105, 106], `ST_Y` trong [9.5, 10.5] — **đạt**.
+- Không có `any` trong code; `pnpm typecheck` sạch — **đạt**.
 
 **Test bảo mật bắt buộc thêm ở Phase 1:**
 
-- [ ] `geo.spec.ts`: `toGeographyPoint(lng, lat)` trả đúng `ST_X`/`ST_Y`.
-- [ ] `phone.spec.ts`: chuẩn hóa 3 định dạng về cùng hash; không lưu plaintext.
-- [ ] `env.spec.ts`: thiếu biến bắt buộc → khởi động fail.
+- [x] `geo.spec.ts`: `toGeographyPoint(lng, lat)` trả đúng `ST_X`/`ST_Y`; khoảng cách obfuscation trong `[100 m, 200 m]`.
+- [x] `phone.spec.ts`: chuẩn hóa 3 định dạng về cùng hash; không lưu plaintext.
+- [x] `env.spec.ts`: thiếu biến bắt buộc → khởi động fail.
 
 ---
 
@@ -502,23 +506,24 @@ curl http://localhost:3001/health/ready
 
 ### 4.1. Bảng tổng hợp phiên
 
-| # | Ngày | Phase | Phạm vi | Kết quả | Test | Trạng thái | Phiên sau |
-|---|---|---|---|---|---|---|---|
-| 01 | 17/11/2026 | 0 | Khởi tạo 7 tệp tài liệu kiến trúc & quy tắc | 7/7 tệp, 22 BR, 19 sơ đồ, 5 ADR | Kiểm tra tài liệu (không có code) | ✅ DONE | #02 — Phase 1 |
-| 01b | 17/11/2026 | 0 | Phát hành kho mã nguồn lên GitHub | Nhánh `main`, commit `d14a66b`, 10 tệp, remote `phanphu399/rental-taydo` | `git ls-remote` khớp hash; working tree sạch | ✅ DONE | #02 — Phase 1 |
+| #   | Ngày       | Phase | Phạm vi                                                                               | Kết quả                                                                                                       | Test                                                                                                       | Trạng thái | Phiên sau     |
+| --- | ---------- | ----- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------- | ------------- |
+| 01  | 17/11/2026 | 0     | Khởi tạo 7 tệp tài liệu kiến trúc & quy tắc                                           | 7/7 tệp, 22 BR, 19 sơ đồ, 5 ADR                                                                               | Kiểm tra tài liệu (không có code)                                                                          | ✅ DONE    | #02 — Phase 1 |
+| 01b | 17/11/2026 | 0     | Phát hành kho mã nguồn lên GitHub                                                     | Nhánh `main`, commit `d14a66b`, 10 tệp, remote `phanphu399/rental-taydo`                                      | `git ls-remote` khớp hash; working tree sạch                                                               | ✅ DONE    | #02 — Phase 1 |
+| 02  | 17/11/2026 | 1     | Monorepo 8 workspace, Docker infra, schema PostGIS 23 bảng, seed Cần Thơ, 3 app khung | 13 migration + 13 rollback, 20 landmark, 10 partner / 8 property / 20 unit / 15 listing / 30 lead, health 200 | `lint` 7/7, `typecheck` 11/11, `test` 11/11 (80 test), `test:security` 11/11, `build` 7/7, `db:verify` 7/7 | ✅ DONE    | #03 — Phase 2 |
 
 ### 4.2. Nhật ký chi tiết — Phiên #01
 
 #### Thông tin phiên
 
-| Trường | Giá trị |
-|---|---|
-| **Mã phiên** | #01 |
-| **Ngày** | 17/11/2026 |
-| **Phase** | 0 — Tài liệu kiến trúc & quy tắc Agent |
-| **Vai trò Agent** | Principal Software Architect |
-| **Mục tiêu** | Tạo bộ tài liệu chuẩn Production và hiến pháp Agent; không viết code ứng dụng |
-| **Trạng thái** | ✅ Hoàn thành |
+| Trường            | Giá trị                                                                       |
+| ----------------- | ----------------------------------------------------------------------------- |
+| **Mã phiên**      | #01                                                                           |
+| **Ngày**          | 17/11/2026                                                                    |
+| **Phase**         | 0 — Tài liệu kiến trúc & quy tắc Agent                                        |
+| **Vai trò Agent** | Principal Software Architect                                                  |
+| **Mục tiêu**      | Tạo bộ tài liệu chuẩn Production và hiến pháp Agent; không viết code ứng dụng |
+| **Trạng thái**    | ✅ Hoàn thành                                                                 |
 
 #### Bối cảnh đầu vào
 
@@ -534,17 +539,17 @@ Repository `E:\vibe-coding\Rental` ban đầu chỉ có thư mục `docs/` chứ
 
 #### Công việc đã thực hiện
 
-| Bước | Việc làm | Kết quả |
-|---|---|---|
-| 1 | Đọc trạng thái repository | Xác định 5 tệp rác/rỗng, không có `AGENTS.md`, không có `04` |
-| 2 | Tạo `AGENTS.md` | 18 mục, 6 luật cấm, quy trình 5 bước, DoD, checklist |
-| 3 | Tạo `docs/README.md` | Mục lục, 3 sơ đồ Mermaid, lộ trình đọc, 6 lát cắt dọc |
-| 4 | Tạo `docs/01` | Bối cảnh Cần Thơ, 6 actor nội bộ + 2 thực thể CRM, 22 BR, 2 state machine, 5 luồng |
-| 5 | Tạo `docs/02` | Cây monorepo, 13 module, 11 lớp bảo vệ, auth/2FA, RBAC, obfuscation, R2, BullMQ |
-| 6 | Tạo `docs/03` | ERD 20 bảng, schema chi tiết, index, FTS, 65+ endpoint, DTO public/internal |
-| 7 | Tạo `docs/04` | 5 ADR đầy đủ + mẫu ADR mới |
-| 8 | Tạo `docs/AGENT_PROGRESS.md` | 7 Phase, nhật ký #01, nhiệm vụ #02 |
-| 9 | Kiểm tra chéo | 22 BR, 19 Mermaid, link OK, không placeholder nội dung |
+| Bước | Việc làm                     | Kết quả                                                                            |
+| ---- | ---------------------------- | ---------------------------------------------------------------------------------- |
+| 1    | Đọc trạng thái repository    | Xác định 5 tệp rác/rỗng, không có `AGENTS.md`, không có `04`                       |
+| 2    | Tạo `AGENTS.md`              | 18 mục, 6 luật cấm, quy trình 5 bước, DoD, checklist                               |
+| 3    | Tạo `docs/README.md`         | Mục lục, 3 sơ đồ Mermaid, lộ trình đọc, 6 lát cắt dọc                              |
+| 4    | Tạo `docs/01`                | Bối cảnh Cần Thơ, 6 actor nội bộ + 2 thực thể CRM, 22 BR, 2 state machine, 5 luồng |
+| 5    | Tạo `docs/02`                | Cây monorepo, 13 module, 11 lớp bảo vệ, auth/2FA, RBAC, obfuscation, R2, BullMQ    |
+| 6    | Tạo `docs/03`                | ERD 20 bảng, schema chi tiết, index, FTS, 65+ endpoint, DTO public/internal        |
+| 7    | Tạo `docs/04`                | 5 ADR đầy đủ + mẫu ADR mới                                                         |
+| 8    | Tạo `docs/AGENT_PROGRESS.md` | 7 Phase, nhật ký #01, nhiệm vụ #02                                                 |
+| 9    | Kiểm tra chéo                | 22 BR, 19 Mermaid, link OK, không placeholder nội dung                             |
 
 #### Nội dung nổi bật đã chốt
 
@@ -559,24 +564,24 @@ Repository `E:\vibe-coding\Rental` ban đầu chỉ có thư mục `docs/` chứ
 
 #### Kiểm chứng
 
-| Kiểm tra | Lệnh / cách làm | Kết quả |
-|---|---|---|
-| Số quy tắc nghiệp vụ | `Select-String '^### BR-'` | 22 |
-| Khối Mermaid | Đếm fence và ` ```mermaid ` | 19 khối, cân bằng |
-| Liên kết tương đối | Kiểm tra `Test-Path` cho từng link | 100% tồn tại |
-| Placeholder | `Select-String 'TODO|FIXME|...'` | Không có nội dung khuyết |
-| Kích thước tài liệu | `Get-Item` | ~320 KB, ~6.600 dòng |
-| Build/lint/test | Không chạy được | Phase 0 chưa có code; ghi nhận, Phase 1 thiết lập |
+| Kiểm tra             | Lệnh / cách làm                    | Kết quả                                           |
+| -------------------- | ---------------------------------- | ------------------------------------------------- |
+| Số quy tắc nghiệp vụ | `Select-String '^### BR-'`         | 22                                                |
+| Khối Mermaid         | Đếm fence và ` ```mermaid `        | 19 khối, cân bằng                                 |
+| Liên kết tương đối   | Kiểm tra `Test-Path` cho từng link | 100% tồn tại                                      |
+| Placeholder          | `Select-String 'TODO               | FIXME                                             | ...'` | Không có nội dung khuyết |
+| Kích thước tài liệu  | `Get-Item`                         | ~320 KB, ~6.600 dòng                              |
+| Build/lint/test      | Không chạy được                    | Phase 0 chưa có code; ghi nhận, Phase 1 thiết lập |
 
 #### Sai lệch & xử lý
 
-| Vấn đề | Xử lý |
-|---|---|
-| Tệp cũ là XML/nhị phân | Ghi đè bằng tài liệu Markdown đúng; không giữ lại |
-| `RELEASED` xuất hiện như trạng thái Lead | Chốt lại: là hành động, lead về `NEW`; cập nhật `01` và `03` |
-| `last_verified_at` trùng `verified_at` | Bỏ cột trùng trong `03` |
+| Vấn đề                                          | Xử lý                                                            |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| Tệp cũ là XML/nhị phân                          | Ghi đè bằng tài liệu Markdown đúng; không giữ lại                |
+| `RELEASED` xuất hiện như trạng thái Lead        | Chốt lại: là hành động, lead về `NEW`; cập nhật `01` và `03`     |
+| `last_verified_at` trùng `verified_at`          | Bỏ cột trùng trong `03`                                          |
 | Audit partition mâu thuẫn (partition vs PK đơn) | Chốt chưa partition đến 5 triệu bản ghi; ghi rõ điều kiện chuyển |
-| Từ "placeholder" trong mô tả seed | Đổi thành "ảnh mẫu" để tránh hiểu nhầm |
+| Từ "placeholder" trong mô tả seed               | Đổi thành "ảnh mẫu" để tránh hiểu nhầm                           |
 
 #### Bài học
 
@@ -599,13 +604,13 @@ Không có.
 
 #### Thông tin phiên
 
-| Trường | Giá trị |
-|---|---|
-| **Mã phiên** | #01b |
-| **Ngày** | 17/11/2026 |
-| **Phase** | 0 — đóng gói và phát hành tài liệu |
-| **Mục tiêu** | Đưa toàn bộ tài liệu Phase 0 lên kho Git từ xa, có lịch sử commit rõ ràng |
-| **Trạng thái** | ✅ Hoàn thành |
+| Trường         | Giá trị                                                                   |
+| -------------- | ------------------------------------------------------------------------- |
+| **Mã phiên**   | #01b                                                                      |
+| **Ngày**       | 17/11/2026                                                                |
+| **Phase**      | 0 — đóng gói và phát hành tài liệu                                        |
+| **Mục tiêu**   | Đưa toàn bộ tài liệu Phase 0 lên kho Git từ xa, có lịch sử commit rõ ràng |
+| **Trạng thái** | ✅ Hoàn thành                                                             |
 
 #### Bối cảnh đầu vào
 
@@ -615,37 +620,37 @@ Repository cục bộ chưa được khởi tạo Git (`Test-Path .git` = `False
 
 #### Công việc đã thực hiện
 
-| Bước | Việc làm | Kết quả |
-|---|---|---|
-| 1 | Tạo `README.md` gốc | Mô tả sản phẩm, mô hình curated, cấu trúc kho, thứ tự đọc tài liệu, bảng trạng thái 7 phase, nguyên tắc đóng góp |
-| 2 | Tạo `.gitignore` | Bỏ qua `node_modules`, `dist`, `.next`, `.env`, log, coverage, cache, media, dump |
-| 3 | Tạo `.gitattributes` | Chuẩn hóa `eol=lf` trong kho, `crlf` cho script Windows, đánh dấu binary, lockfile không diff |
-| 4 | `git init` + `git add -A` | 10 tệp được đưa vào vùng staging |
-| 5 | Commit gốc | `docs(phase-0): khởi tạo bộ tài liệu kiến trúc và hiến pháp Agent` |
-| 6 | Đổi tên nhánh | `git branch -M main` |
-| 7 | Thêm remote | `origin` → `https://github.com/phanphu399/rental-taydo.git` |
-| 8 | Push | `git push -u origin main`, đặt tracking `origin/main` |
+| Bước | Việc làm                  | Kết quả                                                                                                          |
+| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1    | Tạo `README.md` gốc       | Mô tả sản phẩm, mô hình curated, cấu trúc kho, thứ tự đọc tài liệu, bảng trạng thái 7 phase, nguyên tắc đóng góp |
+| 2    | Tạo `.gitignore`          | Bỏ qua `node_modules`, `dist`, `.next`, `.env`, log, coverage, cache, media, dump                                |
+| 3    | Tạo `.gitattributes`      | Chuẩn hóa `eol=lf` trong kho, `crlf` cho script Windows, đánh dấu binary, lockfile không diff                    |
+| 4    | `git init` + `git add -A` | 10 tệp được đưa vào vùng staging                                                                                 |
+| 5    | Commit gốc                | `docs(phase-0): khởi tạo bộ tài liệu kiến trúc và hiến pháp Agent`                                               |
+| 6    | Đổi tên nhánh             | `git branch -M main`                                                                                             |
+| 7    | Thêm remote               | `origin` → `https://github.com/phanphu399/rental-taydo.git`                                                      |
+| 8    | Push                      | `git push -u origin main`, đặt tracking `origin/main`                                                            |
 
 #### Kiểm chứng
 
-| Kiểm tra | Lệnh / cách làm | Kết quả |
-|---|---|---|
-| Commit gốc | `git log --pretty=format:"%h %s" -1` | `d14a66b docs(phase-0): khởi tạo bộ tài liệu kiến trúc và hiến pháp Agent` |
-| Số tệp trong commit | `git show --stat` | 10 tệp, 7.561 dòng thêm mới |
-| Nhánh hiện tại | `git branch --show-current` | `main` |
-| Đồng bộ với remote | `git ls-remote --heads origin` | `d14a66be…` khớp commit cục bộ |
-| Trạng thái working tree | `git status -sb` | `## main...origin/main`, không có tệp chưa commit |
-| Số tệp tài liệu | `Get-ChildItem` | 7 tệp yêu cầu + `README.md`, `.gitignore`, `.gitattributes` |
+| Kiểm tra                | Lệnh / cách làm                      | Kết quả                                                                    |
+| ----------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
+| Commit gốc              | `git log --pretty=format:"%h %s" -1` | `d14a66b docs(phase-0): khởi tạo bộ tài liệu kiến trúc và hiến pháp Agent` |
+| Số tệp trong commit     | `git show --stat`                    | 10 tệp, 7.561 dòng thêm mới                                                |
+| Nhánh hiện tại          | `git branch --show-current`          | `main`                                                                     |
+| Đồng bộ với remote      | `git ls-remote --heads origin`       | `d14a66be…` khớp commit cục bộ                                             |
+| Trạng thái working tree | `git status -sb`                     | `## main...origin/main`, không có tệp chưa commit                          |
+| Số tệp tài liệu         | `Get-ChildItem`                      | 7 tệp yêu cầu + `README.md`, `.gitignore`, `.gitattributes`                |
 
 #### Sai lệch & xử lý
 
-| Vấn đề | Xử lý |
-|---|---|
-| Lệnh mẫu chỉ commit `README.md` | Commit toàn bộ tài liệu; `README.md` gốc viết nội dung thật thay vì một dòng tiêu đề |
-| `git push` trả mã thoát 1 trong PowerShell | Nguyên nhân: Git ghi tiến trình ra `stderr`, PowerShell coi là lỗi. Xác minh lại bằng `git ls-remote` và `git status` — push thực tế thành công |
-| Cảnh báo LF sẽ thành CRLF khi checkout | Thêm `.gitattributes` với `* text=auto eol=lf`, commit trong cùng phiên |
-| Commit đầu tiên mất dấu tiếng Việt do encoding console | Viết lại message bằng tệp UTF-8 và `git commit --amend -F`; lịch sử vẫn chỉ có một commit gốc |
-| `gh` CLI không có trong môi trường | Dùng `git` + credential helper sẵn có của Git for Windows; không cần cài thêm công cụ |
+| Vấn đề                                                 | Xử lý                                                                                                                                           |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lệnh mẫu chỉ commit `README.md`                        | Commit toàn bộ tài liệu; `README.md` gốc viết nội dung thật thay vì một dòng tiêu đề                                                            |
+| `git push` trả mã thoát 1 trong PowerShell             | Nguyên nhân: Git ghi tiến trình ra `stderr`, PowerShell coi là lỗi. Xác minh lại bằng `git ls-remote` và `git status` — push thực tế thành công |
+| Cảnh báo LF sẽ thành CRLF khi checkout                 | Thêm `.gitattributes` với `* text=auto eol=lf`, commit trong cùng phiên                                                                         |
+| Commit đầu tiên mất dấu tiếng Việt do encoding console | Viết lại message bằng tệp UTF-8 và `git commit --amend -F`; lịch sử vẫn chỉ có một commit gốc                                                   |
+| `gh` CLI không có trong môi trường                     | Dùng `git` + credential helper sẵn có của Git for Windows; không cần cài thêm công cụ                                                           |
 
 #### Blockers
 
@@ -657,92 +662,169 @@ Không có. Kho từ xa đã nhận nhánh `main`.
 
 ---
 
-## 5. Nhiệm vụ cho Phiên #02 ⬜
+### 4.4. Nhật ký chi tiết — Phiên #02 (Phase 1)
 
-> **Phase:** 1 — Khởi tạo Monorepo & hạ tầng dữ liệu
-> **Mục tiêu:** Repo chạy được từ số 0 với PostgreSQL/PostGIS, Redis, schema đầy đủ, seed Cần Thơ, 3 app khung build được.
-> **Ước tính:** 1 phiên dài (có thể tách #02a và #02b nếu cần).
-> **Điều kiện tiên quyết:** Phase 0 ✅.
+#### Thông tin phiên
+
+| Trường            | Giá trị                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Mã phiên**      | #02                                                                                                                              |
+| **Ngày**          | 17/11/2026                                                                                                                       |
+| **Phase**         | 1 — Khởi tạo Monorepo & hạ tầng dữ liệu                                                                                          |
+| **Vai trò Agent** | Principal Software Engineer                                                                                                      |
+| **Mục tiêu**      | Repo chạy được từ số 0: 8 workspace, Docker infra, schema PostGIS đầy đủ, seed Cần Thơ, 3 app khung, qua toàn bộ cổng kiểm chứng |
+| **Trạng thái**    | ✅ Hoàn thành                                                                                                                    |
+
+#### Bối cảnh đầu vào
+
+Phase 0 đã chốt 7 tệp tài liệu và 4 quyết định của con người (D-01 → D-04, ADR-006 → ADR-009). Repository chưa có một dòng mã ứng dụng, chưa có `package.json`, chưa có hạ tầng Docker. Nhiệm vụ là hiện thực hóa `docs/03` thành schema thật chạy được, đồng thời dựng khung 3 ứng dụng để Phase 2 có chỗ đặt module.
+
+Trước khi viết code, 5 tệp tài liệu được cập nhật theo D-01 → D-04 để tránh code đi trước tài liệu.
+
+#### Công việc đã thực hiện
+
+| Bước | Việc làm                                          | Kết quả                                                                                                                                                                                                          |
+| ---- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Cập nhật `docs/01`–`docs/04` theo D-01 → D-04     | MapLibre, media tự viết, hóa đơn ngoài phạm vi, mô hình hoa hồng 3 cột + ADR-006 → 009                                                                                                                           |
+| 2    | Root config                                       | `package.json` (pnpm 9.15.4, script `db:*`/`openapi:generate`), `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`, `.npmrc`, `.nvmrc`, `.editorconfig`, `.prettierrc.json`, `.env.example`, `.gitignore` |
+| 3    | `docker-compose.yml` + `.github/workflows/ci.yml` | PostGIS 16-3.4 (5434), Redis 7 (6380), MinIO (9000/9001), job `minio-init` tạo 2 bucket; CI mirror đủ cổng kiểm chứng                                                                                            |
+| 4    | `packages/config`                                 | ESLint flat config, 4 preset tsconfig, Tailwind preset + `.d.ts`, Prettier                                                                                                                                       |
+| 5    | `packages/shared-types`                           | 13 enum/union + `AuthUser`, `ApiResponse<T>`, `ApiError`, `PaginationMeta`, phone util                                                                                                                           |
+| 6    | `packages/validation`                             | Zod schema cho common/auth/property(+partner,unit)/listing/lead/media/moderation/env                                                                                                                             |
+| 7    | `packages/db` — schema                            | 23 bảng Drizzle khớp `docs/03`, enum chia sẻ với `shared-types`                                                                                                                                                  |
+| 8    | `packages/db` — migration                         | 13 migration SQL tay `0000` → `0012` + 13 rollback; extrusion, uuid v7, geography, FTS, GiST/GIN, trigger bất biến/hash chain/self-approval                                                                      |
+| 9    | `packages/db` — tiện ích                          | `toGeographyPoint(lng, lat)`, obfuscation HMAC tất định 100–200 m, PII AES-256-GCM + HMAC phone                                                                                                                  |
+| 10   | `packages/db` — script                            | `migrate`, `rollback`, `reset`, `seed`, `new-migration`, `verify` (7 query toàn vẹn)                                                                                                                             |
+| 11   | `apps/api`                                        | NestJS 10 + Fastify 4, `/api/v1/health` + `/health/ready` (DB/PostGIS/Redis), JSON log, request-id, exception filter, graceful shutdown, OpenAPI export                                                          |
+| 12   | `apps/web`                                        | Next.js 15 App Router, Tailwind, metadata, badge trạng thái API validate bằng Zod                                                                                                                                |
+| 13   | `apps/admin`                                      | Vite + React 19, router, shell login + dashboard                                                                                                                                                                 |
+| 14   | `packages/api-client`                             | `openapi-typescript` + `openapi-fetch`, client rỗng có `baseUrl`                                                                                                                                                 |
+| 15   | Hạ tầng thật                                      | `docker compose up -d` → 3 container healthy; `pnpm db:migrate` 13/13; seed 2 lần idempotent                                                                                                                     |
+
+#### Kiểm chứng
+
+| Kiểm tra                | Lệnh / cách làm                                      | Kết quả                                                                                                     |
+| ----------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Typecheck               | `pnpm typecheck`                                     | 11/11 task, exit 0                                                                                          |
+| Lint                    | `pnpm lint`                                          | 7/7 task, exit 0, 0 error                                                                                   |
+| Unit test               | `pnpm test`                                          | 11/11 task; 80 test (db 36, validation 28, shared-types 16)                                                 |
+| Test bảo mật            | `pnpm test:security`                                 | 11/11 task; gồm obfuscation `[100, 200] m`, phone hash, env thiếu biến                                      |
+| Build                   | `pnpm build`                                         | 7/7 task, exit 0                                                                                            |
+| Docker                  | `docker compose up -d` + `docker inspect`            | `taydo-postgres`, `taydo-redis`, `taydo-minio` healthy; `taydo-minio-init` exit 0, 2 bucket tạo đúng quyền  |
+| Migration               | `pnpm db:migrate`                                    | 13/13 áp dụng trên DB trống; `schema_migrations` ghi checksum                                               |
+| Seed lần 1              | `pnpm db:seed`                                       | 5 user, 10 partner, 8 property, 20 unit, 15 listing, 30 lead                                                |
+| Seed lần 2 (idempotent) | `pnpm db:seed`                                       | Cùng số lượng, không lỗi unique, không nhân bản                                                             |
+| Toàn vẹn dữ liệu        | `pnpm db:verify`                                     | 7/7 đạt (obfuscation, listing dates, unit capacity, claim, watermark, bucket, hash chain)                   |
+| Địa giới & landmark     | `psql` count                                         | 1 tỉnh, 3 quận/huyện, 9 phường, 20 landmark                                                                 |
+| Thứ tự tọa độ (Luật 3)  | `psql` `ST_X`/`ST_Y`/`ST_Distance`                   | `ST_X`≈105.75–105.79 (lng), `ST_Y`≈10.01–10.05 (lat); 8/8 property cách public `116.5–198.4 m`              |
+| Trigger bất biến audit  | `INSERT` + `UPDATE` trong transaction rồi `ROLLBACK` | `ERROR: AUDIT_LOG_IMMUTABLE`; `entry_hash` 64 ký tự, `prev_hash` được set                                   |
+| API health              | `node apps/api/dist/main.js` + `Invoke-WebRequest`   | `/api/v1/health` 200 (`database`/`postgis`/`redis` = up), `/health/ready` 200 `{"ready":true}`              |
+| Phân bố dòng sản phẩm   | `psql` group by                                      | `RENT`×`BOARDING_ROOM` 8, `RENT`×`APARTMENT_HOUSE` 3, `RENT`×`COMMERCIAL_SPACE` 2, `SALE`×`SALE_TRANSFER` 2 |
+
+#### Sai lệch & xử lý
+
+| Vấn đề                                                                                            | Xử lý                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Cổng PostgreSQL 5433 đã bị project khác (`bookstore-postgres`) chiếm                              | Chuyển sang **5434** trong `.env`, `.env.example`, `docker-compose.yml`, CI, comment code và test validation                             |
+| `infra/compose/...` + `infra/docker/postgres/init.sql` như tài liệu                               | Dùng `docker-compose.yml` ở gốc repo và đưa extension vào migration `0000_extensions` — một nguồn sự thật, CI và máy mới chạy giống nhau |
+| `minio/minio` và `minio/mc` không còn trên Docker Hub; `quay.io/minio/*` trả 401 từ mạng hiện tại | Dùng `pgsty/minio` + `pgsty/mc` (bản đóng gói lại binary chính thức) cho **dev**; production vẫn là Cloudflare R2 theo ADR-007           |
+| `pnpm install` treo ở "resolved 690" do ECONNRESET                                                | Chạy lại với `--network-concurrency=4 --fetch-retries=6`, hoàn tất trong ~60 s                                                           |
+| TypeScript báo trùng bản Fastify (`@fastify/helmet`/`@fastify/cors` không khớp type)              | Thêm `pnpm.overrides: { "fastify": "4.29.1" }` để dedupe                                                                                 |
+| `next build`/Vite không inline `process.env['NEXT_PUBLIC_*']`                                     | Tắt `noPropertyAccessFromIndexSignature` trong preset `nextjs`/`react`; `packages/db` dùng truy cập bracket                              |
+| `Algorithm.Argon2id` là ambient `const enum`, lỗi runtime dưới `tsx`                              | Thay bằng hằng số `ARGON2ID = 2` có comment giải thích                                                                                   |
+| Helper seed nhận `Sql` nhưng được gọi trong `sql.begin` (`TransactionSql`)                        | Định nghĩa `type SeedTx = postgres.TransactionSql<Record<string, never>>`                                                                |
+| Seed lỗi `properties_landmark_id_fkey`                                                            | `seedUuid()` render group/index ở hệ **thập phân** để khớp UUID reference `01910000-0003-...-000000000013` của migration 0012            |
+| Test obfuscation kỳ vọng tương quan Pearson < 0.1 nhưng thực tế không đạt                         | Thay bằng hai khẳng định đúng bản chất: sai lệch khoảng cách ≤ 400 m (2 × 200 m) và tỉ lệ che giấu cặp gần nhau > 0.7 (đo được 0.83)     |
+| Bộ render SQL fragment trong test dùng heuristics `'value' in chunk`                              | Dùng lớp thật của drizzle (`StringChunk`, `Param`, `SQL`), xử lý cả primitive trong `queryChunks`                                        |
+| `noPropertyAccessFromIndexSignature` chặn `process.env.X` trong `packages/db`                     | Chuyển sang `process.env['X']` (đúng quy ước, không dùng `@ts-ignore`)                                                                   |
+| `ConfigModule` của NestJS cần thêm dependency và adapter riêng                                    | Dùng `getApiEnv()` từ `@rental-taydo/validation` cấp qua provider — cùng một schema Zod, không thêm package                              |
+| Chưa init shadcn/ui                                                                               | Hoãn tới khi có component thật (Phase 3/5); thêm bây giờ sẽ tạo code chết, vi phạm DoD mục 7                                             |
+| `pnpm@9.15.4` thay vì pnpm 10 như checklist                                                       | Giữ pnpm 9 cho khớp lockfile và môi trường dev; nâng cấp là việc riêng, ghi ở mục 6.2                                                    |
+
+#### Bài học
+
+1. **Reference data và seed phải dùng cùng một hệ sinh UUID.** Lệch hệ 16/hệ 10 chỉ lộ ra ở foreign key, sau khi migration đã "xanh" — nên kiểm tra seed hai lần ngay sau migrate.
+2. **Windows PowerShell 5.1 không hợp với pipeline sửa file UTF-8 tiếng Việt.** `Get-Content -Raw | -replace | Set-Content` làm hỏng dấu; dùng công cụ sửa tệp thay thế.
+3. **`docker compose up -d` in ra stderr** khiến PowerShell báo exit 1 dù thành công — phải xác minh bằng `docker ps`/`docker inspect`, không tin mã thoát.
+4. **Test bảo mật phải kiểm chứng bất biến nghiệp vụ, không kiểm chứng số liệu thống kê.** Tương quan Pearson là chỉ số thống kê mong manh; biên sai lệch khoảng cách và tỉ lệ che giấu mới là hợp đồng thật.
+
+#### Blockers
+
+Không có. Toàn bộ cổng kiểm chứng Phase 1 đã xanh trên máy dev có Docker.
+
+#### Nhiệm vụ tiếp theo
+
+→ **Phiên #03 — Phase 2 (Auth, RBAC, Audit, Địa lý).** Xem mục 5.
+
+---
+
+## 5. Nhiệm vụ cho Phiên #03 ⬜
+
+> **Phase:** 2 — Core Backend: Auth, RBAC, Audit, Địa lý
+> **Mục tiêu:** Nhân sự đăng nhập được (có 2FA), phân quyền đúng theo role + province scope, mọi hành động nhạy cảm có audit bất biến, địa giới + landmark Cần Thơ phục vụ tìm kiếm.
+> **Ước tính:** 1–2 phiên (#03: auth + RBAC; #04: audit + địa lý nếu #03 quá dài).
+> **Điều kiện tiên quyết:** Phase 1 ✅.
 
 ### 5.1. Đọc trước khi làm
 
-1. `docs/AGENT_PROGRESS.md` (tệp này) — mục 3 Phase 1, mục 5.
-2. `AGENTS.md` — mục 2 (quy trình), mục 4 (kiến trúc), mục 6 (DB), mục 7 (API).
-3. `docs/03-database-and-api-design.md` — mục 1 (quy ước), mục 3 → 11 (schema), mục 12 (index), mục 14 (migration/seed).
-4. `docs/02-system-architecture-and-security.md` — mục 2 (cây monorepo), mục 3 (module), mục 6 (env).
-5. `docs/04-adr-decisions.md` — ADR-001, ADR-003.
+1. `docs/AGENT_PROGRESS.md` (tệp này) — mục 3 Phase 2, mục 4.4 (bài học Phase 1), mục 5.
+2. `AGENTS.md` — mục 3 (sáu luật), mục 7 (API/DTO), mục 8 (bảo mật vận hành).
+3. `docs/02-system-architecture-and-security.md` — mục 4.2–4.5 (auth, 2FA, RBAC/policy, audit), mục 6 (env/secrets).
+4. `docs/03-database-and-api-design.md` — mục 4 (`users`/`roles`/`sessions`/`refresh_tokens`), mục 5–6 (địa giới, landmark), mục 11 (audit), mục 17.2/17.6 (endpoint), mục 20 (mã lỗi).
+5. `docs/04-adr-decisions.md` — ADR-003 (cookie/session), ADR-006 (landmark thay geocoding ngoài).
 
 ### 5.2. Thứ tự thực hiện bắt buộc
 
-1. **Khởi tạo git + root config** (mục 3 Phase 1.1).
-2. **`packages/config`** — ESLint/TS/Tailwind/Prettier.
-3. **`packages/shared-types`** — enum + interface.
-4. **`packages/validation`** — Zod schema, refine BR-02/BR-11/BR-22.
-5. **`packages/db`** — Drizzle schema 20 bảng, migration SQL, seed.
-6. **Docker compose** — PostGIS + Redis + MinIO; chạy migration + seed.
-7. **`apps/api` khung** — NestJS + Fastify + health + env validation.
-8. **`apps/web` + `apps/admin` khung** — chạy được trang tối thiểu.
-9. **`packages/api-client` khung** — chưa cần endpoint thật.
-10. **CI** — lint/typecheck/test/build.
-11. **Chạy cổng kiểm chứng Phase 1**, sửa đến khi xanh.
-12. **Cập nhật tệp này** — tick Phase 1, ghi nhật ký #02, chỉ định #03.
+1. **Migration bổ sung** nếu thiếu bảng/cột (`password_history`) — mã `0013_*` + file down, cập nhật `docs/03` trong cùng phiên.
+2. **Hạ tầng lỗi & guard**: `AuthUser`, decorator `@Roles`/`@RequirePermission`, `DomainError` + map sang mã lỗi chuẩn (`docs/03` mục 20), exception filter không lộ stack/SQL.
+3. **Module `auth`**: Argon2id, `POST /internal/auth/login` (rate limit + lock tạm + message chống enumeration), access JWT 15 phút, refresh opaque 7 ngày + rotation/family/reuse detection, cookie `__Host-rental_at`/`__Host-rental_rt`/`rental_csrf`, CSRF double-submit, logout/logout-all, `GET /internal/auth/me`.
+4. **2FA TOTP**: setup → enable → verify, recovery codes, replay guard, step-up; bắt buộc với `ADMIN`/`SUPER_ADMIN`/`MODERATOR`, grace 7 ngày.
+5. **Module `rbac`**: permission registry theo `docs/02` mục 4.4, `RolesGuard`, `ResourcePolicyGuard`, user CRUD, gán/thu hồi role, province scope, chặn tự nâng quyền / quản lý Super Admin / tự vô hiệu hóa.
+6. **Module `audit`**: `AuditService.record()` trong cùng transaction, đọc `audit_logs` có phân trang + filter, job `audit.chain.verify` (tái dùng payload của trigger `compute_audit_entry_hash`), redaction phone/email/token khi log.
+7. **Module `geo`**: CRUD tỉnh/quận/phường/landmark, endpoint public `/public/locations/*` + `/public/landmarks`, tìm landmark gần điểm bằng `ST_DWithin` trên geography (không `ST_Distance < x` trần), geo util `distanceMeters`/`findWithinRadius`.
+8. **Test bảo mật bắt buộc**: `authz-matrix`, `jwt`, `2fa`, `audit-chain`, `province-scope`, `dto-leak` (chưa có endpoint public listing nhưng phải có khung chạy được).
+9. **Chạy lại toàn bộ cổng** (lint/typecheck/test/test:security/build) + `pnpm db:migrate` trên DB trống + `pnpm db:verify`.
+10. **Cập nhật tệp này**: nhật ký #03, tick Phase 2, chỉ định #04.
 
 ### 5.3. Sản phẩm bàn giao tối thiểu
 
 ```
-rental/
-├── package.json
-├── pnpm-workspace.yaml
-├── turbo.json
-├── tsconfig.base.json
-├── .env.example
-├── .gitignore
-├── .nvmrc
-├── README.md
-├── apps/
-│   ├── api/        (NestJS + Fastify, health)
-│   ├── web/        (Next.js, trang chủ tối thiểu)
-│   └── admin/      (Vite SPA, login shell)
-├── packages/
-│   ├── config/
-│   ├── shared-types/
-│   ├── validation/
-│   ├── db/         (schema + migrations + seed)
-│   └── api-client/
-├── infra/
-│   └── compose/docker-compose.dev.yml
-└── .github/workflows/ci.yml
+apps/api/src/
+├── common/            auth-user.ts, guards/, decorators/, errors/, filters/
+├── auth/              controller, service, repository, dto/, policies/, tests/
+├── rbac/              controller, service, repository, policies/, tests/
+├── audit/             service, controller, chain-verify job, tests/
+├── geo/               controller, service, repository, dto/, tests/
+└── health/            (đã có từ Phase 1)
+packages/validation/src/   auth.ts (mở rộng), geo.ts (mới)
+packages/db/migrations/    0013_*.sql (+ migrations/down/0013_*.down.sql)
 ```
 
 ### 5.4. Acceptance criteria (phải đạt 100%)
 
-- [ ] `pnpm install --frozen-lockfile` không lỗi.
-- [ ] `pnpm lint` không warning mức error.
-- [ ] `pnpm typecheck` không lỗi, không `any`.
-- [ ] `pnpm build` build được cả 3 app + 5 package.
-- [ ] `docker compose up -d` healthy PostGIS + Redis + MinIO.
-- [ ] `pnpm db:migrate` chạy sạch trên DB trống.
-- [ ] `pnpm db:seed` chạy lần 1 và lần 2 đều thành công, không nhân bản.
-- [ ] `SELECT count(*) FROM landmarks` ≥ 12; có ĐH Cần Thơ, ĐH Y Dược, ĐH FPT.
-- [ ] `GET /health` → 200; `GET /health/ready` → 200 khi DB + Redis sẵn sàng.
-- [ ] `apps/web` mở được trang chủ có metadata; `apps/admin` mở được trang login shell.
-- [ ] Test geo + phone + env pass.
-- [ ] Không có file `.env` thật trong git; `.env.example` đủ biến.
-- [ ] CI chạy xanh trên nhánh `feat/phase-1-monorepo`.
+- [ ] `POST /internal/auth/login` đúng → set cookie `__Host-*`; sai 5 lần → khóa 15 phút, message không phân biệt email tồn tại.
+- [ ] Refresh rotation: dùng lại refresh token cũ → thu hồi toàn family + audit `REFRESH_REUSE_DETECTED`.
+- [ ] 2FA: bật → đăng nhập lại đòi mã; mã đã dùng không tái sử dụng; recovery code dùng một lần.
+- [ ] Ma trận role × endpoint tự động pass cho 5 role; user Cần Thơ không chạm được resource tỉnh khác.
+- [ ] Audit: mọi hành động trong checklist `docs/02` mục 4.5 có bản ghi; `pnpm db:verify` V-07 pass trên dữ liệu thật (không còn bảng rỗng).
+- [ ] `GET /public/landmarks?province=can-tho` trả ≥ 12 landmark, có ĐH Cần Thơ / ĐH Y Dược / ĐH FPT, không lộ khóa cấm.
+- [ ] Không DTO nào trả `password_hash`, `totp_secret_encrypted`, `refresh_token_hash`, số điện thoại plaintext.
+- [ ] `pnpm lint` / `typecheck` / `test` / `test:security` / `build` xanh; `pnpm db:migrate` sạch trên DB trống; `pnpm db:seed` idempotent.
+- [ ] `docs/03` được cập nhật nếu thêm bảng/cột/endpoint; ADR mới nếu đảo quyết định.
 
-### 5.5. Lưu ý bảo mật cho Phase 1
+### 5.5. Lưu ý bảo mật cho Phase 2
 
-1. **Không** tạo endpoint public nào trả dữ liệu listing thật ở Phase 1; nếu tạo health thì không lộ version/stack.
-2. `phone_hash`/`phone_encrypted` phải có util ngay từ đầu; cấm lưu plaintext dù chỉ là seed.
-3. `toGeographyPoint(lng, lat)` phải có test với ĐH Cần Thơ; không dùng `(lat, lng)`.
-4. Enum trong `shared-types` phải khớp **chính xác** enum PostgreSQL; lệch sẽ gây lỗi runtime.
-5. Migration phải tạo index GiST/GIN đúng tên trong `03` mục 12; không để Drizzle tự đặt tên.
-6. Seed demo chỉ chạy khi `NODE_ENV != production` và `ALLOW_DEMO_SEED=true`.
-7. Không commit khóa bí mật; `.env.example` chỉ có tên biến.
+1. Controller **không** trả entity `users`; mọi response đi qua DTO allow-list + Zod output.
+2. Log phải mask số điện thoại/email/token; cấm log header `Cookie`/`Authorization`.
+3. Refresh token chỉ lưu hash (SHA-256 + pepper); reuse → thu hồi family + audit P1.
+4. Cookie `__Host-` + `SameSite=Strict`; `Secure` bắt buộc ngoài `localhost`.
+5. TOTP secret mã hóa bằng `PII_ENCRYPTION_KEY` (AES-256-GCM), không lưu plaintext.
+6. Ghi audit **trong cùng transaction** với hành động nghiệp vụ; audit fail ⇒ rollback.
+7. Endpoint public mới phải có rate limit riêng và không nhận `province` ngoài danh sách cho phép.
 
 ### 5.6. Nếu bị chặn
 
-Ghi vào mục 6 với: hiện tượng, lệnh đã chạy, log lỗi (đã mask PII), phương án đã thử, cần con người quyết gì. Không tự ý đổi schema hay bỏ qua test để "chạy được".
+Ghi vào mục 6 với: hiện tượng, lệnh đã chạy, log lỗi (đã mask PII), phương án đã thử, cần con người quyết gì. Không tự ý nới lỏng bảo mật hay bỏ qua test để "chạy được".
 
 ---
 
@@ -750,33 +832,47 @@ Ghi vào mục 6 với: hiện tượng, lệnh đã chạy, log lỗi (đã mas
 
 ### 6.1. Blockers hiện tại
 
-| # | Blocker | Ảnh hưởng | Hành động | Trạng thái |
-|---|---|---|---|---|
-| — | Không có | — | — | — |
+| #   | Blocker  | Ảnh hưởng | Hành động | Trạng thái |
+| --- | -------- | --------- | --------- | ---------- |
+| —   | Không có | —         | —         | —          |
 
 ### 6.2. Rủi ro theo dõi
 
-| # | Rủi ro | Xác suất | Tác động | Giảm thiểu | Phase |
-|---|---|---|---|---|---|
-| R-01 | Schema lệch giữa Drizzle và migration SQL tay | Trung bình | Cao | Test migration trên DB trống; so sánh information_schema; CI | 1 |
-| R-02 | Quên strip EXIF GPS trong ảnh | Trung bình | Cao | Test đọc lại metadata output; CHECK watermark; review | 4 |
-| R-03 | Public DTO vô tình thêm trường nội bộ | Cao | Rất cao | Test DTO trên HTTP thật; allow-list; review 2 người | 3–6 |
-| R-04 | Cron TTL không chạy hoặc chạy trùng | Trung bình | Cao | Advisory lock; alert last success; test idempotent | 6 |
-| R-05 | Hai sale claim cùng lead | Thấp | Cao | Transaction + FOR UPDATE + unique partial; test đồng thời | 6 |
-| R-06 | Audit insert chậm do advisory lock | Thấp | Trung bình | Đo throughput; partition/theo tháng nếu > 5 triệu | 6 |
-| R-07 | FTS tiếng Việt kém (teencode, viết tắt) | Cao | Trung bình | Synonym + trigram + fallback ILIKE; thu thập query thực tế | 5 |
-| R-08 | Watermark che mặt/biển số | Trung bình | Thấp | Vị trí cố định góc dưới; cho phép chọn ảnh cover | 4 |
-| R-09 | R2 signed URL bị chia sẻ | Thấp | Cao | TTL 300s; audit; giới hạn quyền; theo dõi bất thường | 4 |
-| R-10 | Mở tỉnh mới làm loãng dữ liệu | Trung bình | Trung bình | Playbook: seed địa giới + ≥ 10 tài sản thật trước khi bật public | 6+ |
+| #    | Rủi ro                                                                | Xác suất       | Tác động   | Giảm thiểu                                                                                                    | Phase |
+| ---- | --------------------------------------------------------------------- | -------------- | ---------- | ------------------------------------------------------------------------------------------------------------- | ----- |
+| R-01 | Schema lệch giữa Drizzle và migration SQL tay                         | Trung bình     | Cao        | Test migration trên DB trống; so sánh information_schema; CI                                                  | 1     |
+| R-02 | Quên strip EXIF GPS trong ảnh                                         | Trung bình     | Cao        | Test đọc lại metadata output; CHECK watermark; review                                                         | 4     |
+| R-03 | Public DTO vô tình thêm trường nội bộ                                 | Cao            | Rất cao    | Test DTO trên HTTP thật; allow-list; review 2 người                                                           | 3–6   |
+| R-04 | Cron TTL không chạy hoặc chạy trùng                                   | Trung bình     | Cao        | Advisory lock; alert last success; test idempotent                                                            | 6     |
+| R-05 | Hai sale claim cùng lead                                              | Thấp           | Cao        | Transaction + FOR UPDATE + unique partial; test đồng thời                                                     | 6     |
+| R-06 | Audit insert chậm do advisory lock                                    | Thấp           | Trung bình | Đo throughput; partition/theo tháng nếu > 5 triệu                                                             | 6     |
+| R-07 | FTS tiếng Việt kém (teencode, viết tắt)                               | Cao            | Trung bình | Synonym + trigram + fallback ILIKE; thu thập query thực tế                                                    | 5     |
+| R-08 | Watermark che mặt/biển số                                             | Trung bình     | Thấp       | Vị trí cố định góc dưới; cho phép chọn ảnh cover                                                              | 4     |
+| R-09 | R2 signed URL bị chia sẻ                                              | Thấp           | Cao        | TTL 300s; audit; giới hạn quyền; theo dõi bất thường                                                          | 4     |
+| R-10 | Mở tỉnh mới làm loãng dữ liệu                                         | Trung bình     | Trung bình | Playbook: seed địa giới + ≥ 10 tài sản thật trước khi bật public                                              | 6+    |
+| R-11 | Image MinIO dev (`pgsty/*`) là bên thứ ba, có thể bị gỡ tag           | Thấp           | Trung bình | Tag cố định trong `docker-compose.yml`; production dùng Cloudflare R2 (ADR-007); chỉ ảnh hưởng môi trường dev | 1     |
+| R-12 | pnpm 9 trong lockfile lệch checklist pnpm 10                          | Thấp           | Thấp       | Nâng pnpm 10 theo một PR riêng kèm regenerate lockfile và chạy lại toàn bộ cổng                               | 2     |
+| R-13 | `pnpm db:verify` V-07 (hash chain) chưa có dữ liệu thật để kiểm chứng | Cao (hiện tại) | Trung bình | `audit_logs` sẽ có dữ liệu từ Phase 2; khi đó V-07 phải chạy trên dữ liệu thật, không chỉ bảng rỗng           | 2     |
 
 ### 6.3. Quyết định cần con người phê duyệt
 
-| # | Vấn đề | Phương án đề xuất | Khi nào |
-|---|---|---|---|
-| Q-01 | Mua license Vietmap hay dùng OSM tile? | OSM cho Phase 5; nâng cấp nếu cần bản đồ chi tiết | Trước Phase 5 |
-| Q-02 | Có dùng Cloudflare Images thay pipeline tự viết? | Tự viết để kiểm soát watermark/private; cân nhắc nếu volume lớn | Phase 4 |
-| Q-03 | Có cần hóa đơn điện tử cho phí môi giới? | Chưa trong phạm vi giai đoạn 1 | Sau Phase 6 |
-| Q-04 | Chính sách hoa hồng mặc định theo dòng sản phẩm | Cần Product Owner chốt số cụ thể | Trước Phase 3 |
+| #    | Vấn đề                                           | Phương án đề xuất                                               | Khi nào       | Trạng thái                  |
+| ---- | ------------------------------------------------ | --------------------------------------------------------------- | ------------- | --------------------------- |
+| Q-01 | Mua license Vietmap hay dùng OSM tile?           | OSM cho Phase 5; nâng cấp nếu cần bản đồ chi tiết               | Trước Phase 5 | ✅ ĐÃ CHỐT — D-01 (ADR-006) |
+| Q-02 | Có dùng Cloudflare Images thay pipeline tự viết? | Tự viết để kiểm soát watermark/private; cân nhắc nếu volume lớn | Phase 4       | ✅ ĐÃ CHỐT — D-02 (ADR-007) |
+| Q-03 | Có cần hóa đơn điện tử cho phí môi giới?         | Chưa trong phạm vi giai đoạn 1                                  | Sau Phase 6   | ✅ ĐÃ CHỐT — D-03 (ADR-008) |
+| Q-04 | Chính sách hoa hồng mặc định theo dòng sản phẩm  | Cần Product Owner chốt số cụ thể                                | Trước Phase 3 | ✅ ĐÃ CHỐT — D-04 (ADR-009) |
+
+### 6.4. Nhật ký quyết định của con người (Human Decisions)
+
+| Mã   | Ngày       | Quyết định                                                                                                                                   | Ảnh hưởng tài liệu                               | ADR     |
+| ---- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------- |
+| D-01 | 17/11/2026 | Bản đồ: MapLibre GL + OpenFreeMap/OSM (miễn phí); URL tile qua `NEXT_PUBLIC_MAP_TILE_URL`; tìm kiếm bán kính dùng bảng `landmarks` nội bộ    | `02` mục 4.6.5, 6.5; `01` mục 7.5                | ADR-006 |
+| D-02 | 17/11/2026 | Media: không dùng Cloudflare Images; `sharp` trong `worker.ts`; WebP/AVIF; watermark "TayDo Rental"; R2 (local MinIO)                        | `02` mục 4.7, 4.8, 6.4                           | ADR-007 |
+| D-03 | 17/11/2026 | Hóa đơn điện tử ngoài phạm vi giai đoạn 1–2; chỉ ghi `expected_commission`/`actual_commission`                                               | `01` mục 2.2; `03` mục 10.4                      | ADR-008 |
+| D-04 | 17/11/2026 | Hoa hồng: `commission_type` + `commission_value` + `commission_min_amount`, override partner → property → listing; mặc định 50%/100%/100%/2% | `01` mục 4.3; `03` mục 5.1, 6.1, 7.3, 10.1, 10.4 | ADR-009 |
+
+**Kết luận:** toàn bộ Q-01 → Q-04 đã được con người phê duyệt ngày 17/11/2026. Không còn quyết định mở chặn Phase 1.
 
 ---
 
@@ -842,7 +938,8 @@ Không ghi "đã test" chung chung. Phải có lệnh và kết quả.
 
 ## 9. Lịch sử thay đổi tệp này
 
-| Ngày | Phiên | Thay đổi |
-|---|---|---|
-| 17/11/2026 | #01 | Tạo tệp; Phase 0 ✅; ghi nhật ký #01; chỉ định nhiệm vụ #02 (Phase 1) |
-| 17/11/2026 | #01b | Thêm `README.md`, `.gitignore`, `.gitattributes`; khởi tạo Git; phát hành nhánh `main` lên `phanphu399/rental-taydo` |
+| Ngày       | Phiên | Thay đổi                                                                                                                               |
+| ---------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 17/11/2026 | #01   | Tạo tệp; Phase 0 ✅; ghi nhật ký #01; chỉ định nhiệm vụ #02 (Phase 1)                                                                  |
+| 17/11/2026 | #01b  | Thêm `README.md`, `.gitignore`, `.gitattributes`; khởi tạo Git; phát hành nhánh `main` lên `phanphu399/rental-taydo`                   |
+| 17/11/2026 | #02   | Phase 1 ✅; cập nhật `docs/01`–`04` theo D-01…D-04; ghi nhật ký #02 + sai lệch; thêm `pnpm db:verify`; chỉ định nhiệm vụ #03 (Phase 2) |

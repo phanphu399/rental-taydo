@@ -1,0 +1,45 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "stream",
+  "globalEnv": [
+    "NODE_ENV",
+    "DATABASE_URL",
+    "REDIS_URL",
+    "LOG_LEVEL",
+    "OBFUSCATION_SALT",
+    "PHONE_HASH_PEPPER",
+    "PII_ENCRYPTION_KEY",
+    "NEXT_PUBLIC_API_URL",
+    "NEXT_PUBLIC_MEDIA_URL",
+    "NEXT_PUBLIC_MAP_TILE_URL",
+    "NEXT_PUBLIC_MAP_STYLE_URL",
+    "NEXT_PUBLIC_SITE_URL",
+    "VITE_API_URL"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "lint": {
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
+    "test:security": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    }
+  }
+}
