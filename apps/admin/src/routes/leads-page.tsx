@@ -16,7 +16,7 @@ import {
   type LeadStatus,
   type TtlScanResult,
 } from '../lib/api';
-import { useAuth } from '../hooks/use-auth';
+import { useAuthContext } from '../contexts/auth-context';
 import { useToast } from '../components/ui/toast';
 
 function formatVnd(amount: number | null | undefined): string {
@@ -69,7 +69,7 @@ function getStatusBadge(status: LeadStatus) {
 }
 
 export function LeadsPage() {
-  const { user } = useAuth();
+  const { user } = useAuthContext();
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as 'ALL' | 'NEW' | 'PROCESSING' | 'CLOSED_WON' | 'CLOSED_LOST') ?? 'ALL';
