@@ -1,8 +1,8 @@
 # AGENT_PROGRESS — Bảng điều khiển tiến độ & Nhật ký phiên
 
 > **Single Source of Truth** cho tiến độ dự án.
-> **Cập nhật lần cuối:** 17/11/2026 — Phiên #07 (Phase 6 ✅ Hoàn tất Toàn diện)
-> **Trạng thái tổng:** Phase 0 ✅ Hoàn thành · Phase 1 ✅ Hoàn thành · Phase 2 ✅ Hoàn thành · Phase 3 ✅ Hoàn thành · Phase 4 ✅ Hoàn thành · Phase 5 ✅ Hoàn thành · Phase 6 ✅ Hoàn thành (100% SẴN SÀNG RA MẮT PRODUCTION)
+> **Cập nhật lần cuối:** 18/11/2026 — Phiên #08 (Tái cấu trúc UI/UX Admin SaaS Portal & Sẵn sàng Live Demo)
+> **Trạng thái tổng:** Phase 0 ✅ Hoàn thành · Phase 1 ✅ Hoàn thành · Phase 2 ✅ Hoàn thành · Phase 3 ✅ Hoàn thành · Phase 4 ✅ Hoàn thành · Phase 5 ✅ Hoàn thành · Phase 6 ✅ Hoàn thành (100% PRODUCTION READY & DEMO LIVE)
 > **Quy tắc:** Mọi Agent phải đọc tệp này **đầu tiên** và cập nhật **cuối cùng** trong mỗi phiên.
 
 ---
@@ -1203,3 +1203,4 @@ Không ghi "đã test" chung chung. Phải có lệnh và kết quả.
 | 17/11/2026 | #05   | Phase 4 ✅ 100%: Checkpoint 1 (Media Pipeline Backend `627f844`: S3 presigned URL, BullMQ + Sharp EXIF strip, watermark SVG, audit log private doc; 39 security tests pass) & Checkpoint 2 (Admin CRM UI: Moderation Queue, Partners, Field Collection Wizard GPS 50m, Audit Logs & Hash Chain Verify); typecheck, lint, test:security, build xanh 100% |
 | 17/11/2026 | #06   | Phase 5 ✅ 100%: Cổng trưng bày khách hàng `apps/web` (Next.js 15 App Router, React 19, Tailwind) phong cách TroMoi: HeroSearch đa năng, Landmark trường ĐH Cần Thơ, Mosaic Gallery, Bảng chi phí & Hạng phòng UnitTable, ObfuscatedMap bảo mật 150m (Luật 2), Form ký gửi chủ nhà, SEO dynamic metadata/sitemap/robots/JSON-LD, DTO leak tests xanh 100% |
 | 17/11/2026 | #07   | Phase 6 ✅ 100%: Luồng chốt khách Lead CRM, Luật 5 Contact Reveal có Audit log trong transaction, TTL Scanner idempotent, Reverify listing, Admin Leads Page, Web Tra cứu yêu cầu, 98 tests API (16 files pass), full monorepo typecheck/lint/test/test:security/build/db:verify/audit:verify xanh 100% | SẴN SÀNG RA MẮT PRODUCTION |
+| 18/11/2026 | #08   | Tái cấu trúc UI/UX Admin Portal (`apps/admin`) chuẩn Linear/Shadcn UI: Hợp nhất 1 Sidebar cố định thu gọn/mở rộng (xóa lỗi 2 sidebar), Auth Guard redirect /login, Thẻ 1-click Quick Demo Login (Admin/Mod/Op/Collector), Dashboard KPI + Biểu đồ nhu cầu quận/trường ĐH, Split-view Moderation 5 tiêu chuẩn thực địa + Dual-Approval ≥ 10 tỷ (Luật 4), Hàng đợi Lead đếm ngược 24h + 1-click Claim, Form khảo sát thực địa GPS + Chip tiện ích, Rút gọn Hash Audit Copy, pass 100% typecheck/lint/build/security | Commit `b8b6fdc` |
