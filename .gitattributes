@@ -1,0 +1,21 @@
+# Chuẩn hóa xuống dòng: lưu LF trong kho, checkout theo hệ điều hành
+* text=auto eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Ảnh và tài liệu nhị phân
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.mp4 binary
+
+# Lockfile không diff để tránh nhiễu
+pnpm-lock.yaml -diff
