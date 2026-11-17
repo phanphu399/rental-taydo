@@ -5,6 +5,7 @@ import { useAuth } from './hooks/use-auth';
 import { AuditLogsPage } from './routes/audit-logs-page';
 import { DashboardPage } from './routes/dashboard-page';
 import { FieldCollectionPage } from './routes/field-collection-page';
+import { LeadsPage } from './routes/leads-page';
 import { LoginPage } from './routes/login-page';
 import { ModerationQueuePage } from './routes/moderation-queue-page';
 import { PartnersPage } from './routes/partners-page';
@@ -26,6 +27,7 @@ function AppShell() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard" element={<AdminLayout><DashboardPage /></AdminLayout>} />
+        <Route path="/leads" element={<AdminLayout><LeadsPage /></AdminLayout>} />
         <Route path="/moderation" element={<AdminLayout><ModerationQueuePage /></AdminLayout>} />
         <Route path="/partners" element={<AdminLayout><PartnersPage /></AdminLayout>} />
         <Route path="/field-collection" element={<AdminLayout><FieldCollectionPage /></AdminLayout>} />
@@ -42,6 +44,7 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
 
   const NAV: { label: string; href: string }[] = [
     { label: 'Tổng quan', href: '/dashboard' },
+    { label: 'Khách hàng (CRM)', href: '/leads' },
     { label: 'Kiểm duyệt tin', href: '/moderation' },
     { label: 'Nhập thực địa', href: '/field-collection' },
     { label: 'Đối tác', href: '/partners' },

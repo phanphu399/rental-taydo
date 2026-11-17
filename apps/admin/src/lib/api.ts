@@ -8,12 +8,16 @@ import type {
   AuditChainVerificationResult,
   AuditLogDto,
   AuthUser,
+  ContactRevealInput,
+  ContactRevealResponseDto,
   CreateListingInput,
   CreatePartnerInput,
   CreatePropertyInput,
   CreateUnitInput,
   DistrictDto,
   InternalListingDto,
+  LeadDetailDto,
+  LeadDto,
   ListingListResponse,
   ListingStatus,
   LoginInput,
@@ -30,8 +34,27 @@ import type {
   PropertyDuplicateCheckResult,
   PropertyUnitDto,
   ProvinceDto,
+  ReverifyListingInput,
+  TtlScanResult,
+  UpdateLeadStatusInput,
   WardDto,
+  LeadActivityDto,
+  LeadLostReason,
+  LeadStatus,
 } from '@rental-taydo/api-client';
+
+export type {
+  ContactRevealInput,
+  ContactRevealResponseDto,
+  LeadActivityDto,
+  LeadDetailDto,
+  LeadDto,
+  LeadLostReason,
+  LeadStatus,
+  ReverifyListingInput,
+  TtlScanResult,
+  UpdateLeadStatusInput,
+};
 
 export type * from '@rental-taydo/api-client';
 
@@ -322,6 +345,86 @@ export async function getAuditLogs(params: {
 
 export async function verifyAuditChain(): Promise<AuditChainVerificationResult> {
   return request<AuditChainVerificationResult>('/admin/audit-logs/verify-chain', {
+    method: 'POST',
+  });
+}
+
+// ─── Leads & CRM ─────────────────────────────────────────────────────────────
+
+export interface GetLeadsParams {
+  page?: number | undefined;
+  pageSize?: number | undefined;
+  status?: string | undefined;
+  claimedBy?: string | undefined;
+  provinceId?: string | undefined;
+  districtId?: string | undefined;
+  search?: string | undefined;
+}
+
+export async function getLeads(params: GetLeadsParams): Promise<{
+  data: LeadDto[];
+  meta: { total: number; totalPages: number; page: number; pageSize: number };
+}> {
+  const sp = new URLSearchParams();
+  if (params.page !== undefined) sp.set('page', String(params.page));
+  if (params.pageSize !== undefined) sp.set('pageSize', String(params.pageSize));
+  if (params.status) sp.set('status', params.status);
+  if (params.claimedBy) sp.set('claimedBy', params.claimedBy);
+  if (params.provinceId) sp.set('provinceId', params.provinceId);
+  if (params.districtId) sp.set('districtId', params.districtId);
+  if (params.search) sp.set('search', params.search);
+
+  const qs = sp.toString();
+  const res = await fetch(`${API_BASE}/api/v1/internal/leads${qs ? `?${qs}` : ''}`, {
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+    throw new ApiError(err.error?.code ?? 'FETCH_FAILED', err.error?.message ?? 'Lỗi tải danh sách lead', res.status);
+  }
+  return (await res.json()) as { data: LeadDto[]; meta: { total: number; totalPages: number; page: number; pageSize: number } };
+}
+
+export async function getLead(id: string): Promise<LeadDetailDto> {
+  return request<LeadDetailDto>(`/internal/leads/${id}`);
+}
+
+export async function claimLead(id: string): Promise<LeadDto> {
+  return request<LeadDto>(`/internal/leads/${id}/claim`, {
+    method: 'POST',
+  });
+}
+
+export async function releaseLead(id: string): Promise<LeadDto> {
+  return request<LeadDto>(`/internal/leads/${id}/release`, {
+    method: 'POST',
+  });
+}
+
+export async function revealContact(id: string, input: ContactRevealInput): Promise<ContactRevealResponseDto> {
+  return request<ContactRevealResponseDto>(`/internal/leads/${id}/contact-reveal`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateLeadStatus(id: string, input: UpdateLeadStatusInput): Promise<LeadDto> {
+  return request<LeadDto>(`/internal/leads/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function reverifyListing(id: string, input: ReverifyListingInput): Promise<InternalListingDto> {
+  return request<InternalListingDto>(`/internal/listings/${id}/reverify`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function scanListingTtl(): Promise<TtlScanResult> {
+  return request<TtlScanResult>('/internal/listings/scan-ttl', {
     method: 'POST',
   });
 }

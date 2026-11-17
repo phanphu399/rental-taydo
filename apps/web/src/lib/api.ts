@@ -885,3 +885,31 @@ export async function submitPublicLead(
     message: 'Đã nhận thông tin! Chuyên viên Tây Đô Rental tại Cần Thơ sẽ gọi hỗ trợ bạn ngay.',
   };
 }
+
+export interface PublicLeadLookupResult {
+  code: string;
+  status: string;
+  createdAt: string;
+  desiredViewingAt: string | null;
+  listingTitle: string | null;
+  listingSlug: string | null;
+}
+
+export async function lookupPublicLeadApi(
+  code: string,
+  phoneLast4: string,
+): Promise<PublicLeadLookupResult | null> {
+  const url = `${API_BASE}/public/leads/lookup`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code.trim(), phoneLast4: phoneLast4.trim() }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data: PublicLeadLookupResult };
+    return json.data;
+  } catch {
+    return null;
+  }
+}

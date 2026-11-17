@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import {
   listings,
   listingSlugHistory,
@@ -17,7 +17,7 @@ import type {
   ListingType,
 } from '@rental-taydo/shared-types';
 import type { ListingFilterInput } from '@rental-taydo/validation';
-import { DB } from '../common/database.module.js';
+import { DB, type DbExecutor } from '../common/database.module.js';
 import type { InternalListingListQuery } from './listings.schemas.js';
 
 export interface ListingCompleteRow {
@@ -827,5 +827,59 @@ export class ListingsRepository {
   async nextSequence(): Promise<number> {
     const [result] = await this.db.select({ value: count() }).from(listings);
     return Number(result?.value ?? 0) + 1;
+  }
+
+  async findExpiredPublished(now: Date, limit = 100, executor?: DbExecutor) {
+    const exec = executor ?? this.db;
+    return exec
+      .select()
+      .from(listings)
+      .where(
+        and(
+          eq(listings.status, 'PUBLISHED'),
+          lte(listings.expiresAt, now),
+          isNull(listings.deletedAt),
+        ),
+      )
+      .limit(limit);
+  }
+
+  async findStaleNeedsVerification(threshold: Date, limit = 100, executor?: DbExecutor) {
+    const exec = executor ?? this.db;
+    return exec
+      .select()
+      .from(listings)
+      .where(
+        and(
+          eq(listings.status, 'NEEDS_VERIFICATION'),
+          lte(listings.needsVerificationSince, threshold),
+          isNull(listings.deletedAt),
+        ),
+      )
+      .limit(limit);
+  }
+
+  async reverifyListing(
+    id: string,
+    newExpiresAt: Date,
+    verifiedBy: string,
+    executor?: DbExecutor,
+  ) {
+    const exec = executor ?? this.db;
+    const [row] = await exec
+      .update(listings)
+      .set({
+        status: 'PUBLISHED',
+        verifiedAt: new Date(),
+        verifiedBy,
+        expiresAt: newExpiresAt,
+        needsVerificationSince: null,
+        updatedAt: new Date(),
+        version: sql`${listings.version} + 1`,
+      })
+      .where(and(eq(listings.id, id), isNull(listings.deletedAt)))
+      .returning();
+
+    return row ?? null;
   }
 }

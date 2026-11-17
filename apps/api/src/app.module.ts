@@ -13,6 +13,7 @@ import { StepUpGuard } from './common/guards/step-up.guard.js';
 import { PublicSerializationInterceptor } from './common/interceptors/public-serialization.interceptor.js';
 import { GeoModule } from './geo/geo.module.js';
 import { HealthModule } from './health/health.module.js';
+import { LeadsModule } from './leads/leads.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MediaModule } from './media/media.module.js';
 import { ModerationModule } from './moderation/moderation.module.js';
@@ -37,6 +38,7 @@ import { UsersModule } from './users/users.module.js';
     ListingsModule,
     ModerationModule,
     MediaModule,
+    LeadsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

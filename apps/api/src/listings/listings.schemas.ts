@@ -51,6 +51,12 @@ export const internalListingListQuerySchema = z.object({
 });
 export type InternalListingListQuery = z.infer<typeof internalListingListQuerySchema>;
 
+export const reverifyListingSchema = z.object({
+  evidenceType: z.enum(['PHONE_CALL', 'ZALO_MESSAGE', 'FIELD_VISIT', 'OTHER']),
+  note: z.string().trim().min(5, 'Ghi chú xác minh tối thiểu 5 ký tự').max(1000),
+});
+export type ReverifyListingSchemaInput = z.infer<typeof reverifyListingSchema>;
+
 export function parseBody<TSchema extends z.ZodTypeAny>(
   schema: TSchema,
   body: unknown,

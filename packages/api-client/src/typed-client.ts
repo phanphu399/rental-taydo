@@ -365,3 +365,134 @@ export interface AuditChainVerificationResult {
   brokenHashes: number;
   checkedAt: string;
 }
+
+// ─── Leads & Contact Reveal (Phase 6, Law 5, BR-17, BR-18) ────────────────────
+
+export type LeadStatus =
+  | 'NEW'
+  | 'CLAIMED'
+  | 'CONTACTED'
+  | 'VIEWING_SCHEDULED'
+  | 'VIEWING_DONE'
+  | 'CLOSED_WON'
+  | 'CLOSED_LOST'
+  | 'DUPLICATE'
+  | 'SPAM';
+
+export type LeadChannel = 'PHONE' | 'ZALO' | 'SMS';
+
+export type LeadLostReason =
+  | 'NO_RESPONSE'
+  | 'NO_DEMAND'
+  | 'PRICE_TOO_HIGH'
+  | 'LOCATION_UNSUITABLE'
+  | 'RENTED_BY_OTHER'
+  | 'DUPLICATE'
+  | 'SPAM'
+  | 'OTHER';
+
+export interface LeadDto {
+  id: string;
+  code: string;
+  listingId: string;
+  listingTitle?: string | null | undefined;
+  listingCode?: string | null | undefined;
+  propertyId: string;
+  unitId?: string | null | undefined;
+  customerName: string;
+  customerPhoneMasked: string;
+  customerPhoneLast4: string;
+  preferredContactChannel: LeadChannel;
+  message: string | null;
+  desiredViewingAt: string | null;
+  status: LeadStatus;
+  source: string;
+  provinceId: string;
+  districtId: string | null;
+  claimedBy: string | null;
+  claimedByName?: string | null | undefined;
+  claimedAt: string | null;
+  claimExpiresAt: string | null;
+  isClaimExpired?: boolean | undefined;
+  firstContactedAt: string | null;
+  viewingScheduledAt: string | null;
+  viewingCompletedAt: string | null;
+  closedAt: string | null;
+  closedReason: string | null;
+  lostReason: LeadLostReason | null;
+  dealValue: number | null;
+  expectedCommission: number | null;
+  actualCommission: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeadActivityDto {
+  id: string;
+  leadId: string;
+  actorId: string | null;
+  actorName?: string | null | undefined;
+  actorRole: string | null;
+  type: string;
+  content: string | null;
+  metadata: Record<string, unknown>;
+  isSystem: boolean;
+  createdAt: string;
+}
+
+export interface LeadDetailDto extends LeadDto {
+  activities: LeadActivityDto[];
+  partnerSummary?: {
+    id: string;
+    displayName: string;
+    type: string;
+  } | null | undefined;
+  propertySummary?: {
+    id: string;
+    publicAddress: string;
+  } | null | undefined;
+}
+
+export interface ContactRevealInput {
+  reason: string;
+  fields?: Array<'OWNER_PHONE' | 'BROKER_PHONE' | 'EXACT_ADDRESS' | 'COMMISSION'> | undefined;
+}
+
+export interface ContactRevealResponseDto {
+  leadId: string;
+  partnerId: string;
+  ownerPhone?: string | undefined;
+  brokerPhone?: string | undefined;
+  customerPhone?: string | undefined;
+  exactAddress?: string | undefined;
+  commission?: {
+    commissionType?: string | null | undefined;
+    commissionValue?: number | null | undefined;
+    commissionMinAmount?: number | null | undefined;
+    commissionNote?: string | null | undefined;
+  } | undefined;
+  revealedAt: string;
+}
+
+export interface UpdateLeadStatusInput {
+  status: LeadStatus;
+  dealValue?: number | undefined;
+  actualCommission?: number | undefined;
+  lostReason?: LeadLostReason | undefined;
+  note?: string | undefined;
+}
+
+export interface ReverifyListingInput {
+  evidenceType: 'PHONE_CALL' | 'ZALO_MESSAGE' | 'FIELD_VISIT' | 'OTHER';
+  note: string;
+}
+
+export interface TtlScanResult {
+  scannedAt: string;
+  expiredCount: number;
+  archivedCount: number;
+  details: {
+    expiredListingIds: string[];
+    archivedListingIds: string[];
+  };
+}

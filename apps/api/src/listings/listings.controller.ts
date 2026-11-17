@@ -19,8 +19,10 @@ import {
   createListingSchema,
   internalListingListQuerySchema,
   parseBody,
+  reverifyListingSchema,
 } from './listings.schemas.js';
 import { ListingsService } from './listings.service.js';
+import { ListingsTtlService, type TtlScanResult } from './listings-ttl.service.js';
 import type { InternalListingDto } from './listings.types.js';
 
 function assertUuid(value: string): string {
@@ -30,7 +32,10 @@ function assertUuid(value: string): string {
 
 @Controller('internal/listings')
 export class ListingsController {
-  constructor(@Inject(ListingsService) private readonly listingsService: ListingsService) {}
+  constructor(
+    @Inject(ListingsService) private readonly listingsService: ListingsService,
+    @Inject(ListingsTtlService) private readonly ttlService: ListingsTtlService,
+  ) {}
 
   @Get()
   @Permissions('listing:read:internal')
@@ -81,6 +86,33 @@ export class ListingsController {
     @Req() request: FastifyRequest,
   ): Promise<ApiResponse<InternalListingDto, null>> {
     const data = await this.listingsService.submit(actor, assertUuid(id), requestContext(request));
+    return { data, meta: null };
+  }
+
+  @Post(':id/reverify')
+  @Permissions('listing:approve')
+  async reverify(
+    @CurrentUser() actor: RequestUser,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+  ): Promise<ApiResponse<InternalListingDto, null>> {
+    const input = parseBody(reverifyListingSchema, body);
+    const data = await this.ttlService.reverify(
+      actor,
+      assertUuid(id),
+      input,
+      requestContext(request),
+    );
+    return { data, meta: null };
+  }
+
+  @Post('scan-ttl')
+  @Permissions('listing:approve')
+  async scanTtl(
+    @Req() request: FastifyRequest,
+  ): Promise<ApiResponse<TtlScanResult, null>> {
+    const data = await this.ttlService.scanTtl(requestContext(request));
     return { data, meta: null };
   }
 }

@@ -16,6 +16,7 @@ export function Navbar() {
     { label: 'Mặt bằng kinh doanh', href: '/phong-tro?category=COMMERCIAL_SPACE' },
     { label: 'Nhà bán', href: '/phong-tro?category=SALE_TRANSFER' },
     { label: 'Gần trường ĐH', href: '/#dai-hoc' },
+    { label: 'Tra cứu yêu cầu', href: '/tra-cuu' },
   ];
 
   return (
