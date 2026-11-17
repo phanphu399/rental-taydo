@@ -59,6 +59,7 @@ const COLLECTOR: readonly Permission[] = [
   'property:update:own',
   'partner:create',
   'partner:read:masked',
+  'partner:update',
   'media:upload',
   'media:delete:own',
 ];

@@ -13,6 +13,10 @@ import { StepUpGuard } from './common/guards/step-up.guard.js';
 import { PublicSerializationInterceptor } from './common/interceptors/public-serialization.interceptor.js';
 import { GeoModule } from './geo/geo.module.js';
 import { HealthModule } from './health/health.module.js';
+import { ListingsModule } from './listings/listings.module.js';
+import { ModerationModule } from './moderation/moderation.module.js';
+import { PartnersModule } from './partners/partners.module.js';
+import { PropertiesModule } from './properties/properties.module.js';
 import { UsersModule } from './users/users.module.js';
 
 /**
@@ -27,6 +31,10 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     UsersModule,
     GeoModule,
+    PartnersModule,
+    PropertiesModule,
+    ListingsModule,
+    ModerationModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

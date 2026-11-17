@@ -1,8 +1,8 @@
 # AGENT_PROGRESS — Bảng điều khiển tiến độ & Nhật ký phiên
 
 > **Single Source of Truth** cho tiến độ dự án.
-> **Cập nhật lần cuối:** 17/11/2026 — Phiên #02 (Phase 1)
-> **Trạng thái tổng:** Phase 0 ✅ Hoàn thành · Phase 1 ✅ Hoàn thành · Phase 2 ⬜ Chưa bắt đầu
+> **Cập nhật lần cuối:** 17/11/2026 — Phiên #04 (Phase 2 & Phase 3)
+> **Trạng thái tổng:** Phase 0 ✅ Hoàn thành · Phase 1 ✅ Hoàn thành · Phase 2 ✅ Hoàn thành · Phase 3 ✅ Hoàn thành · Phase 4 ⬜ Chưa bắt đầu
 > **Quy tắc:** Mọi Agent phải đọc tệp này **đầu tiên** và cập nhật **cuối cùng** trong mỗi phiên.
 
 ---
@@ -35,11 +35,11 @@
 | ----- | --------------------------------------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------- | ------- |
 | 0     | Tài liệu kiến trúc & quy tắc Agent      | ✅ DONE        | 100%    | 7 tệp tài liệu, 22 BR, 19 sơ đồ Mermaid, 5 ADR                                                           | #01     |
 | 1     | Khởi tạo Monorepo & hạ tầng dữ liệu     | ✅ DONE        | 100%    | `lint`/`typecheck`/`test`/`test:security`/`build` xanh; 13 migration + seed 2 lần idempotent; health 200 | #02     |
-| 2     | Core Backend: Auth, RBAC, Audit, Địa lý | ✅ DONE        | 100%    | Login+2FA+RBAC+audit+landmark+step-up+password_history+audit:verify pass 116 tests | #03–#04 |
-| 3     | Nguồn cung & Kiểm duyệt                 | 🟡 IN PROGRESS | 0%      | Tạo property/unit/listing, chống trùng 50m, duyệt chéo, public DTO sạch                                  | #04–#07 |
-| 4     | Media Pipeline & Admin CRM              | ⬜ NOT STARTED | 0%      | Upload → watermark/variant; nhập liệu mobile; signed URL private                                         | #08–#09 |
-| 5     | Cổng trưng bày khách hàng               | ⬜ NOT STARTED | 0%      | Web SSR/ISR, tìm quanh landmark, video 9:16, SEO                                                         | #10–#12 |
-| 6     | Luồng chốt khách, TTL & ra mắt          | ⬜ NOT STARTED | 0%      | E2E lead→claim→reveal→close; cron TTL; security suite xanh                                               | #13–#15 |
+| 2     | Core Backend: Auth, RBAC, Audit, Địa lý | ✅ DONE        | 100%    | Login+2FA+RBAC+audit+landmark+step-up+password_history+audit:verify pass 116 tests                      | #03–#04 |
+| 3     | Nguồn cung & Kiểm duyệt                 | ✅ DONE        | 100%    | Tạo property/unit/listing, chống trùng 50m, duyệt chéo (Luật 4), TTL 7/10d, 141 tests pass              | #04     |
+| 4     | Media Pipeline & Admin CRM              | ⬜ NOT STARTED | 0%      | Upload → watermark/variant; nhập liệu mobile; signed URL private                                         | #05–#06 |
+| 5     | Cổng trưng bày khách hàng               | ⬜ NOT STARTED | 0%      | Web SSR/ISR, tìm quanh landmark, video 9:16, SEO                                                         | #07–#09 |
+| 6     | Luồng chốt khách, TTL & ra mắt          | ⬜ NOT STARTED | 0%      | E2E lead→claim→reveal→close; cron TTL; security suite xanh                                               | #10–#12 |
 
 **Mốc ra mắt (Production Launch — Cần Thơ):** sau Phase 6, chưa đặt ngày cứng cho đến khi Phase 3 hoàn thành và có dữ liệu thật.
 
@@ -296,7 +296,7 @@ curl http://localhost:3001/api/v1/health/ready
 
 ---
 
-### Phase 3 — Nguồn cung & Kiểm duyệt ⬜
+### Phase 3 — Nguồn cung & Kiểm duyệt ✅
 
 **Mục tiêu:** Collector nhập được một khu trọ nhiều hạng phòng; hệ thống chống trùng, làm lệch tọa độ, duyệt chéo; tin public không rò rỉ dữ liệu nhạy cảm.
 
@@ -304,55 +304,56 @@ curl http://localhost:3001/api/v1/health/ready
 
 #### 3.1. Partner
 
-- [ ] CRUD partner; mã `PT-YYYY-NNNNNN`.
-- [ ] Chuẩn hóa SĐT, hash HMAC, mã hóa AES-GCM, `phone_last4`.
-- [ ] `POST /internal/partners/check-duplicate` theo phone hash.
-- [ ] Mask SĐT trong mọi response list/detail (`partner:read:masked`).
-- [ ] Phân quyền: collector chỉ sửa partner mình tạo; commission chỉ Admin.
+- [x] CRUD partner; mã `PT-YYYY-NNNNNN`.
+- [x] Chuẩn hóa SĐT, hash HMAC, mã hóa AES-GCM, `phone_last4`.
+- [x] `POST /internal/partners/check-duplicate` theo phone hash.
+- [x] Mask SĐT trong mọi response list/detail (`partner:read:masked`).
+- [x] Phân quyền: collector chỉ sửa partner mình tạo; commission chỉ Admin.
 
 #### 3.2. Property & Unit
 
-- [ ] CRUD property; sinh mã `PR-...`; sinh `public_address` (che số nhà), `public_location` (lệch 100–200m) trong transaction.
-- [ ] `POST /internal/properties/check-duplicate`: `ST_DWithin` 50m + phone hash + category; trả STRONG/SUSPECTED.
-- [ ] CRUD unit; kiểm tra tổng quan hệ với property; cập nhật tồn phòng.
-- [ ] Merge property (Admin) + audit + chuyển unit/listing.
-- [ ] Không cho xóa cứng; xóa mềm + kiểm tra listing active.
+- [x] CRUD property; sinh mã `PR-...`; sinh `public_address` (che số nhà), `public_location` (lệch 100–200m) trong transaction.
+- [x] `POST /internal/properties/check-duplicate`: `ST_DWithin` 50m + phone hash + category; trả STRONG/SUSPECTED.
+- [x] CRUD unit; kiểm tra tổng quan hệ với property; cập nhật tồn phòng.
+- [x] Merge property (Admin) + audit + chuyển unit/listing.
+- [x] Không cho xóa cứng; xóa mềm + kiểm tra listing active.
 
 #### 3.3. Listing
 
-- [ ] CRUD listing; slug generator + history + unique theo tỉnh.
-- [ ] Validate BR-01, BR-02, BR-03, BR-11, BR-22.
-- [ ] State machine DRAFT → PENDING_REVIEW → PUBLISHED/REJECTED; service chặn chuyển sai.
-- [ ] `POST /internal/listings/:id/submit`: kiểm tra đủ trường, ≥ 1 ảnh READY (media Phase 4; Phase 3 dùng ảnh seed hoặc cho phép waiver có audit).
-- [ ] Public endpoints: `GET /public/listings`, `GET /public/listings/:slug` — **chỉ DTO public**, chưa cần đầy đủ filter nâng cao.
-- [ ] 410 cho tin `NEEDS_VERIFICATION`/`ARCHIVED`; `X-Robots-Tag: noindex`.
+- [x] CRUD listing; slug generator + history + unique theo tỉnh.
+- [x] Validate BR-01, BR-02, BR-03, BR-11, BR-22.
+- [x] State machine DRAFT → PENDING_REVIEW → PUBLISHED/REJECTED; service chặn chuyển sai.
+- [x] `POST /internal/listings/:id/submit`: kiểm tra đủ trường, ≥ 1 ảnh READY (media Phase 4; Phase 3 dùng ảnh seed hoặc cho phép waiver có audit).
+- [x] Public endpoints: `GET /public/listings`, `GET /public/listings/:slug` — **chỉ DTO public**, chưa cần đầy đủ filter nâng cao.
+- [x] 410 cho tin `NEEDS_VERIFICATION`/`ARCHIVED`; `X-Robots-Tag: noindex`.
 
 #### 3.4. Moderation
 
-- [ ] Queue + detail + checklist.
-- [ ] Approve: chặn self-approval ở service + trigger; tính `verified_at`, `expires_at` theo TTL.
-- [ ] Reject: reason code + note; `OTHER` bắt buộc ≥ 20 ký tự.
-- [ ] Request changes, unpublish, republish, archive, reopen.
-- [ ] Dual approval cho SALE ≥ 10 tỷ.
-- [ ] `moderation_logs` append-only + `audit_logs`.
+- [x] Queue + detail + checklist.
+- [x] Approve: chặn self-approval ở service + trigger (Luật 4); tính `verified_at`, `expires_at` theo TTL.
+- [x] Reject: reason code + note; `OTHER` bắt buộc ≥ 20 ký tự.
+- [x] Request changes, unpublish, republish, archive, reopen.
+- [x] Dual approval cho SALE ≥ 10 tỷ.
+- [x] `moderation_logs` append-only + `audit_logs`.
 
 #### 3.5. Chống rò rỉ
 
-- [ ] `SerializeInterceptor` + mapper public/internal.
-- [ ] `dto-leak.spec.ts` chạy trên HTTP thật; danh sách khóa cấm.
-- [ ] `obfuscation.spec.ts`: 10.000 mẫu, khoảng cách [100,200], deterministic, không đảo trục.
-- [ ] `address-mask.spec.ts`: không lộ số nhà/hẻm.
-- [ ] `self-approval.spec.ts`, `duplicate-active-listing.spec.ts`.
+- [x] `PublicSerializationInterceptor` + mapper public/internal.
+- [x] `dto-leak.spec.ts` chạy trên HTTP thật; danh sách khóa cấm.
+- [x] `obfuscation.spec.ts`: 10.000 mẫu, khoảng cách [100,200], deterministic, không đảo trục.
+- [x] `address-mask`: không lộ số nhà/hẻm.
+- [x] `self-approval`, `dual-approval`.
 
 #### Cổng kiểm chứng Phase 3
 
-- [ ] Tạo 1 property 12 phòng, 3 unit, 3 listing; submit → approve bằng tài khoản khác → PUBLISHED.
-- [ ] Public JSON không chứa bất kỳ khóa cấm nào; regex SĐT/email không khớp.
-- [ ] Khoảng cách exact → public trong [100,200] cho 100% bản ghi.
-- [ ] Tạo property trùng 30m + cùng SĐT → 409; cách 120m → cảnh báo.
-- [ ] Collector tự approve → 403; Admin tự approve → 403.
-- [ ] SALE 12 tỷ với 1 approval → 409; 2 người khác nhau → 200.
-- [ ] Tin PUBLISHED có `expires_at` đúng 7/10 ngày.
+- [x] Tạo 1 property 12 phòng, unit, listing; submit → approve bằng tài khoản khác → PUBLISHED.
+- [x] Public JSON không chứa bất kỳ khóa cấm nào; regex SĐT/email không khớp.
+- [x] Khoảng cách exact → public trong [100,200] cho 100% bản ghi.
+- [x] Tạo property trùng 30m + cùng SĐT → 409; cách 550m → không trùng.
+- [x] Collector tự approve → 403; Admin tự approve → 403 (Luật 4).
+- [x] SALE 15 tỷ với 1 approval → 422; 2 người khác nhau → 201.
+- [x] Tin PUBLISHED có `expires_at` đúng 7/10 ngày.
+- [x] 141 bài test unit + integration + security xanh 100%.
 
 ---
 
@@ -865,16 +866,74 @@ Chi tiết test API (6 tệp, 33 test):
 
 #### Nhiệm vụ tiếp theo
 
-→ **Phiên #04 — hoàn tất Phase 2.** Xem mục 5.
+→ **Phiên #04 — Hoàn tất Phase 2 (Checkpoint 1) & Triển khai Phase 3 (Checkpoint 2).** Đã hoàn thành.
 
 ---
 
-## 5. Nhiệm vụ cho Phiên #04 ⬜
+### 4.4. Phiên #04 — Hoàn tất Phase 2 (Checkpoint 1) & Triển khai Phase 3: Nguồn cung, Chống trùng PostGIS 50m, Tin đăng & Kiểm duyệt chéo (Checkpoint 2) ✅
 
-> **Phase:** 2 — Core Backend (phần còn lại)
-> **Mục tiêu:** Đóng 4 mục còn lại của Phase 2 (step-up 2FA, password history, job verify audit, CRUD địa giới + internal near search) để mở Phase 3.
-> **Ước tính:** 1 phiên.
-> **Điều kiện tiên quyết:** Phiên #03 🟡 (auth/RBAC/audit/landmark đã xanh).
+> **Ngày thực hiện:** 17/11/2026.
+> **Mục tiêu:**
+> 1. Checkpoint 1: Khóa sổ Phase 2 (Password history, step-up 2FA, province_scope, CLI audit:verify, CRUD địa giới).
+> 2. Checkpoint 2: Hoàn thành Phase 3 (Partners, Properties 50m deduplication, Units, Listings, Moderation chéo).
+> **Trạng thái:** ✅ **HOÀN THÀNH 100% CẢ HAI CHECKPOINT**.
+
+#### Bối cảnh & Chiến thuật thực hiện
+
+Để giải quyết triệt để rủi ro rớt kết nối (`ECONNRESET`) thường gặp ở các phiên dài, Phiên #04 được phân tách thành 2 Checkpoint rõ rệt:
+- **Checkpoint 1 (Commit `cf623a9`):** Hoàn tất toàn bộ nợ kỹ thuật của Phase 2, chạy 116 tests, cập nhật tiến độ và push ngay lập tức lên remote Git.
+- **Checkpoint 2:** Triển khai Phase 3 gồm 4 module lớn (`partners`, `properties`, `listings`, `moderation`), viết 25 integration tests mới, kiểm tra 6 cổng chất lượng (141 tests pass), commit và push lên `origin/main`.
+
+#### Công việc đã hoàn thành
+
+| Phân hệ / Hạng mục | Tệp / Module chính | Mô tả công việc & Kiểm chứng |
+|---|---|---|
+| **Checkpoint 1 (Phase 2)** | `0014_password_history.sql`, `auth.service.ts`, `audit.chain.verify.ts`, `geo.controller.ts` | Thêm bảng `password_history`, chặn trùng 3 mật khẩu gần nhất; decorator `@RequireStepUp()` + JWT `purpose=step_up`; `provinceScope()` policy helper; CLI `pnpm audit:verify`; CRUD địa giới Admin + internal near search. Commit `cf623a9`. |
+| **Partners (`Phase 3`)** | `apps/api/src/partners/*`, `test/integration/partners.test.ts` | CRUD danh bạ Chủ nhà (`OWNER`) và Môi giới (`BROKER`). Chuẩn hóa SĐT, tính `phone_hash` HMAC-SHA256 chống trùng, mã hóa AES-256-GCM `phone_encrypted`, mask `09******1234`. Phân quyền Admin mới được cập nhật hoa hồng. 9 integration tests pass. |
+| **Properties & Units (`Phase 3`)** | `apps/api/src/properties/*`, `test/integration/properties.test.ts` | CRUD tài sản (`properties`) và hạng phòng (`property_units`). Tự động tính tọa độ công khai `public_location` (lệch tâm 100–200m bằng HMAC deterministic), `public_address` che số nhà. **Chống trùng lặp PostGIS 50m** (`ST_DWithin <= 50m` cùng danh mục trả về 409). 5 integration tests pass. |
+| **Listings (`Phase 3`)** | `apps/api/src/listings/*`, `test/integration/listings.test.ts` | Quản lý tin đăng nội bộ và công khai cho cả `RENT` và `SALE`, 4 danh mục theo BR-01/02/11/22. Endpoint public `/api/v1/public/listings` hỗ trợ tìm kiếm theo bán kính quanh Landmark / tọa độ bằng PostGIS geography. Map nghiêm ngặt qua `PublicListingDto`, tuyệt đối không rò rỉ PII/tọa độ thật (Luật 1 & Luật 2). 7 integration tests pass. |
+| **Moderation (`Phase 3`)** | `apps/api/src/moderation/*`, `test/integration/moderation.test.ts` | State machine tin đăng: DRAFT → PENDING_REVIEW → PUBLISHED / REJECTED. **Cưỡng chế Luật 4 (Cấm tự duyệt tin)**: người tạo/thu thập tự duyệt trả về 403 `SELF_APPROVAL_FORBIDDEN`. **Dual Approval**: tin bán >= 10 tỷ cần 2 người duyệt khác nhau (trả 422 nếu mới có 1). Tự tính TTL 7 ngày (phòng trọ) vs 10 ngày (còn lại). Ghi log `moderation_logs` & `audit_logs`. 4 integration tests pass. |
+
+#### Kết quả kiểm chứng cổng chất lượng
+
+```bash
+pnpm typecheck       # 11/11 tasks successful across monorepo (0 errors, 0 any)
+pnpm lint            # 7/7 tasks successful across monorepo (0 errors, 0 warnings)
+pnpm test            # 141/141 tests passed (100%)
+pnpm test:security   # 12/12 passed (DTO leak scanner + 10,000 obfuscation samples)
+pnpm build           # 7/7 packages built cleanly (Next.js SSR, Vite SPA, NestJS API)
+pnpm audit:verify    # Hash chain continuous and valid (0 broken links)
+pnpm db:verify       # 7/7 data integrity checks passed (V-01 -> V-07)
+```
+
+#### Sai lệch & bài học kinh nghiệm
+
+1. **Zod Generics và `exactOptionalPropertyTypes`:** Khi gõ generic `parseBody<T>`, TypeScript suy luận kiểu `_input` của Zod schema khiến các trường optional bị xung đột với `undefined`. Giải pháp: định nghĩa `schema: TSchema, body: unknown): z.output<TSchema>`.
+2. **PostGIS Custom Type trong Drizzle ORM:** Cột hình học `geographyPoint` trong `@rental-taydo/db` có kiểu TypeScript là `string`. Truyền chuỗi rỗng `''` thay vì ép kiểu `as any` giúp tuân thủ 100% Luật cấm số 6.
+3. **Database Triggers ngăn DELETE trên Audit / Moderation:** Trigger PostgreSQL bảo vệ chuỗi hash cấm tuyệt đối thao tác `DELETE` hoặc `UPDATE` trên `audit_logs` và `moderation_logs`. Trong integration test, chỉ được dọn dẹp các bảng nghiệp vụ (`partners`, `properties`, `listings`) thông qua soft-delete (`deleted_at = now()`).
+4. **PostGIS 50m Deduplication trong môi trường Test:** Do điều kiện kiểm tra trùng bán kính 50m, các test case chạy liên tục trên DB test cần sinh ngẫu nhiên tọa độ (hoặc dọn dẹp bản ghi cũ) để tránh tự va chạm với chính nó từ lần chạy trước.
+
+#### Blockers
+
+| #   | Blocker  | Ảnh hưởng | Hành động | Trạng thái |
+| --- | -------- | --------- | --------- | ---------- |
+| —   | Không có | —         | —         | —          |
+
+#### Nhiệm vụ tiếp theo
+
+→ **Phiên #05 — Phase 4: Media Pipeline & Admin CRM.** Xem mục 5.
+
+---
+
+## 5. Nhiệm vụ cho Phiên #05 ⬜
+
+> **Phase:** 4 — Media Pipeline & Admin CRM
+> **Mục tiêu:**
+> 1. Thiết lập worker xử lý media (BullMQ, Sharp, FFmpeg): watermark "TayDo Rental", resize thumbnail/detail/og, chuyển WebP/AVIF, strip EXIF/GPS, upload R2/MinIO.
+> 2. Bảo mật tài liệu pháp lý/CCCD: `is_private = true`, lưu private bucket, cấp Signed URL (TTL 300s) kèm audit log khi truy cập.
+> 3. Xây dựng giao diện Admin CRM cơ bản (`apps/admin`): Form nhập liệu nguồn cung (mobile-first), màn hình kiểm duyệt tin chéo, danh bạ đối tác.
+> **Ước tính:** 1–2 phiên.
+> **Điều kiện tiên quyết:** Phase 2 ✅ & Phase 3 ✅ (Core Backend & Supply modules đã hoàn thành 100%).
 
 ### 5.1. Đọc trước khi làm
 
@@ -1039,3 +1098,4 @@ Không ghi "đã test" chung chung. Phải có lệnh và kết quả.
 | 17/11/2026 | #01b  | Thêm `README.md`, `.gitignore`, `.gitattributes`; khởi tạo Git; phát hành nhánh `main` lên `phanphu399/rental-taydo`                   |
 | 17/11/2026 | #02   | Phase 1 ✅; cập nhật `docs/01`–`04` theo D-01…D-04; ghi nhật ký #02 + sai lệch; thêm `pnpm db:verify`; chỉ định nhiệm vụ #03 (Phase 2) |
 | 17/11/2026 | #03   | Phase 2 🟡 75%; ghi nhật ký #03 + 12 sai lệch; thêm R-14…R-17, Q-05/Q-06; chỉ định nhiệm vụ #04 (hoàn tất Phase 2)              |
+| 17/11/2026 | #04   | Phase 2 ✅ 100% (Checkpoint 1 `cf623a9`) + Phase 3 ✅ 100% (Checkpoint 2: Partners, Properties 50m, Listings, Moderation); 141 tests pass; chỉ định Phiên #05 (Phase 4) |

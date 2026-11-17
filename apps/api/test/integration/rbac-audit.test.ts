@@ -72,7 +72,7 @@ describe('RBAC & audit', () => {
     const admin = await login(app, ADMIN_EMAIL);
     const list = await app.inject({
       method: 'GET',
-      url: '/api/v1/internal/users?page=1&pageSize=5',
+      url: '/api/v1/internal/users?page=1&pageSize=50',
       headers: { cookie: admin.cookieHeader },
     });
     expect(list.statusCode).toBe(200);

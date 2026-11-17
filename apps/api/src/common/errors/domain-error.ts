@@ -97,4 +97,43 @@ export const DomainErrors = {
   publicDtoLeak(field: string): DomainError {
     return new DomainError('PUBLIC_DTO_LEAK', 'Phản hồi chứa trường nội bộ.', 500, { field });
   },
+
+  // --- Phase 3: Nguồn cung & Kiểm duyệt (docs/01, docs/02, AGENTS.md) ---
+  selfApprovalForbidden(): DomainError {
+    return new DomainError(
+      'SELF_APPROVAL_FORBIDDEN',
+      'Người thu thập nguồn không được tự duyệt tin của chính mình (Luật 4).',
+      403,
+    );
+  },
+  dualApprovalRequired(): DomainError {
+    return new DomainError(
+      'DUAL_APPROVAL_REQUIRED',
+      'Giao dịch chuyển nhượng từ 10 tỷ yêu cầu người duyệt thứ hai độc lập.',
+      422,
+    );
+  },
+  duplicateProperty(details: Record<string, unknown> | null = null): DomainError {
+    return new DomainError(
+      'DUPLICATE_PROPERTY',
+      'Phát hiện tài sản nghi vấn trùng lặp trong bán kính 50m.',
+      409,
+      details,
+    );
+  },
+  duplicateListingActive(): DomainError {
+    return new DomainError(
+      'DUPLICATE_ACTIVE_LISTING',
+      'Hạng phòng này đã có tin đăng đang hoạt động (BR-03).',
+      409,
+    );
+  },
+  invalidListingStatusTransition(from: string, to: string): DomainError {
+    return new DomainError(
+      'INVALID_STATUS_TRANSITION',
+      `Không thể chuyển trạng thái tin đăng từ ${from} sang ${to}.`,
+      422,
+      { from, to },
+    );
+  },
 } as const;

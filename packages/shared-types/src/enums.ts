@@ -37,6 +37,14 @@ export const ListingStatus = {
 } as const;
 export type ListingStatus = (typeof ListingStatus)[keyof typeof ListingStatus];
 
+export const ListingPriceUnit = {
+  PER_MONTH: 'PER_MONTH',
+  PER_MONTH_PER_PERSON: 'PER_MONTH_PER_PERSON',
+  TOTAL: 'TOTAL',
+  PER_M2: 'PER_M2',
+} as const;
+export type ListingPriceUnit = (typeof ListingPriceUnit)[keyof typeof ListingPriceUnit];
+
 export const PropertyCategory = {
   BOARDING_ROOM: 'BOARDING_ROOM',
   APARTMENT_HOUSE: 'APARTMENT_HOUSE',
@@ -44,6 +52,9 @@ export const PropertyCategory = {
   SALE_TRANSFER: 'SALE_TRANSFER',
 } as const;
 export type PropertyCategory = (typeof PropertyCategory)[keyof typeof PropertyCategory];
+
+export const ListingCategory = PropertyCategory;
+export type ListingCategory = PropertyCategory;
 
 export const PropertyStatus = {
   ACTIVE: 'ACTIVE',
