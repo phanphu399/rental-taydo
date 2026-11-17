@@ -2,10 +2,12 @@ import { Controller, Get, Inject, Res } from '@nestjs/common';
 import type { ApiResponse, HealthReport } from '@rental-taydo/shared-types';
 import type { FastifyReply } from 'fastify';
 
+import { Public } from '../common/decorators/access.decorators.js';
 import { getApiEnv } from '../config/env.js';
 import { HealthService } from './health.service.js';
 
 /** `GET /api/v1/health` — trạng thái tổng hợp; 503 khi có phụ thuộc lỗi. */
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(@Inject(HealthService) private readonly healthService: HealthService) {}

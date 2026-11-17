@@ -4,6 +4,7 @@ import {
   type ExceptionFilter,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
@@ -24,10 +25,20 @@ interface ErrorPayload {
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AllExceptionsFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const request = http.getRequest<FastifyRequest>();
     const reply = http.getResponse<FastifyReply>();
+
+    if (!(exception instanceof DomainError) && !(exception instanceof HttpException)) {
+      // Chỉ log nội bộ; response vẫn không lộ stack/tên bảng/câu SQL.
+      this.logger.error(
+        `Lỗi không xử lý tại ${request.method} ${request.url} (requestId=${request.id})`,
+        exception instanceof Error ? exception.stack : String(exception),
+      );
+    }
 
     const { status, code, message, details } = normalize(exception);
     const requestId = request.id;

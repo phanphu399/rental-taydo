@@ -32,4 +32,69 @@ export const DomainErrors = {
   ): DomainError {
     return new DomainError(code, message, 422, details);
   },
+  conflict(code: string, message: string): DomainError {
+    return new DomainError(code, message, 409);
+  },
+  internal(code: string, message: string): DomainError {
+    return new DomainError(code, message, 500);
+  },
+
+  // --- Xác thực (docs/03 mục 20.1) ---
+  unauthenticated(message = 'Vui lòng đăng nhập.'): DomainError {
+    return new DomainError('UNAUTHENTICATED', message, 401);
+  },
+  invalidCredentials(): DomainError {
+    return new DomainError('INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.', 401);
+  },
+  tokenExpired(): DomainError {
+    return new DomainError('TOKEN_EXPIRED', 'Phiên đăng nhập đã hết hạn.', 401);
+  },
+  mfaRequired(): DomainError {
+    return new DomainError('MFA_REQUIRED', 'Cần xác thực hai lớp.', 401);
+  },
+  mfaInvalid(message = 'Mã xác thực không đúng.'): DomainError {
+    return new DomainError('MFA_INVALID', message, 401);
+  },
+  csrfInvalid(): DomainError {
+    return new DomainError('CSRF_INVALID', 'Phiên không hợp lệ, vui lòng tải lại trang.', 403);
+  },
+  rateLimited(retryAfterSec: number): DomainError {
+    return new DomainError('RATE_LIMITED', 'Bạn thao tác quá nhanh, vui lòng thử lại sau.', 429, {
+      retryAfterSec,
+    });
+  },
+  accountLocked(until: Date): DomainError {
+    return new DomainError('ACCOUNT_LOCKED', 'Tài khoản tạm khóa do đăng nhập sai nhiều lần.', 423, {
+      lockedUntil: until.toISOString(),
+    });
+  },
+  accountInactive(): DomainError {
+    return new DomainError('ACCOUNT_INACTIVE', 'Tài khoản đã bị vô hiệu hóa.', 403);
+  },
+  mfaEnrollmentRequired(): DomainError {
+    return new DomainError(
+      'MFA_ENROLLMENT_REQUIRED',
+      'Vai trò của bạn bắt buộc bật xác thực hai lớp trước khi tiếp tục.',
+      403,
+    );
+  },
+
+  // --- RBAC & policy (docs/02 mục 4.4.3) ---
+  provinceScopeForbidden(): DomainError {
+    return new DomainError('PROVINCE_SCOPE_FORBIDDEN', 'Bạn không phụ trách tỉnh này.', 403);
+  },
+  userManageForbidden(message = 'Bạn không có quyền quản lý tài khoản này.'): DomainError {
+    return new DomainError('USER_MANAGE_FORBIDDEN', message, 403);
+  },
+  invalidRole(message = 'Vai trò không hợp lệ.'): DomainError {
+    return new DomainError('ROLE_INVALID', message, 422);
+  },
+
+  // --- Audit & hệ thống ---
+  auditWriteFailed(): DomainError {
+    return new DomainError('AUDIT_WRITE_FAILED', 'Không ghi được nhật ký kiểm toán.', 500);
+  },
+  publicDtoLeak(field: string): DomainError {
+    return new DomainError('PUBLIC_DTO_LEAK', 'Phản hồi chứa trường nội bộ.', 500, { field });
+  },
 } as const;

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import fastifyCookie from '@fastify/cookie';
 import fastifyCors from '@fastify/cors';
 import fastifyHelmet from '@fastify/helmet';
 import { NestFactory } from '@nestjs/core';
@@ -47,6 +48,11 @@ async function bootstrap(): Promise<void> {
   });
 
   await app.register(fastifyHelmet, { contentSecurityPolicy: false });
+  // Cookie phiên: HttpOnly + SameSite=Lax. `Secure` do controller quyết định theo NODE_ENV.
+  await app.register(fastifyCookie, {
+    secret: env.JWT_REFRESH_SECRET,
+    parseOptions: { sameSite: 'lax', path: '/' },
+  });
   await app.register(fastifyCors, {
     origin: env.CORS_ORIGINS,
     credentials: true,
