@@ -33,6 +33,21 @@ const CATEGORY_LABELS: Record<PropertyCategory, string> = {
   SALE_TRANSFER: 'Bán / Sang nhượng BĐS',
 };
 
+const QUICK_AMENITY_CHIPS = [
+  'Máy lạnh',
+  'Tủ lạnh',
+  'Máy giặt riêng',
+  'Gác lửng đúc',
+  'Thang máy',
+  'Wifi tốc độ cao',
+  'Giờ giấc tự do',
+  'Khóa cổng vân tay',
+  'Bãi giữ xe rộng',
+  'PCCC chuẩn & Chuông báo cháy',
+  'Không chung chủ',
+  'Đồng hồ điện nước riêng',
+];
+
 export function FieldCollectionPage() {
   const [step, setStep] = useState<number>(1);
   const [loading, setLoading] = useState(false);
@@ -901,6 +916,31 @@ export function FieldCollectionPage() {
                 onChange={(e) => { setListingArea(Number(e.target.value)); }}
                 className="mt-1 w-full rounded-card border border-ink-200 px-3 py-1.5 text-sm"
               />
+            </div>
+          </div>
+
+          {/* Chọn nhanh tiện ích dạng chip/tag */}
+          <div>
+            <label className="block text-xs font-medium text-ink-700 mb-1.5">
+              Chọn nhanh tiện ích thực địa (Bấm để tự động đưa vào mô tả)
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_AMENITY_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => {
+                    setListingDescription((prev) => {
+                      if (prev.includes(chip)) return prev;
+                      const suffix = prev.trim() ? `\n• ${chip}` : `• ${chip}`;
+                      return prev + suffix;
+                    });
+                  }}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800 transition"
+                >
+                  + {chip}
+                </button>
+              ))}
             </div>
           </div>
 

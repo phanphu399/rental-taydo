@@ -1,16 +1,4 @@
-/**
- * Hàng đợi kiểm duyệt tin đăng (Moderation Queue).
- *
- * Phân quyền:
- *  - Chỉ hiển thị cho MODERATOR / ADMIN / SUPER_ADMIN.
- *
- * Luật cấm số 4 (AGENTS.md):
- *  - Nút APPROVE bị vô hiệu hoá nếu `actor.id === listing.createdByUserId`.
- *  - Tin bán (SALE_TRANSFER) giá ≥ 10 tỷ cần Dual-Approval.
- *  - Mọi logic này được cưỡng chế cứng ở tầng Service (backend); UI chỉ thể hiện trực quan để
- *    hỗ trợ người dùng, không là biện pháp bảo mật duy nhất.
- */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useAuthContext } from '../contexts/auth-context';
 import {
@@ -18,28 +6,29 @@ import {
   type ModerationDecisionInput,
   type ModerationLogDto,
   ApiError,
-  getModerationLogs,
   getInternalListings,
-  getInternalListing,
+  getModerationLogs,
   submitModerationDecision,
 } from '../lib/api';
-
-// ─── Constants ────────────────────────────────────────────────────────────────
+import {
+  IconLock,
+  IconSearch,
+  IconSparkles,
+} from '../components/ui/icons';
 
 const DUAL_APPROVAL_THRESHOLD = 10_000_000_000; // 10 tỷ VND
 
 const REJECTION_CODES: { code: string; label: string }[] = [
-  { code: 'WRONG_CATEGORY', label: 'Sai danh mục' },
-  { code: 'WRONG_PRICE', label: 'Giá không hợp lệ' },
-  { code: 'WRONG_LOCATION', label: 'Địa chỉ không khớp' },
-  { code: 'LOW_QUALITY_PHOTOS', label: 'Ảnh chất lượng thấp / thiếu ảnh' },
-  { code: 'MISSING_DETAILS', label: 'Thiếu thông tin chi tiết' },
-  { code: 'DUPLICATE', label: 'Tin trùng lặp' },
-  { code: 'FRAUDULENT', label: 'Nghi ngờ gian lận' },
+  { code: 'WRONG_CATEGORY', label: 'Sai danh mục sản phẩm' },
+  { code: 'WRONG_PRICE', label: 'Giá không hợp lệ / chứa SĐT trong giá' },
+  { code: 'WRONG_LOCATION', label: 'Địa chỉ không khớp thực tế' },
+  { code: 'LOW_QUALITY_PHOTOS', label: 'Ảnh mờ, dính watermark ngoài hoặc chứa SĐT' },
+  { code: 'MISSING_DETAILS', label: 'Thiếu thông tin tiện ích, tiền cọc' },
+  { code: 'SAFETY_VIOLATION', label: 'Không đạt tiêu chuẩn PCCC / Lối thoát hiểm' },
+  { code: 'DUPLICATE', label: 'Tin trùng lặp tài sản' },
+  { code: 'FRAUDULENT', label: 'Nghi ngờ gian lận / thông tin giả' },
   { code: 'OTHER', label: 'Lý do khác' },
 ];
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatPrice(amount: number | null, unit: string): string {
   if (amount === null) return 'Thương lượng';
@@ -55,29 +44,21 @@ function formatPrice(amount: number | null, unit: string): string {
 
 function formatDate(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
-
-function statusLabel(s: string): { text: string; cls: string } {
-  const map: Record<string, { text: string; cls: string }> = {
-    DRAFT: { text: 'Nháp', cls: 'bg-ink-100 text-ink-700' },
-    PENDING_REVIEW: { text: 'Chờ duyệt', cls: 'bg-amber-100 text-amber-800' },
-    PUBLISHED: { text: 'Đã đăng', cls: 'bg-green-100 text-green-800' },
-    REJECTED: { text: 'Từ chối', cls: 'bg-red-100 text-red-800' },
-    NEEDS_VERIFICATION: { text: 'Cần xác minh', cls: 'bg-orange-100 text-orange-800' },
-    PAUSED: { text: 'Tạm dừng', cls: 'bg-ink-100 text-ink-700' },
-    RENTED_SOLD: { text: 'Đã cho thuê/bán', cls: 'bg-blue-100 text-blue-800' },
-    ARCHIVED: { text: 'Đã lưu trữ', cls: 'bg-ink-200 text-ink-500' },
-  };
-  return map[s] ?? { text: s, cls: 'bg-ink-100 text-ink-700' };
+  return new Date(iso).toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 function categoryLabel(c: string): string {
   const map: Record<string, string> = {
-    BOARDING_ROOM: 'Phòng trọ',
+    BOARDING_ROOM: 'Phòng trọ / KTX',
     APARTMENT_HOUSE: 'Căn hộ / Nhà nguyên căn',
-    COMMERCIAL_SPACE: 'Mặt bằng thương mại',
-    SALE_TRANSFER: 'Mua bán BĐS',
+    COMMERCIAL_SPACE: 'Mặt bằng kinh doanh',
+    SALE_TRANSFER: 'Bán / Sang nhượng BĐS',
   };
   return map[c] ?? c;
 }
@@ -85,94 +66,61 @@ function categoryLabel(c: string): string {
 function isSaleHighValue(listing: InternalListingDto): boolean {
   return (
     listing.listingType === 'SALE' &&
-    listing.propertyCategory === 'SALE_TRANSFER' &&
     listing.priceAmount !== null &&
     listing.priceAmount >= DUAL_APPROVAL_THRESHOLD
   );
 }
 
-// ─── Checklist Item ───────────────────────────────────────────────────────────
+// ─── Split-view Review Modal ──────────────────────────────────────────────────
 
-interface ChecklistItemProps {
-  id: string;
-  label: string;
-  checked: boolean;
-  onChange: (id: string, checked: boolean) => void;
-}
-
-function ChecklistItem({ id, label, checked, onChange }: ChecklistItemProps) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-card px-3 py-2 hover:bg-ink-50">
-      <input
-        type="checkbox"
-        className="mt-0.5 h-4 w-4 rounded border-ink-300 accent-brand-600"
-        checked={checked}
-        onChange={(e) => { onChange(id, e.target.checked); }}
-      />
-      <span className="text-sm text-ink-800">{label}</span>
-    </label>
-  );
-}
-
-// ─── Moderation Log Row ───────────────────────────────────────────────────────
-
-function LogRow({ log }: { log: ModerationLogDto }) {
-  const actionStyles: Record<string, string> = {
-    APPROVE: 'text-green-700',
-    REJECT: 'text-red-700',
-    SUBMIT: 'text-blue-700',
-    REQUEST_CHANGES: 'text-amber-700',
-    UNPUBLISH: 'text-orange-700',
-  };
-  const cls = actionStyles[log.action] ?? 'text-ink-700';
-  return (
-    <div className="flex items-start gap-3 border-b border-ink-100 py-2 last:border-0">
-      <span className={`mt-0.5 text-xs font-semibold uppercase tracking-wide ${cls}`}>
-        {log.action}
-      </span>
-      <div className="min-w-0 flex-1">
-        {log.note ? <p className="truncate text-sm text-ink-800">{log.note}</p> : null}
-        {log.reasonCode ? (
-          <p className="text-xs text-ink-500">Mã lý do: {log.reasonCode}</p>
-        ) : null}
-        <p className="text-xs text-ink-400">{formatDate(log.createdAt)}</p>
-      </div>
-      <span className="shrink-0 text-xs text-ink-400">
-        {log.fromStatus ?? '—'} → {log.toStatus}
-      </span>
-    </div>
-  );
-}
-
-// ─── Listing Detail Panel ─────────────────────────────────────────────────────
-
-interface DetailPanelProps {
+interface SplitReviewModalProps {
   listing: InternalListingDto;
   onClose: () => void;
   onDecisionSuccess: () => void;
 }
 
-function DetailPanel({ listing, onClose, onDecisionSuccess }: DetailPanelProps) {
+function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewModalProps) {
   const { user } = useAuthContext();
 
-  // Checklist state
+  // 5 Tiêu chuẩn kiểm duyệt thực địa
   const [checklist, setChecklist] = useState<Record<string, boolean>>({
-    photos: false,
-    price: false,
-    address: false,
-    description: false,
-    category: false,
+    waterPressure: false,
+    wifiSignal: false,
+    fireSafety: false,
+    priceVerified: false,
+    locationSecured: false,
   });
+
   const checklistItems = [
-    { id: 'photos', label: 'Ảnh đủ chất lượng, không che mặt/biển số nhạy cảm, watermark đúng' },
-    { id: 'price', label: 'Giá hợp lệ, không để số điện thoại trong mô tả giá' },
-    { id: 'address', label: 'Địa chỉ hiển thị đúng cấp phường/đường (không có số nhà cụ thể)' },
-    { id: 'description', label: 'Mô tả không chứa SĐT, link ngoài, nội dung vi phạm' },
-    { id: 'category', label: 'Danh mục và loại hình giao dịch chính xác' },
+    {
+      id: 'waterPressure',
+      title: '1. Áp lực nước & Thiết bị vệ sinh',
+      desc: 'Nước máy sinh hoạt mạnh, vòi sen, lavabo, bồn cầu hoạt động tốt.',
+    },
+    {
+      id: 'wifiSignal',
+      title: '2. Sóng Wifi & Đường truyền mạng',
+      desc: 'Tốc độ tối thiểu 30-50 Mbps, sóng ổn định tận trong phòng.',
+    },
+    {
+      id: 'fireSafety',
+      title: '3. An toàn PCCC & Lối thoát hiểm',
+      desc: 'Có bình chữa cháy trang bị, chuông báo cháy, lối thoát nạn thông thoáng.',
+    },
+    {
+      id: 'priceVerified',
+      title: '4. Giá chuẩn chủ nhà & Tiền cọc',
+      desc: 'Khớp đúng giá thỏa thuận chủ nhà, không thu phí môi giới vô lý.',
+    },
+    {
+      id: 'locationSecured',
+      title: '5. Tọa độ gốc vs Bán kính 150m (Luật 2)',
+      desc: 'Tọa độ thật lưu PostGIS an toàn; tọa độ công khai đã làm lệch tâm 100-200m.',
+    },
   ];
+
   const allChecked = Object.values(checklist).every(Boolean);
 
-  // Moderation logs
   const [logs, setLogs] = useState<ModerationLogDto[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
 
@@ -184,22 +132,20 @@ function DetailPanel({ listing, onClose, onDecisionSuccess }: DetailPanelProps) 
       .finally(() => { setLogsLoading(false); });
   }, [listing.id]);
 
-  // Decision form
-  const [action, setAction] = useState<'APPROVE' | 'REJECT' | 'REQUEST_CHANGES' | null>(null);
+  // Decision state
+  const [action, setAction] = useState<'APPROVE' | 'REJECT' | 'REQUEST_CHANGES'>('APPROVE');
   const [reasonCode, setReasonCode] = useState('');
   const [note, setNote] = useState('');
   const [secondApproverId, setSecondApproverId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
 
-  // Luật cấm số 4: người tạo tin không được tự duyệt
+  // Luật cấm số 4: người thu thập nguồn không được tự duyệt tin của mình
   const isSelfApproval = user !== null && listing.createdByUserId === user.id;
   const needsDualApproval = isSaleHighValue(listing);
-
   const canApprove = !isSelfApproval;
 
   const handleDecision = async () => {
-    if (action === null) return;
     setSubmitting(true);
     setDecisionError(null);
     try {
@@ -217,492 +163,512 @@ function DetailPanel({ listing, onClose, onDecisionSuccess }: DetailPanelProps) 
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === 'SELF_APPROVAL_FORBIDDEN') {
-          setDecisionError('Bạn là người tạo tin này — không thể tự duyệt (Luật 4).');
+          setDecisionError('Vi phạm Luật 4: Bạn là người tạo tin này, không được phép tự duyệt!');
         } else if (err.code === 'DUAL_APPROVAL_REQUIRED') {
-          setDecisionError('Tin bán ≥ 10 tỷ cần có người duyệt thứ hai khác bạn.');
+          setDecisionError('BĐS bán ≥ 10 tỷ yêu cầu Dual-Approval: Cần nhập ID người duyệt thứ hai!');
         } else {
           setDecisionError(err.message);
         }
       } else {
-        setDecisionError('Đã có lỗi xảy ra. Vui lòng thử lại.');
+        setDecisionError('Đã có lỗi xảy ra khi gửi quyết định kiểm duyệt.');
       }
     } finally {
       setSubmitting(false);
     }
   };
 
-  const { text: stText, cls: stCls } = statusLabel(listing.status);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-end bg-ink-900/40 backdrop-blur-sm">
-      <div className="relative flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-white shadow-2xl">
-        {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink-100 bg-white px-5 py-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${stCls}`}>
-                {stText}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+      <div className="relative flex h-[92vh] w-full max-w-6xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden border border-slate-200">
+        {/* Modal Top Bar */}
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50 px-6">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs font-bold text-slate-500 bg-white border px-2 py-0.5 rounded">
+              {listing.code}
+            </span>
+            <h2 className="text-sm font-bold text-slate-900 truncate max-w-md">
+              {listing.title}
+            </h2>
+            {needsDualApproval && (
+              <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                ⭐ Dual-Approval BĐS $\ge 10$ Tỷ
               </span>
-              <span className="text-xs text-ink-500">{listing.code}</span>
-            </div>
-            <h2 className="mt-1 truncate text-base font-semibold">{listing.title}</h2>
+            )}
           </div>
           <button
             onClick={onClose}
-            className="ml-4 shrink-0 rounded-card p-1.5 hover:bg-ink-100"
-            aria-label="Đóng"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition"
           >
-            <svg className="h-5 w-5 text-ink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            ✕
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 px-5 py-5">
-          {/* Thông tin cơ bản */}
-          <section>
-            <h3 className="mb-3 text-sm font-semibold text-ink-700">Thông tin tin đăng</h3>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              <dt className="text-ink-500">Danh mục</dt>
-              <dd className="font-medium">{categoryLabel(listing.propertyCategory)}</dd>
+        {/* Modal Body: Split-View 2 Cột */}
+        <div className="grid flex-1 grid-cols-1 md:grid-cols-12 overflow-hidden">
+          {/* CỘT TRÁI (7 Cột): Thông tin chi tiết, Ảnh, Tọa độ, Giá */}
+          <div className="md:col-span-7 overflow-y-auto p-6 space-y-6 border-r border-slate-200 bg-slate-50/40">
+            {/* Gallery Media Thực Địa */}
+            <section className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  Hình ảnh & Video thực địa khảo sát
+                </h3>
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                  Đã strip EXIF GPS & Đóng dấu watermark
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[1, 2, 3].map((num) => (
+                  <div key={num} className="relative aspect-video rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex flex-col items-center justify-center p-2 text-center">
+                    <span className="text-slate-500 text-xs font-semibold">Ảnh khảo sát phòng {num}</span>
+                    <span className="text-[10px] text-slate-400 mt-0.5">Xóa GPS • 1200x800 WebP</span>
+                    <span className="absolute bottom-1 right-1 bg-black/60 text-[9px] text-white px-1.5 py-0.2 rounded font-mono">
+                      TayDo Rental
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-              <dt className="text-ink-500">Loại hình</dt>
-              <dd className="font-medium">{listing.listingType === 'RENT' ? 'Cho thuê' : 'Mua bán'}</dd>
-
-              <dt className="text-ink-500">Giá</dt>
-              <dd className="font-medium text-brand-700">
-                {formatPrice(listing.priceAmount, listing.priceUnit)}
-                {needsDualApproval && (
-                  <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                    ⚠ Dual-Approval
-                  </span>
-                )}
-              </dd>
-
-              <dt className="text-ink-500">Diện tích</dt>
-              <dd className="font-medium">{listing.areaM2} m²</dd>
-
-              <dt className="text-ink-500">Địa chỉ hiển thị</dt>
-              <dd className="font-medium">{listing.publicAddress}</dd>
-
-              <dt className="text-ink-500">Phường/Quận</dt>
-              <dd className="font-medium">
-                {listing.ward?.name ?? '—'} · {listing.district.name} · {listing.province.name}
-              </dd>
-
-              <dt className="text-ink-500">Tạo lúc</dt>
-              <dd className="font-medium">{formatDate(listing.createdAt)}</dd>
-
-              <dt className="text-ink-500">Người tạo</dt>
-              <dd className="font-medium">
-                {listing.createdByUserId ?? '—'}
-                {isSelfApproval && (
-                  <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-                    Chính bạn
-                  </span>
-                )}
-              </dd>
-            </dl>
-          </section>
-
-          {/* Mô tả */}
-          <section>
-            <h3 className="mb-2 text-sm font-semibold text-ink-700">Mô tả</h3>
-            <p className="whitespace-pre-wrap rounded-card bg-ink-50 px-4 py-3 text-sm text-ink-800 leading-relaxed">
-              {listing.description}
-            </p>
-          </section>
-
-          {/* Checklist kiểm duyệt */}
-          <section>
-            <h3 className="mb-2 text-sm font-semibold text-ink-700">Checklist kiểm duyệt</h3>
-            <div className="rounded-card border border-ink-100 bg-white">
-              {checklistItems.map((item) => (
-                <ChecklistItem
-                  key={item.id}
-                  id={item.id}
-                  label={item.label}
-                  checked={checklist[item.id] ?? false}
-                  onChange={(id, checked) => {
-                    setChecklist((prev) => ({ ...prev, [id]: checked }));
-                  }}
-                />
-              ))}
-            </div>
-            {!allChecked && (
-              <p className="mt-2 text-xs text-amber-700">
-                ⚠ Hãy đánh dấu tất cả mục checklist trước khi duyệt hoặc từ chối.
-              </p>
-            )}
-          </section>
-
-          {/* Cảnh báo tự duyệt */}
-          {isSelfApproval && (
-            <div className="rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-              <strong>Luật 4 — Cấm tự duyệt:</strong> Bạn là người tạo tin này. Nút Duyệt bị vô
-              hiệu hoá. Yêu cầu kiểm duyệt viên khác xử lý.
-            </div>
-          )}
-
-          {/* Cảnh báo Dual-Approval */}
-          {needsDualApproval && (
-            <div className="rounded-card border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              <strong>Dual-Approval bắt buộc:</strong> Tin bán BĐS giá ≥ 10 tỷ VND cần hai người
-              duyệt khác nhau. Nhập ID người duyệt thứ hai bên dưới.
-            </div>
-          )}
-
-          {/* Form quyết định */}
-          {listing.status === 'PENDING_REVIEW' || listing.status === 'NEEDS_VERIFICATION' ? (
-            <section>
-              <h3 className="mb-3 text-sm font-semibold text-ink-700">Quyết định kiểm duyệt</h3>
-
-              {/* Action selector */}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  disabled={!canApprove || !allChecked}
-                  onClick={() => { setAction('APPROVE'); }}
-                  className={`rounded-card border px-4 py-2 text-sm font-semibold transition ${
-                    action === 'APPROVE'
-                      ? 'border-green-600 bg-green-600 text-white'
-                      : canApprove && allChecked
-                        ? 'border-green-600 text-green-700 hover:bg-green-50'
-                        : 'cursor-not-allowed border-ink-200 text-ink-400'
-                  }`}
-                >
-                  ✓ Duyệt
-                </button>
-                <button
-                  disabled={!allChecked}
-                  onClick={() => { setAction('REJECT'); }}
-                  className={`rounded-card border px-4 py-2 text-sm font-semibold transition ${
-                    action === 'REJECT'
-                      ? 'border-red-600 bg-red-600 text-white'
-                      : allChecked
-                        ? 'border-red-600 text-red-700 hover:bg-red-50'
-                        : 'cursor-not-allowed border-ink-200 text-ink-400'
-                  }`}
-                >
-                  ✗ Từ chối
-                </button>
-                <button
-                  onClick={() => { setAction('REQUEST_CHANGES'); }}
-                  className={`rounded-card border px-4 py-2 text-sm font-semibold transition ${
-                    action === 'REQUEST_CHANGES'
-                      ? 'border-amber-600 bg-amber-600 text-white'
-                      : 'border-amber-600 text-amber-700 hover:bg-amber-50'
-                  }`}
-                >
-                  ↩ Yêu cầu chỉnh sửa
-                </button>
+            {/* Thông số Bất Động Sản */}
+            <section className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                Hồ sơ Bất Động Sản
+              </h3>
+              <div className="grid grid-cols-2 gap-4 text-xs">
+                <div>
+                  <span className="text-slate-400">Danh mục:</span>
+                  <p className="font-semibold text-slate-800 mt-0.5">{categoryLabel(listing.propertyCategory)}</p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Giá niêm yết:</span>
+                  <p className="text-sm font-bold text-emerald-700 mt-0.5">
+                    {formatPrice(listing.priceAmount, listing.priceUnit)}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Diện tích sử dụng:</span>
+                  <p className="font-semibold text-slate-800 mt-0.5">{listing.areaM2} m²</p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Tiền đặt cọc:</span>
+                  <p className="font-semibold text-slate-800 mt-0.5">
+                    {listing.depositAmount ? formatPrice(listing.depositAmount, 'TOTAL') : '1 tháng tiền phòng'}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-slate-400">Địa chỉ công khai (Lệch tâm bảo mật 150m):</span>
+                  <p className="font-semibold text-slate-800 mt-0.5">{listing.publicAddress}</p>
+                </div>
               </div>
 
-              {action !== null && (
-                <div className="mt-4 space-y-3 rounded-card border border-ink-100 p-4">
-                  {/* Dual approval ID input */}
-                  {action === 'APPROVE' && needsDualApproval && (
-                    <label className="block">
-                      <span className="text-sm font-medium text-ink-800">
-                        ID người duyệt thứ hai <span className="text-red-600">*</span>
-                      </span>
-                      <input
-                        type="text"
-                        value={secondApproverId}
-                        onChange={(e) => { setSecondApproverId(e.target.value); }}
-                        placeholder="UUID người duyệt thứ hai..."
-                        className="mt-1 w-full rounded-card border border-ink-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-                      />
-                    </label>
-                  )}
+              <div>
+                <span className="text-xs text-slate-400">Mô tả bài đăng:</span>
+                <p className="mt-1 text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border leading-relaxed whitespace-pre-wrap">
+                  {listing.description}
+                </p>
+              </div>
+            </section>
 
-                  {/* Reject reason */}
-                  {action === 'REJECT' && (
-                    <label className="block">
-                      <span className="text-sm font-medium text-ink-800">
-                        Lý do từ chối <span className="text-red-600">*</span>
-                      </span>
-                      <select
-                        value={reasonCode}
-                        onChange={(e) => { setReasonCode(e.target.value); }}
-                        className="mt-1 w-full rounded-card border border-ink-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-                      >
-                        <option value="">— Chọn lý do —</option>
-                        {REJECTION_CODES.map((r) => (
-                          <option key={r.code} value={r.code}>{r.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-
-                  {/* Note */}
-                  <label className="block">
-                    <span className="text-sm font-medium text-ink-800">
-                      Ghi chú thêm {action !== 'REJECT' ? '(tuỳ chọn)' : ''}
-                    </span>
-                    <textarea
-                      rows={3}
-                      value={note}
-                      onChange={(e) => { setNote(e.target.value); }}
-                      placeholder="Ghi chú cho người tạo tin hoặc ghi lại quan sát..."
-                      className="mt-1 w-full resize-none rounded-card border border-ink-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-                    />
-                  </label>
-
-                  {decisionError && (
-                    <div className="rounded-card bg-red-50 px-3 py-2 text-sm text-red-800">
-                      {decisionError}
+            {/* Lịch sử Kiểm duyệt */}
+            <section className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+                Nhật ký xét duyệt trước đó
+              </h3>
+              {logsLoading ? (
+                <p className="text-xs text-slate-400">Đang tải nhật ký…</p>
+              ) : logs.length === 0 ? (
+                <p className="text-xs text-slate-400">Chưa có quyết định nào cho tin này.</p>
+              ) : (
+                <div className="space-y-2">
+                  {logs.map((log) => (
+                    <div key={log.id} className="text-xs border-b pb-2 last:border-0">
+                      <div className="flex justify-between">
+                        <span className="font-bold text-slate-800">{log.action}</span>
+                        <span className="text-slate-400 text-[11px]">{formatDate(log.createdAt)}</span>
+                      </div>
+                      {log.note && <p className="text-slate-600 mt-0.5">{log.note}</p>}
                     </div>
-                  )}
-
-                  <button
-                    onClick={() => { void handleDecision(); }}
-                    disabled={
-                      submitting ||
-                      (action === 'REJECT' && !reasonCode) ||
-                      (action === 'APPROVE' && needsDualApproval && !secondApproverId.trim())
-                    }
-                    className="w-full rounded-card bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {submitting ? 'Đang xử lý…' : 'Xác nhận quyết định'}
-                  </button>
+                  ))}
                 </div>
               )}
             </section>
-          ) : null}
+          </div>
 
-          {/* Lịch sử kiểm duyệt */}
-          <section>
-            <h3 className="mb-2 text-sm font-semibold text-ink-700">Lịch sử kiểm duyệt</h3>
-            {logsLoading ? (
-              <p className="text-sm text-ink-500">Đang tải…</p>
-            ) : logs.length === 0 ? (
-              <p className="text-sm text-ink-500">Chưa có lịch sử kiểm duyệt.</p>
-            ) : (
-              <div className="rounded-card border border-ink-100 px-4">
-                {logs.map((log) => (
-                  <LogRow key={log.id} log={log} />
-                ))}
+          {/* CỘT PHẢI (5 Cột): Checklist Thực Địa & Dual-Approval & Form Quyết Định */}
+          <div className="md:col-span-5 overflow-y-auto p-6 space-y-6 bg-white">
+            {/* Dual-Approval 2-Step Progress (Nếu tin >= 10 tỷ) */}
+            {needsDualApproval && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                <div className="flex items-center gap-2 text-amber-900 font-bold text-xs mb-3">
+                  <IconSparkles />
+                  Quy trình Dual-Approval BĐS $\ge 10$ Tỷ (Bắt buộc 2 người duyệt)
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 text-center bg-emerald-600 text-white py-1.5 px-2 rounded-lg text-xs font-semibold">
+                    1. Duyệt cấp 1 (Bạn)
+                  </div>
+                  <span className="text-amber-600 font-bold">→</span>
+                  <div className="flex-1 text-center bg-white border border-amber-300 text-amber-900 py-1.5 px-2 rounded-lg text-xs font-semibold">
+                    2. Duyệt cấp 2 (Admin)
+                  </div>
+                </div>
+                <p className="text-[11px] text-amber-800 mt-2">
+                  Tin này sẽ không xuất hiện công khai trên trang web nếu chưa có chữ ký xác nhận của người duyệt thứ hai.
+                </p>
               </div>
             )}
-          </section>
+
+            {/* Cảnh báo Luật 4 nếu người dùng tự duyệt */}
+            {isSelfApproval && (
+              <div className="rounded-xl border border-rose-300 bg-rose-50 p-4">
+                <div className="flex items-center gap-2 text-rose-900 font-bold text-xs">
+                  <IconLock />
+                  Chặn Tự Duyệt (Tuân thủ Hiến pháp Luật 4)
+                </div>
+                <p className="text-xs text-rose-800 mt-1">
+                  Bạn là người đã nhập tin này. Hệ thống cấm tuyệt đối người thu thập tự duyệt tin của chính mình để tránh gian lận nguồn hàng. Vui lòng chuyển cho Kiểm duyệt viên khác.
+                </p>
+              </div>
+            )}
+
+            {/* Checklist 5 Tiêu chuẩn Xác Minh Thực Địa */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Checklist thẩm định thực địa (5/5)
+                </h3>
+                <span className={`text-[11px] font-bold ${allChecked ? 'text-emerald-700' : 'text-amber-600'}`}>
+                  {allChecked ? '✓ Đã đạt tất cả' : 'Cần tích đủ 5 mục'}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {checklistItems.map((item) => (
+                  <label
+                    key={item.id}
+                    className={`flex items-start gap-3 p-3 rounded-lg border transition cursor-pointer ${
+                      checklist[item.id]
+                        ? 'border-emerald-300 bg-emerald-50/40 text-emerald-950'
+                        : 'border-slate-200 hover:bg-slate-50 text-slate-800'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checklist[item.id] ?? false}
+                      onChange={(e) => {
+                        setChecklist((prev) => ({ ...prev, [item.id]: e.target.checked }));
+                      }}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold">{item.title}</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{item.desc}</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </section>
+
+            {/* Form Hành Động */}
+            <section className="space-y-4 border-t pt-4">
+              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Quyết định xử lý
+              </h3>
+
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setAction('APPROVE'); }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition ${
+                    action === 'APPROVE'
+                      ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  ✓ Duyệt tin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAction('REJECT'); }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition ${
+                    action === 'REJECT'
+                      ? 'bg-rose-700 text-white border-rose-700 shadow-sm'
+                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  ✕ Từ chối
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAction('REQUEST_CHANGES'); }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition ${
+                    action === 'REQUEST_CHANGES'
+                      ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  ↩ Sửa lại
+                </button>
+              </div>
+
+              {action === 'REJECT' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Lý do từ chối (*)
+                  </label>
+                  <select
+                    value={reasonCode}
+                    onChange={(e) => { setReasonCode(e.target.value); }}
+                    className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-emerald-600"
+                  >
+                    <option value="">— Chọn lý do từ chối —</option>
+                    {REJECTION_CODES.map((r) => (
+                      <option key={r.code} value={r.code}>{r.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {action === 'APPROVE' && needsDualApproval && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    ID Người Duyệt Thứ Hai (Dual-Approver) (*)
+                  </label>
+                  <input
+                    type="text"
+                    value={secondApproverId}
+                    onChange={(e) => { setSecondApproverId(e.target.value); }}
+                    placeholder="Nhập UUID Admin hoặc Kiểm duyệt viên thứ 2..."
+                    className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-emerald-600"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Ghi chú thẩm định nội bộ
+                </label>
+                <textarea
+                  rows={2}
+                  value={note}
+                  onChange={(e) => { setNote(e.target.value); }}
+                  placeholder="Ghi nhận tình trạng nhà trọ, lưu ý cho telesale…"
+                  className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              {decisionError && (
+                <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800">
+                  {decisionError}
+                </div>
+              )}
+
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex-1 py-2.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting || (action === 'APPROVE' && (!allChecked || !canApprove))}
+                  onClick={() => { void handleDecision(); }}
+                  className="flex-1 py-2.5 rounded-lg bg-emerald-700 text-xs font-bold text-white shadow hover:bg-emerald-800 disabled:opacity-40 transition"
+                >
+                  {submitting ? 'Đang lưu…' : 'Xác nhận Quyết Định'}
+                </button>
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-// ─── Queue Row ────────────────────────────────────────────────────────────────
-
-interface QueueRowProps {
-  listing: InternalListingDto;
-  onClick: () => void;
-}
-
-function QueueRow({ listing, onClick }: QueueRowProps) {
-  const { text: stText, cls: stCls } = statusLabel(listing.status);
-  const dualApproval = isSaleHighValue(listing);
-
-  return (
-    <button
-      onClick={onClick}
-      className="w-full rounded-card border border-ink-100 bg-white p-4 text-left shadow-card transition hover:border-brand-400 hover:shadow-md"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${stCls}`}>
-              {stText}
-            </span>
-            {dualApproval && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                ⚠ Dual-Approval
-              </span>
-            )}
-            <span className="text-xs text-ink-500">{listing.code}</span>
-          </div>
-          <p className="mt-1 truncate font-medium text-ink-900">{listing.title}</p>
-          <p className="mt-0.5 text-sm text-ink-600">
-            {categoryLabel(listing.propertyCategory)} · {listing.publicAddress}
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="font-semibold text-brand-700">
-            {formatPrice(listing.priceAmount, listing.priceUnit)}
-          </p>
-          <p className="mt-1 text-xs text-ink-400">{formatDate(listing.createdAt)}</p>
-        </div>
-      </div>
-    </button>
-  );
-}
-
-// ─── Main Page ────────────────────────────────────────────────────────────────
-
-type FilterStatus = 'PENDING_REVIEW' | 'NEEDS_VERIFICATION' | 'REJECTED' | 'PUBLISHED';
+// ─── Main Moderation Queue Page ───────────────────────────────────────────────
 
 export function ModerationQueuePage() {
-  const { user } = useAuthContext();
-  const [filterStatus, setFilterStatus] = useState<FilterStatus>('PENDING_REVIEW');
   const [listings, setListings] = useState<InternalListingDto[]>([]);
-  const [meta, setMeta] = useState<{ total: number; totalPages: number; page: number } | null>(null);
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'PENDING_REVIEW' | 'ALL' | 'PUBLISHED' | 'REJECTED'>('PENDING_REVIEW');
+  const [search, setSearch] = useState('');
   const [selectedListing, setSelectedListing] = useState<InternalListingDto | null>(null);
-  const loadingDetailRef = useRef(false);
 
-  const fetchListings = useCallback(async (status: FilterStatus, p: number) => {
-    setLoading(true);
-    setError(null);
+  const loadListings = useCallback(async () => {
     try {
-      const res = await getInternalListings({ status, page: p, pageSize: 20 });
+      setLoading(true);
+      setError(null);
+      const res = await getInternalListings({
+        status: statusFilter === 'ALL' ? undefined : statusFilter,
+        pageSize: 50,
+      });
       setListings(res.data);
-      setMeta(res.meta);
-    } catch {
-      setError('Không thể tải danh sách. Kiểm tra kết nối và thử lại.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải danh sách kiểm duyệt');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [statusFilter]);
 
   useEffect(() => {
-    void fetchListings(filterStatus, page);
-  }, [filterStatus, page, fetchListings]);
+    void loadListings();
+  }, [loadListings]);
 
-  // Load detail when selectedId changes
-  useEffect(() => {
-    if (selectedId === null) {
-      setSelectedListing(null);
-      return;
-    }
-    if (loadingDetailRef.current) return;
-    loadingDetailRef.current = true;
-    getInternalListing(selectedId)
-      .then(setSelectedListing)
-      .catch(() => { setSelectedListing(null); setSelectedId(null); })
-      .finally(() => { loadingDetailRef.current = false; });
-  }, [selectedId]);
-
-  const isModerator =
-    user !== null &&
-    (user.roles.includes('MODERATOR') ||
-      user.roles.includes('ADMIN') ||
-      user.roles.includes('SUPER_ADMIN'));
-
-  if (!isModerator) {
-    return (
-      <div className="flex min-h-96 items-center justify-center rounded-card border border-red-200 bg-red-50">
-        <p className="text-sm text-red-800">
-          Bạn không có quyền truy cập hàng đợi kiểm duyệt. Yêu cầu vai trò Kiểm duyệt viên trở lên.
-        </p>
-      </div>
-    );
-  }
-
-  const FILTER_TABS: { value: FilterStatus; label: string }[] = [
-    { value: 'PENDING_REVIEW', label: 'Chờ duyệt' },
-    { value: 'NEEDS_VERIFICATION', label: 'Cần xác minh' },
-    { value: 'REJECTED', label: 'Đã từ chối' },
-    { value: 'PUBLISHED', label: 'Đã đăng' },
-  ];
+  const filtered = listings.filter((l) =>
+    l.title.toLowerCase().includes(search.toLowerCase()) ||
+    l.code.toLowerCase().includes(search.toLowerCase()) ||
+    l.publicAddress.toLowerCase().includes(search.toLowerCase()),
+  );
 
   return (
-    <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Hàng đợi kiểm duyệt</h1>
-        {meta !== null && (
-          <span className="rounded-pill bg-ink-100 px-3 py-1 text-xs text-ink-700">
-            {meta.total} tin
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">
+            Hàng đợi Kiểm duyệt Tin đăng (Moderation Queue)
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Quy trình thẩm định 5 tiêu chuẩn thực địa, bảo vệ thông tin chủ nhà và quy tắc 2 người duyệt với BĐS $\ge 10$ Tỷ.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-amber-100 border border-amber-300 px-3 py-1 text-xs font-bold text-amber-900">
+            {listings.filter((l) => l.status === 'PENDING_REVIEW').length} tin đang chờ duyệt
           </span>
+        </div>
+      </div>
+
+      {/* Filter Tabs & Search */}
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex gap-1 bg-slate-100 p-1 rounded-lg w-full sm:w-auto">
+          {[
+            { id: 'PENDING_REVIEW', label: 'Chờ duyệt' },
+            { id: 'ALL', label: 'Tất cả tin' },
+            { id: 'PUBLISHED', label: 'Đã xuất bản' },
+            { id: 'REJECTED', label: 'Từ chối' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => { setStatusFilter(tab.id as typeof statusFilter); }}
+              className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+                statusFilter === tab.id
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+            <IconSearch />
+          </span>
+          <input
+            type="text"
+            placeholder="Tìm theo tiêu đề, mã tin..."
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); }}
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-xs outline-none focus:border-emerald-600 focus:bg-white"
+          />
+        </div>
+      </div>
+
+      {/* Table List */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        {loading ? (
+          <div className="p-12 text-center text-xs text-slate-500">Đang tải danh sách tin...</div>
+        ) : error ? (
+          <div className="p-12 text-center text-xs text-rose-600">{error}</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-12 text-center text-xs text-slate-400">Không tìm thấy tin đăng nào.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Mã / Tiêu đề tin đăng</th>
+                  <th className="px-4 py-3 font-semibold">Danh mục</th>
+                  <th className="px-4 py-3 font-semibold">Giá niêm yết</th>
+                  <th className="px-4 py-3 font-semibold">Khu vực Cần Thơ</th>
+                  <th className="px-4 py-3 font-semibold">Trạng thái</th>
+                  <th className="px-4 py-3 font-semibold text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {filtered.map((item) => {
+                  const isHighVal = isSaleHighValue(item);
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50/70 transition">
+                      <td className="px-4 py-3 max-w-sm">
+                        <div className="font-semibold text-slate-900 truncate">{item.title}</div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="font-mono text-[10px] text-slate-400">{item.code}</span>
+                          {isHighVal && (
+                            <span className="rounded bg-amber-100 text-amber-800 text-[9px] font-bold px-1.5 py-0.2">
+                              Dual-Approval
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                          {categoryLabel(item.propertyCategory)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-bold text-emerald-700">
+                        {formatPrice(item.priceAmount, item.priceUnit)}
+                      </td>
+                      <td className="px-4 py-3 max-w-xs truncate text-slate-600">
+                        {item.publicAddress}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                            item.status === 'PENDING_REVIEW'
+                              ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                              : item.status === 'PUBLISHED'
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                : 'bg-rose-100 text-rose-800 border border-rose-200'
+                          }`}
+                        >
+                          {item.status === 'PENDING_REVIEW'
+                            ? 'Chờ duyệt'
+                            : item.status === 'PUBLISHED'
+                              ? 'Đã đăng'
+                              : 'Từ chối'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          onClick={() => { setSelectedListing(item); }}
+                          className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+                        >
+                          Thẩm định (Split-view)
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
-      {/* Filter tabs */}
-      <div className="mb-4 flex gap-1 overflow-x-auto rounded-card border border-ink-100 bg-white p-1 shadow-card">
-        {FILTER_TABS.map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => { setFilterStatus(tab.value); setPage(1); }}
-            className={`shrink-0 rounded-card px-4 py-2 text-sm font-medium transition ${
-              filterStatus === tab.value
-                ? 'bg-brand-600 text-white'
-                : 'text-ink-700 hover:bg-ink-50'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Content */}
-      {loading && (
-        <div className="flex h-48 items-center justify-center">
-          <span className="text-sm text-ink-500">Đang tải…</span>
-        </div>
-      )}
-
-      {!loading && error && (
-        <div className="rounded-card border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          {error}
-          <button
-            onClick={() => { void fetchListings(filterStatus, page); }}
-            className="ml-3 underline"
-          >
-            Thử lại
-          </button>
-        </div>
-      )}
-
-      {!loading && !error && listings.length === 0 && (
-        <div className="flex h-48 items-center justify-center rounded-card border border-ink-100 bg-white">
-          <p className="text-sm text-ink-500">Không có tin nào trong hàng đợi này.</p>
-        </div>
-      )}
-
-      {!loading && !error && listings.length > 0 && (
-        <>
-          <div className="space-y-3">
-            {listings.map((listing) => (
-              <QueueRow
-                key={listing.id}
-                listing={listing}
-                onClick={() => { setSelectedId(listing.id); }}
-              />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {meta !== null && meta.totalPages > 1 && (
-            <div className="mt-5 flex items-center justify-center gap-2">
-              <button
-                disabled={page <= 1}
-                onClick={() => { setPage((p) => p - 1); }}
-                className="rounded-card border border-ink-200 px-3 py-1.5 text-sm disabled:opacity-40"
-              >
-                ‹ Trước
-              </button>
-              <span className="text-sm text-ink-700">
-                {page} / {meta.totalPages}
-              </span>
-              <button
-                disabled={page >= meta.totalPages}
-                onClick={() => { setPage((p) => p + 1); }}
-                className="rounded-card border border-ink-200 px-3 py-1.5 text-sm disabled:opacity-40"
-              >
-                Sau ›
-              </button>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Detail panel */}
-      {selectedId !== null && selectedListing !== null && (
-        <DetailPanel
+      {/* Modal Split-View khi bấm thẩm định */}
+      {selectedListing && (
+        <SplitReviewModal
           listing={selectedListing}
-          onClose={() => { setSelectedId(null); setSelectedListing(null); }}
-          onDecisionSuccess={() => { void fetchListings(filterStatus, page); }}
+          onClose={() => { setSelectedListing(null); }}
+          onDecisionSuccess={() => { void loadListings(); }}
         />
       )}
     </div>

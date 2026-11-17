@@ -1,8 +1,13 @@
-import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { config as loadDotenv } from 'dotenv';
 import { Worker, type Job } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import { getDbClient, mediaAssets } from '@rental-taydo/db';
 import sharp from 'sharp';
+
+const here = dirname(fileURLToPath(import.meta.url));
+loadDotenv({ path: join(here, '..', '..', '..', '.env'), override: false, quiet: true });
 
 import { getApiEnv } from './config/env.js';
 import { buildStorageKey, MediaS3Service } from './media/media.s3.js';

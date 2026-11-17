@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   claimLead,
   getLead,
@@ -16,6 +17,7 @@ import {
   type TtlScanResult,
 } from '../lib/api';
 import { useAuth } from '../hooks/use-auth';
+import { useToast } from '../components/ui/toast';
 
 function formatVnd(amount: number | null | undefined): string {
   if (amount == null) return '—';
@@ -68,10 +70,14 @@ function getStatusBadge(status: LeadStatus) {
 
 export function LeadsPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as 'ALL' | 'NEW' | 'PROCESSING' | 'CLOSED_WON' | 'CLOSED_LOST') ?? 'ALL';
+
   const [leads, setLeads] = useState<LeadDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'ALL' | 'NEW' | 'PROCESSING' | 'CLOSED_WON' | 'CLOSED_LOST'>('ALL');
+  const [activeTab, setActiveTab] = useState<'ALL' | 'NEW' | 'PROCESSING' | 'CLOSED_WON' | 'CLOSED_LOST'>(initialTab);
   const [search, setSearch] = useState('');
 
   // Selected lead for detail modal
@@ -155,13 +161,21 @@ export function LeadsPage() {
   const handleClaim = async (leadId: string) => {
     try {
       await claimLead(leadId);
-      alert('Nhận lead thành công! Bạn có 24 giờ để liên hệ và xử lý.');
+      showToast({
+        type: 'success',
+        title: 'Nhận Lead thành công!',
+        message: 'Bạn có 24 giờ độc quyền chăm sóc và đặt lịch cho khách.',
+      });
       void fetchLeads();
       if (selectedLeadId === leadId) {
         void handleOpenDetail(leadId);
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Không thể nhận lead');
+      showToast({
+        type: 'error',
+        title: 'Không thể nhận lead',
+        message: err instanceof Error ? err.message : 'Lỗi hệ thống',
+      });
     }
   };
 
@@ -169,14 +183,22 @@ export function LeadsPage() {
     if (!confirm('Bạn có chắc muốn nhả lead này về hàng đợi chung không?')) return;
     try {
       await releaseLead(leadId);
-      alert('Đã nhả lead về hàng đợi.');
+      showToast({
+        type: 'info',
+        title: 'Đã nhả lead',
+        message: 'Lead đã được đưa trở lại hàng đợi chung cho chuyên viên khác.',
+      });
       void fetchLeads();
       if (selectedLeadId === leadId) {
         setLeadDetail(null);
         setSelectedLeadId(null);
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Không thể nhả lead');
+      showToast({
+        type: 'error',
+        title: 'Lỗi',
+        message: err instanceof Error ? err.message : 'Không thể nhả lead',
+      });
     }
   };
 
@@ -202,7 +224,11 @@ export function LeadsPage() {
       });
       setRevealedData(res);
       setRevealModalOpen(false);
-      alert('Đã mở khóa thông tin liên hệ. Mọi thao tác đã được ghi nhận vào Nhật ký Audit Logs.');
+      showToast({
+        type: 'success',
+        title: 'Đã mở khóa thông tin liên hệ',
+        message: 'Thao tác đã được ghi nhận vào chuỗi hash Audit Logs.',
+      });
       void handleOpenDetail(selectedLeadId);
     } catch (err) {
       setRevealError(err instanceof Error ? err.message : 'Không thể mở khóa SĐT');
@@ -231,12 +257,20 @@ export function LeadsPage() {
         note: statusNote.trim() || undefined,
       });
 
-      alert(`Đã cập nhật tiến độ sang [${getStatusBadge(targetStatus).label}]`);
+      showToast({
+        type: 'success',
+        title: 'Cập nhật tiến độ thành công',
+        message: `Trạng thái mới: [${getStatusBadge(targetStatus).label}]`,
+      });
       setStatusModalOpen(false);
       void fetchLeads();
       void handleOpenDetail(selectedLeadId);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Lỗi cập nhật trạng thái');
+      showToast({
+        type: 'error',
+        title: 'Lỗi cập nhật',
+        message: err instanceof Error ? err.message : 'Không thể cập nhật trạng thái',
+      });
     } finally {
       setStatusSubmitting(false);
     }
