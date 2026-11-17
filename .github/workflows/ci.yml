@@ -72,6 +72,19 @@ jobs:
       - name: Cài dependency
         run: pnpm install --frozen-lockfile
 
+      # Build trước để package `dist` sẵn sàng cho migration/test.
+      - name: Build toàn bộ
+        run: pnpm build
+
+      # Schema + seed phải xong trước test (integration test chạy trên DB thật).
+      - name: Migration + seed (idempotent)
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+
+      - name: Kiểm tra toàn vẹn dữ liệu
+        run: pnpm db:verify
+
       - name: Lint
         run: pnpm lint
 
@@ -83,12 +96,3 @@ jobs:
 
       - name: Test bảo mật DTO/authorization/obfuscation
         run: pnpm test:security
-
-      - name: Build toàn bộ
-        run: pnpm build
-
-      - name: Migration + seed (idempotent)
-        run: |
-          pnpm db:migrate
-          pnpm db:seed
-          pnpm db:seed

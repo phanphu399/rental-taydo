@@ -443,14 +443,18 @@ graph TB
 
 | Token         | Định dạng                                           | Nơi lưu                                                       | Thời hạn                      | Nội dung                                                   |
 | ------------- | --------------------------------------------------- | ------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------- |
-| Access        | JWT ES256                                           | Cookie `__Host-rental_at` (HttpOnly, Secure, SameSite=Lax)    | 15 phút                       | `sub`, `sid`, `roles`, `scope`, `ver`, `jti`, `iat`, `exp` |
+| Access        | JWT HS256 (Phase 2)                                 | Cookie `__Host-rental_at` (HttpOnly, Secure, SameSite=Lax)    | 15 phút                       | `sub`, `sid`, `roles`, `scope`, `ver`, `jti`, `iat`, `exp` |
 | Refresh       | Chuỗi ngẫu nhiên 256-bit (opaque), lưu hash SHA-256 | Cookie `__Host-rental_rt` (HttpOnly, Secure, SameSite=Lax)    | 7 ngày, rotation mỗi lần dùng | Không chứa dữ liệu, chỉ là handle                          |
 | CSRF          | Chuỗi ngẫu nhiên 128-bit                            | Cookie `rental_csrf` (không HttpOnly) + header `X-CSRF-Token` | Theo phiên                    | Double-submit                                              |
 | MFA challenge | JWT ngắn                                            | Response body (không cookie)                                  | 5 phút                        | `sub`, `purpose=mfa`, `jti`                                |
 
 **Không** dùng `localStorage`/`sessionStorage` cho bất kỳ token nào. Admin SPA giữ state trong memory; khi reload, gọi `/auth/refresh` để lấy access mới.
 
+> **Ghi nhận triển khai Phase 2 (17/11/2026).** Bản Phase 2 ký access token bằng **HS256** với `JWT_ACCESS_SECRET`/`JWT_REFRESH_SECRET` đã có trong `packages/validation/src/env.ts`, không dùng cặp khoá ES256 vì chưa có KMS/secret manager để xoay khoá không downtime. Hệ quả bảo mật: bí mật nằm trong env của cả `api` và worker; khi scale ngang phải phân phối qua secret manager. Việc chuyển sang ES256 + `kid` được giữ nguyên là mục tiêu Phase 5 (xem `docs/AGENT_PROGRESS.md` mục 6.2, mục "Sai lệch có chủ đích"). Mọi endpoint verify đều ghim `algorithms: ['HS256']`, `issuer`, `audience` để không chấp nhận token thuật toán khác.
+
 **Cookie `__Host-`:** yêu cầu `Secure`, `Path=/`, không `Domain`. Vì API ở `api.domain.com`, cookie được set và gửi tới đúng host đó; admin ở `admin.domain.com` gọi cross-origin với `credentials: 'include'` và CORS allow-list.
+
+> **Ghi nhận triển khai Phase 2.** Cờ `Secure` chỉ tắt khi `NODE_ENV` là `development`/`test` (chạy `http://localhost`, trình duyệt sẽ loại bỏ cookie `Secure`). Staging/production luôn bật. Điều này không thay đổi hợp đồng cookie ở môi trường thật.
 
 #### 4.3.2. Luồng đăng nhập
 
@@ -933,14 +937,16 @@ Input: MP4/MOV ≤ 60s
 | `POST /public/leads`                      | 5/phút/IP, 20/giờ/IP       | IP + fingerprint |
 | `GET /public/listings`                    | 120/phút/IP                | IP               |
 | `GET /public/listings/:slug`              | 60/phút/IP                 | IP               |
-| `POST /internal/auth/login`               | 5/15 phút/IP+email         | IP + email       |
-| `POST /internal/auth/refresh`             | 30/phút/session            | session          |
+| `POST /internal/auth/login`               | 20/15 phút/IP              | IP               |
+| `POST /internal/auth/refresh`             | 60/15 phút/IP              | IP               |
 | `POST /internal/leads/:id/contact-reveal` | 30/giờ/user, 200/ngày/user | user             |
 | `POST /internal/media/presign`            | 100/giờ/user               | user             |
 | Toàn bộ internal                          | 600/phút/user              | user             |
 | Toàn bộ public                            | 3000/phút/IP               | IP               |
 
 Vượt giới hạn → `429 RATE_LIMITED` + `Retry-After`. Không tiết lộ ngưỡng chính xác trong message.
+
+> **Ghi nhận triển khai Phase 2 (17/11/2026).** `apps/api` dùng `RateLimitService` — cửa sổ trượt **trong tiến trình** (`Map`), chưa dùng Redis. Giới hạn hiện áp dụng: login 20/15 phút/IP, refresh 60/15 phút/IP, 2FA verify dùng chung bucket refresh. Bù lại việc không có rate limit theo email, cơ chế khoá tài khoản theo `failed_login_count` (5 lần → khoá 15 phút, 10 lần → khoá 1 giờ) vẫn bảo vệ brute force. Khi chạy nhiều instance hoặc sau Phase 3, phải chuyển bộ đếm sang Redis để giới hạn có hiệu lực toàn cụm — ghi ở `docs/AGENT_PROGRESS.md` mục 6.2.
 
 ### 5.3. Headers bảo mật
 

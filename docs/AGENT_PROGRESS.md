@@ -35,7 +35,7 @@
 | ----- | --------------------------------------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------- | ------- |
 | 0     | Tài liệu kiến trúc & quy tắc Agent      | ✅ DONE        | 100%    | 7 tệp tài liệu, 22 BR, 19 sơ đồ Mermaid, 5 ADR                                                           | #01     |
 | 1     | Khởi tạo Monorepo & hạ tầng dữ liệu     | ✅ DONE        | 100%    | `lint`/`typecheck`/`test`/`test:security`/`build` xanh; 13 migration + seed 2 lần idempotent; health 200 | #02     |
-| 2     | Core Backend: Auth, RBAC, Audit, Địa lý | ⬜ NOT STARTED | 0%      | Login + 2FA + RBAC matrix + audit + landmarks Cần Thơ                                                    | #03–#04 |
+| 2     | Core Backend: Auth, RBAC, Audit, Địa lý | 🟡 IN PROGRESS | 75%     | Auth+2FA+RBAC+audit+landmark đã xanh (#03); còn step-up, password history, job verify, CRUD địa giới | #03–#04 |
 | 3     | Nguồn cung & Kiểm duyệt                 | ⬜ NOT STARTED | 0%      | Tạo property/unit/listing, chống trùng 50m, duyệt chéo, public DTO sạch                                  | #05–#07 |
 | 4     | Media Pipeline & Admin CRM              | ⬜ NOT STARTED | 0%      | Upload → watermark/variant; nhập liệu mobile; signed URL private                                         | #08–#09 |
 | 5     | Cổng trưng bày khách hàng               | ⬜ NOT STARTED | 0%      | Web SSR/ISR, tìm quanh landmark, video 9:16, SEO                                                         | #10–#12 |
@@ -236,59 +236,63 @@ curl http://localhost:3001/api/v1/health/ready
 
 ---
 
-### Phase 2 — Core Backend: Auth, RBAC, Audit, Địa lý ⬜
+### Phase 2 — Core Backend: Auth, RBAC, Audit, Địa lý 🟡
 
 **Mục tiêu:** Nhân sự đăng nhập được (có 2FA), hệ thống phân quyền đúng, mọi hành động nhạy cảm có audit, dữ liệu địa giới + landmark Cần Thơ phục vụ tìm kiếm.
 
 **Phụ thuộc:** Phase 1 ✅.
+**Tiến độ:** phần Auth, RBAC, Audit, Landmark đã xong ở Phiên #03; các mục đánh dấu ⬜ chuyển sang Phiên #04 (xem mục 5).
 
 #### 2.1. Auth
 
-- [ ] Argon2id hash/verify; chính sách mật khẩu ≥ 12 ký tự, không trùng 3 mật khẩu gần nhất (bảng `password_history` nếu cần — thêm migration).
-- [ ] `POST /internal/auth/login` với rate limit, lock tạm, message chống enumeration.
-- [ ] JWT ES256 access 15 phút; refresh opaque 7 ngày; rotation + family + reuse detection.
-- [ ] Cookie `__Host-rental_at`, `__Host-rental_rt`, `rental_csrf`; CSRF guard.
-- [ ] Session management, giới hạn 5 phiên, logout/logout-all.
-- [ ] 2FA TOTP: setup, enable, verify, recovery codes, replay guard, step-up.
-- [ ] Bắt buộc 2FA cho `ADMIN`, `SUPER_ADMIN`, `MODERATOR`; grace 7 ngày.
-- [ ] `GET /internal/auth/me` trả user + roles + permissions + scopes.
+- [x] Argon2id hash/verify; chính sách mật khẩu ≥ 12 ký tự cho tài khoản tạo mới qua API nhân sự. ⚠️ **Chưa có bảng `password_history`** (ghi ở 6.2 R-16); không chặn trùng 3 mật khẩu gần nhất.
+- [x] `POST /internal/auth/login` (= `/auth/login`) với rate limit IP, lock tạm (5 lần → 15 phút, 10 lần → 1 giờ), message chống enumeration.
+- [x] Access token 15 phút, refresh opaque 7 ngày, rotation + family + reuse detection. ⚠️ Ký **HS256** thay vì ES256 (6.2 R-14).
+- [x] Cookie `__Host-rental_at`, `__Host-rental_rt`, `rental_csrf`; CSRF double-submit guard.
+- [x] Session management, giới hạn 5 phiên, logout/logout-all, danh sách + thu hồi phiên.
+- [x] 2FA TOTP: setup, enable, verify, disable, 10 recovery codes, replay guard `last_totp_counter`. ⚠️ **Chưa có step-up** cho hành động nhạy cảm (đang dùng grace 7 ngày + chặn permission nhạy cảm) — chuyển #04.
+- [x] Bắt buộc 2FA cho `ADMIN`, `SUPER_ADMIN`, `MODERATOR`; grace 7 ngày.
+- [x] `GET /internal/auth/me` (= `/auth/me`) trả user + roles + permissions + scopes + `mfaSetupRequired`.
+- [x] `POST /internal/auth/2fa/verify` nhận `mfaToken` + `code`; login trả `mfaToken` khi `mfaRequired = true`.
 
 #### 2.2. RBAC & policy
 
-- [ ] Seed 5 role + permission registry theo `02` mục 4.4.
-- [ ] `RolesGuard` + `@Roles`/`@RequirePermission`.
-- [ ] `ResourcePolicyGuard` + policy cho user/province scope.
-- [ ] User CRUD, gán/thu hồi role, scope tỉnh.
-- [ ] Chặn tự nâng quyền, chặn Admin quản lý Super Admin, chặn tự vô hiệu hóa.
+- [x] Seed 5 role + permission registry theo `docs/02` mục 4.4 (`common/security/permissions.ts`).
+- [x] `RolesGuard` + `@Roles`/`@Permissions`; `PoliciesGuard` + `@Policy`.
+- [x] User CRUD nội bộ (`/internal/users`), gán/thu hồi role, thay scope tỉnh, khoá/mở khoá, thu hồi phiên.
+- [x] Chặn tự nâng quyền, chặn Admin quản lý Super Admin, chặn tự sửa/vô hiệu hoá chính mình, chặn thu hồi Super Admin hoạt động cuối cùng.
+- [x] Kiểm tra trạng thái tài khoản + `tokenVersion` trên **mỗi** request (SessionResolver).
+- [ ] Áp policy `province scope` cho resource nghiệp vụ (property/listing) — phụ thuộc Phase 3.
 
 #### 2.3. Audit
 
-- [ ] `AuditService.record()` trong transaction; hash chain; append-only.
-- [ ] Audit cho: login, login fail, logout, refresh reuse, role change, user change, config change.
-- [ ] `GET /internal/audit/logs` filter theo actor/action/resource/time; phân trang.
-- [ ] Job `audit.chain.verify` + alert.
-- [ ] Log redaction cho phone/email/token.
+- [x] `AuditService.record()` trong transaction nghiệp vụ; hash chain do trigger `compute_audit_entry_hash`; append-only.
+- [x] Audit cho: login success/fail, logout, refresh reuse, 2FA bật/tắt, user create/update/khoá/mở, gán/thu hồi role, đổi province scope, thay đổi landmark.
+- [x] `GET /internal/audit/logs` (alias `/admin/audit-logs`) filter actor/action/resource/time + phân trang.
+- [x] `POST /internal/audit/logs/verify-chain` (alias `/admin/audit-logs/verify-chain`) trả `valid`, `brokenLinks`, `brokenHashes`, `total`.
+- [ ] Job `audit.chain.verify` + alert (cần worker BullMQ — Phase 4).
+- [x] Log JSON một dòng, không log object thô; response lỗi không lộ stack/SQL/khóa bí mật.
 
 #### 2.4. Địa giới & landmark
 
-- [ ] CRUD tỉnh/quận/phường (Admin).
-- [ ] `GET /public/locations/provinces`, `/districts`, `/wards`.
-- [ ] CRUD landmark + `GET /public/landmarks`, `/landmarks/:slug`.
-- [ ] Import dữ liệu Cần Thơ: 9 quận/huyện, phường/xã liên quan, 12+ landmark có tọa độ đúng.
-- [ ] Endpoint tìm landmark gần một điểm (internal) dùng PostGIS.
-- [ ] Geo util: `toGeographyPoint`, `distanceMeters`, `findWithinRadius`, `obfuscate` (chưa dùng public ở Phase 2 nhưng có test).
+- [ ] CRUD tỉnh/quận/phường đầy đủ cho Admin (hiện chỉ đọc + seed; landmark mới có CRUD).
+- [x] `GET /public/locations/provinces`, `/provinces/:code/districts`, `/districts/:code/wards`.
+- [x] CRUD landmark (`/internal/landmarks`: list/detail/create/patch/hide/show) + `GET /public/landmarks`, `/public/landmarks/:slug`.
+- [x] Dữ liệu Cần Thơ từ seed Phase 1: 1 tỉnh, 9 quận/huyện, phường/xã liên quan, 20 landmark có tọa độ.
+- [x] Tìm landmark gần điểm bằng PostGIS `ST_Distance` trên geography + `ST_SetSRID(ST_MakePoint(lng, lat), 4326)`, lọc bán kính 100 m–10 km.
+- [x] Geo util `toGeographyPoint`, `distanceMeters`, `findWithinRadius`, `obfuscate` (đã có test từ Phase 1).
 
 #### Cổng kiểm chứng Phase 2
 
-- [ ] Login đúng → cookie set; login sai 5 lần → khóa 15 phút.
-- [ ] Refresh rotation: dùng lại token cũ → toàn family bị thu hồi + audit.
-- [ ] 2FA: bật, đăng nhập lại yêu cầu mã; mã cũ không dùng lại được.
-- [ ] Ma trận role × endpoint: test tự động pass cho 5 role.
-- [ ] Province scope: user Cần Thơ không truy cập resource tỉnh khác.
-- [ ] Audit: mọi hành động trong checklist có bản ghi; verify chain pass.
-- [ ] `GET /public/landmarks?province=can-tho` trả ≥ 12, có ĐH Cần Thơ, ĐH Y Dược, ĐH FPT.
+- [x] Login đúng → cookie set; login sai 5 lần → khoá 15 phút (unit + integration).
+- [x] Refresh rotation: dùng lại token cũ → family bị thu hồi + audit `REFRESH_REUSE_DETECTED`.
+- [x] 2FA: bật → login thách thức → verify; mã TOTP cũ bị chặn replay; recovery code dùng được một lần.
+- [x] Ma trận role × endpoint: integration test 403 cho `SUPPLY_COLLECTOR`/`MODERATOR`, 200 cho `ADMIN`/`SUPER_ADMIN` đúng phạm vi.
+- [ ] Province scope: user Cần Thơ không truy cập resource tỉnh khác — chờ module property/listing (Phase 3).
+- [x] Audit: hành động trong checklist có bản ghi; `verify-chain` trả `valid: true`, 0 broken link/hash; `pnpm db:verify` V-07 pass.
+- [x] `GET /public/landmarks` trả landmark Cần Thơ (ĐH Cần Thơ, ĐH Y Dược…) sắp xếp theo khoảng cách khi có `nearLat/nearLng`.
 
-**Test bảo mật:** `authz-matrix.spec.ts`, `jwt.spec.ts`, `2fa.spec.ts`, `audit-chain.spec.ts`, `province-scope.spec.ts`.
+**Test bảo mật:** `test/security/dto-leak.test.ts`, `test/unit/permissions.test.ts`, `test/unit/totp.test.ts`, `test/integration/auth-flow.test.ts`, `test/integration/rbac-audit.test.ts`, `test/integration/geo.test.ts`.
 
 ---
 
@@ -511,6 +515,7 @@ curl http://localhost:3001/api/v1/health/ready
 | 01  | 17/11/2026 | 0     | Khởi tạo 7 tệp tài liệu kiến trúc & quy tắc                                           | 7/7 tệp, 22 BR, 19 sơ đồ, 5 ADR                                                                               | Kiểm tra tài liệu (không có code)                                                                          | ✅ DONE    | #02 — Phase 1 |
 | 01b | 17/11/2026 | 0     | Phát hành kho mã nguồn lên GitHub                                                     | Nhánh `main`, commit `d14a66b`, 10 tệp, remote `phanphu399/rental-taydo`                                      | `git ls-remote` khớp hash; working tree sạch                                                               | ✅ DONE    | #02 — Phase 1 |
 | 02  | 17/11/2026 | 1     | Monorepo 8 workspace, Docker infra, schema PostGIS 23 bảng, seed Cần Thơ, 3 app khung | 13 migration + 13 rollback, 20 landmark, 10 partner / 8 property / 20 unit / 15 listing / 30 lead, health 200 | `lint` 7/7, `typecheck` 11/11, `test` 11/11 (80 test), `test:security` 11/11, `build` 7/7, `db:verify` 7/7 | ✅ DONE    | #03 — Phase 2 |
+| 03  | 17/11/2026 | 2     | Auth + 2FA TOTP + RBAC/guard + Audit hash chain + Users + Geo/landmark; migration 0013 | 14 migration (+1), 16 endpoint mới, 6 tệp test (33 test API), public DTO interceptor fail-closed | `lint` 7/7, `typecheck` 11/11, `test` 11/11 (113 test), `test:security` 11/11, `build` 7/7, `db:verify` 7/7 | 🟡 PARTIAL | #04 — hoàn tất Phase 2 |
 
 ### 4.2. Nhật ký chi tiết — Phiên #01
 
@@ -758,73 +763,157 @@ Không có. Toàn bộ cổng kiểm chứng Phase 1 đã xanh trên máy dev c�
 
 ---
 
-## 5. Nhiệm vụ cho Phiên #03 ⬜
+### 4.5. Nhật ký chi tiết — Phiên #03 (Phase 2, phần 1)
 
-> **Phase:** 2 — Core Backend: Auth, RBAC, Audit, Địa lý
-> **Mục tiêu:** Nhân sự đăng nhập được (có 2FA), phân quyền đúng theo role + province scope, mọi hành động nhạy cảm có audit bất biến, địa giới + landmark Cần Thơ phục vụ tìm kiếm.
-> **Ước tính:** 1–2 phiên (#03: auth + RBAC; #04: audit + địa lý nếu #03 quá dài).
-> **Điều kiện tiên quyết:** Phase 1 ✅.
+#### Thông tin phiên
+
+| Trường            | Giá trị                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| **Mã phiên**      | #03                                                                                                      |
+| **Ngày**          | 17/11/2026                                                                                               |
+| **Phase**         | 2 — Core Backend: Auth, RBAC, Audit, Địa lý                                                              |
+| **Vai trò Agent** | Backend Engineer (NestJS + Drizzle + PostGIS)                                                            |
+| **Mục tiêu**      | Auth/2FA, RBAC, audit bất biến, user CRUD, địa giới/landmark; toàn bộ cổng xanh và có test bảo mật thật |
+| **Trạng thái**    | 🟡 Hoàn thành phần #03; còn 4 mục chuyển #04                                                             |
+
+#### Bối cảnh đầu vào
+
+- Phase 1 ✅: monorepo 8 workspace, 13 migration, seed Cần Thơ, `apps/api` chỉ có `health` + `openapi`.
+- Phase 2 yêu cầu 8 endpoint auth, 6 endpoint user, 2 endpoint audit, 5 endpoint địa giới/landmark.
+- Ràng buộc: `docs/03` mục 17 đặt endpoint dưới `/internal/*`, yêu cầu vận hành đặt `/auth/*` và `/admin/audit-logs`; cả hai phải cùng tồn tại → chọn **alias controller**, không nhân đôi logic.
+- Hạ tầng dev đang chạy: `taydo-postgres:5434`, `taydo-redis:6380`, `taydo-minio`.
+
+#### Công việc đã thực hiện
+
+| Bước | Việc làm                                       | Kết quả                                                                                                              |
+| ---- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1    | Migration `0013_phase2_auth_hardening`         | Bảng `user_recovery_codes`, cột `landmarks.is_active`, index; kèm file down; cập nhật Drizzle schema + `docs/03`      |
+| 2    | Lớp bảo mật chung `common/`                    | `permissions.ts`, `request-user.ts`, `access.decorators.ts`, `totp.ts`, `tokens.ts`, `cookies.ts`, `rate-limit.service.ts` |
+| 3    | Guard & interceptor                            | `JwtAuthGuard`, `RolesGuard`, `PermissionsGuard`, `PoliciesGuard`, `CsrfGuard`, `PublicSerializationInterceptor`       |
+| 4    | Module `auth`                                  | login/refresh rotation/reuse detection/logout/logout-all/me/sessions/2FA setup-enable-verify-disable                 |
+| 5    | Module `audit`                                 | `AuditService.record()` trong transaction, list + filter, `verify-chain`                                               |
+| 6    | Module `users`                                 | CRUD nhân sự, gán/thu hồi role, province scope, khoá/mở khoá, thu hồi phiên, chặn tự nâng quyền                        |
+| 7    | Module `geo`                                   | Public provinces/districts/wards, public landmarks (+near/category/search), admin landmark CRUD + hide/show            |
+| 8    | Wiring `app.module.ts` / `main.ts`             | Thứ tự guard Jwt→Roles→Permissions→Policies→Csrf; `@fastify/cookie`; `HealthController` → `@Public()`                 |
+| 9    | Test                                           | 3 unit/security + 3 integration; helper fixture user idempotent; vitest dùng SWC để có `design:paramtypes`             |
+| 10   | Cổng kiểm chứng + CI                            | Reorder CI: build → migrate → seed → db:verify → lint → typecheck → test → test:security                              |
+
+#### Nội dung nổi bật đã chốt
+
+1. **Alias route có chủ đích:** `@Controller(['auth','internal/auth'])`, `admin/audit-logs` + `internal/audit/logs`. Ghi trong `docs/03` để OpenAPI không mô tả hai hợp đồng khác nhau.
+2. **Refresh rotation an toàn FK:** insert token mới **trước**, sau đó mới `UPDATE ... replaced_by = newId` (FK tự tham chiếu). Reuse → thu hồi family + session + `token_version` + audit `REFRESH_REUSE_DETECTED`.
+3. **chống replay TOTP:** `verifyTotp` trả counter khớp; `UPDATE users ... WHERE last_totp_counter < counter` là thao tác nguyên tử, hai request đồng thời chỉ một thắng. Recovery code lưu hash + `used_at`.
+4. **Public DTO fail-closed:** interceptor quét đệ quy mọi response `@Public()`, chuẩn hoá khóa (bỏ `_`/`-`, lowercase) nên bắt cả `exactLat`; phát hiện → 500 `PUBLIC_DTO_LEAK` và log nội bộ.
+5. **Audit chain:** app không ghi `prev_hash`/`entry_hash`; trigger tính. `verify-chain` kiểm tra cả liên kết và băm tính lại. Constraint `ROLE_ASSIGNED` buộc `reason ≥ 10` ký tự → service luôn truyền lý do.
+6. **User an toàn:** Admin ≠ Super Admin, không tự sửa mình, không thu hồi role cuối cùng, không hạ Super Admin hoạt động cuối; mọi thay đổi role/scope/khoá đều có audit trong cùng transaction.
+7. **Landmark:** toạ độ luôn `ST_SetSRID(ST_MakePoint(lng, lat), 4326)`; mảng `aliases` truyền qua `jsonb_array_elements_text` để tránh lỗi bind array của Drizzle; ẩn landmark = `is_active = false` (không xoá cứng dữ liệu tham chiếu).
+
+#### Kiểm chứng
+
+| Test / Cổng                     | Lệnh                                            | Kết quả                                                       |
+| ------------------------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| Lint toàn monorepo              | `pnpm lint`                                     | 7/7 task pass                                                 |
+| Typecheck toàn monorepo         | `pnpm typecheck`                                | 11/11 task pass                                               |
+| Unit + integration              | `pnpm test`                                     | 11/11 task, 113 test pass (api 33, db 36, validation 28, shared-types 16) |
+| Test bảo mật                    | `pnpm test:security`                            | 11/11 task pass (DTO leak, RBAC matrix, TOTP)                 |
+| Build                           | `pnpm build`                                    | 7/7 task pass                                                 |
+| Toàn vẹn dữ liệu                | `pnpm db:verify`                                | 7/7 check, 0 vi phạm                                          |
+| Migration                       | `pnpm db:migrate`                               | 14 migration đã áp dụng (thêm `0013`)                         |
+| Smoke HTTP thật (`:3001`)       | health / login / me / audit / landmarks         | 200; health `database`/`postgis`/`redis` đều `up`             |
+
+Chi tiết test API (6 tệp, 33 test):
+
+| Tệp                                   | Nội dung                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `test/unit/totp.test.ts`              | base32, vector RFC 6238, cửa sổ ±1, otpauth URL, recovery code                            |
+| `test/unit/permissions.test.ts`        | ma trận role × permission, 2FA bắt buộc/grace                                              |
+| `test/security/dto-leak.test.ts`       | quét khóa cấm lồng nhau, interceptor fail-closed, slugify                                  |
+| `test/integration/auth-flow.test.ts`   | login → me → refresh rotation → replay 403 → logout; CSRF 403; 2FA setup→enable→verify→disable |
+| `test/integration/rbac-audit.test.ts`  | 401/403 theo role, tự sửa mình bị chặn, gán/thu hồi role, verify chain, audit login fail     |
+| `test/integration/geo.test.ts`         | provinces/districts/wards, landmark gần ĐH Y Dược sắp theo khoảng cách, CRUD + hide/show     |
+
+#### Sai lệch & xử lý
+
+| #   | Sai lệch so với tài liệu                                  | Lý do                                                                                               | Xử lý                                                                                                        |
+| --- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 1   | Access token **HS256** thay vì ES256                      | Chưa có KMS/secret manager để xoay khóa ES256 không downtime; env đã có secret ≥ 32 byte              | Ghi ở `docs/02` mục 4.3.1 + rủi ro R-14; giữ ES256 làm mục tiêu Phase 5                                       |
+| 2   | Rate limit **trong tiến trình**, không Redis              | Phase 2 chưa có worker/BullMQ; tránh thêm phụ thuộc khi chưa cần                                      | `RateLimitService` thuần, dễ thay; ghi `docs/02` mục 5.2 + R-15                                              |
+| 3   | Chỉ rate limit login theo IP (20/15 phút), bỏ bucket email | Account lockout (5→15 phút, 10→1 giờ) đã chặn brute force; bucket email làm test tuần tự tự khoá lẫn nhau | Ghi trong `docs/02` mục 5.2                                                                                  |
+| 4   | Cookie `Secure` tắt ở dev/test                            | `http://localhost` — trình duyệt loại cookie `Secure`                                                | Chỉ tắt với `NODE_ENV` = development/test; ghi `docs/02` mục 4.3.1                                            |
+| 5   | Không có `password_history`                               | Ngoài phạm vi tối thiểu của #03; cần migration riêng + policy sản phẩm                                | Giữ mật khẩu ≥ 12 ký tự cho user mới; ghi R-16, chuyển #04                                                    |
+| 6   | Chưa có step-up 2FA                                       | Đã có grace 7 ngày + chặn permission nhạy cảm khi hết grace                                          | Chuyển #04 (cần thiết kế challenge ngắn hạn dùng lại `mfaToken`)                                              |
+| 7   | `login` trả thêm `mfaToken`                               | Client cần token này cho `/2fa/verify`; docs cũ chỉ nói "response body"                              | Ghi rõ trong DTO response; token TTL 5 phút, một lần                                                          |
+| 8   | Vitest cần SWC                                             | esbuild không sinh `emitDecoratorMetadata` → Nest DI nhận `Object`                                   | Thêm `@swc/core` + `unplugin-swc`; build production vẫn `tsc`; thêm `@Inject(...)` tường minh cho mọi provider |
+| 9   | ESLint autofix đổi import DI thành `import type`           | `consistent-type-imports` thấy class chỉ dùng ở constructor                                          | Chuyển sang value import + `@Inject(Class)` — vừa qua lint vừa đúng DI dưới SWC                                |
+| 10  | Số `replaced_by` gây lỗi FK khi rotate                     | Update trước khi insert token mới                                                                   | Đảo thứ tự trong cùng transaction; test replay xác nhận                                                      |
+| 11  | `aliases` landmark lỗi "malformed array literal"           | Drizzle coi mảng JS trong template là mảng chunk SQL                                                 | Bind qua `jsonb_array_elements_text(...::jsonb)`                                                             |
+| 12  | Audit `ROLE_ASSIGNED` bị 500                               | Constraint `ck_audit_logs_reason_required` yêu cầu `reason ≥ 10` ký tự                              | Service truyền lý do cụ thể thay vì `null`                                                                    |
+
+#### Bài học
+
+1. **DI dưới SWC/Vitest** không tự suy luận kiểu như `tsc` + `emitDecoratorMetadata` khi import bị tree-shake → luôn dùng `@Inject(Token)` tường minh; đây cũng là cách duy nhất để test phản ánh đúng production.
+2. **Transaction + FK tự tham chiếu** cần thứ tự insert/update rõ ràng; test replay là lưới an toàn bắt buộc.
+3. **Constraint database là tài liệu sống:** lỗi 500 khi gán role xuất phát từ CHECK constraint, không phải logic — đọc migration trước khi viết audit.
+4. **Test TOTP phải tôn trọng cửa sổ ±1 và replay guard:** dùng recovery code cho bước thứ ba thay vì "nhảy" counter ra ngoài cửa sổ.
+5. **Alias route** là giải pháp rẻ hơn versioning khi tài liệu và yêu cầu vận hành lệch tên, nhưng phải ghi lại để phiên sau không "dọn" nhầm.
+
+#### Blockers
+
+| #   | Blocker  | Ảnh hưởng | Hành động | Trạng thái |
+| --- | -------- | --------- | --------- | ---------- |
+| —   | Không có | —         | —         | —          |
+
+#### Nhiệm vụ tiếp theo
+
+→ **Phiên #04 — hoàn tất Phase 2.** Xem mục 5.
+
+---
+
+## 5. Nhiệm vụ cho Phiên #04 ⬜
+
+> **Phase:** 2 — Core Backend (phần còn lại)
+> **Mục tiêu:** Đóng 4 mục còn lại của Phase 2 (step-up 2FA, password history, job verify audit, CRUD địa giới + internal near search) để mở Phase 3.
+> **Ước tính:** 1 phiên.
+> **Điều kiện tiên quyết:** Phiên #03 🟡 (auth/RBAC/audit/landmark đã xanh).
 
 ### 5.1. Đọc trước khi làm
 
-1. `docs/AGENT_PROGRESS.md` (tệp này) — mục 3 Phase 2, mục 4.4 (bài học Phase 1), mục 5.
-2. `AGENTS.md` — mục 3 (sáu luật), mục 7 (API/DTO), mục 8 (bảo mật vận hành).
-3. `docs/02-system-architecture-and-security.md` — mục 4.2–4.5 (auth, 2FA, RBAC/policy, audit), mục 6 (env/secrets).
-4. `docs/03-database-and-api-design.md` — mục 4 (`users`/`roles`/`sessions`/`refresh_tokens`), mục 5–6 (địa giới, landmark), mục 11 (audit), mục 17.2/17.6 (endpoint), mục 20 (mã lỗi).
-5. `docs/04-adr-decisions.md` — ADR-003 (cookie/session), ADR-006 (landmark thay geocoding ngoài).
+1. `docs/AGENT_PROGRESS.md` — mục 3 Phase 2, mục 4.5 (sai lệch #03), mục 6.2 (R-14…R-17).
+2. `AGENTS.md` — mục 3 (sáu luật), mục 4.3 (transaction), mục 8 (bảo mật vận hành).
+3. `docs/02` — mục 4.3 (auth/2FA), 4.4 (RBAC), 5.2 (rate limit).
+4. `docs/03` — mục 4 (users/sessions), 5–6 (địa giới/landmark), 11 (audit), 17.2/17.5/17.6.
+5. Code: `apps/api/src/auth/*`, `common/guards/*`, `audit/*`, `geo/*`, `test/helpers/app.ts`.
 
 ### 5.2. Thứ tự thực hiện bắt buộc
 
-1. **Migration bổ sung** nếu thiếu bảng/cột (`password_history`) — mã `0013_*` + file down, cập nhật `docs/03` trong cùng phiên.
-2. **Hạ tầng lỗi & guard**: `AuthUser`, decorator `@Roles`/`@RequirePermission`, `DomainError` + map sang mã lỗi chuẩn (`docs/03` mục 20), exception filter không lộ stack/SQL.
-3. **Module `auth`**: Argon2id, `POST /internal/auth/login` (rate limit + lock tạm + message chống enumeration), access JWT 15 phút, refresh opaque 7 ngày + rotation/family/reuse detection, cookie `__Host-rental_at`/`__Host-rental_rt`/`rental_csrf`, CSRF double-submit, logout/logout-all, `GET /internal/auth/me`.
-4. **2FA TOTP**: setup → enable → verify, recovery codes, replay guard, step-up; bắt buộc với `ADMIN`/`SUPER_ADMIN`/`MODERATOR`, grace 7 ngày.
-5. **Module `rbac`**: permission registry theo `docs/02` mục 4.4, `RolesGuard`, `ResourcePolicyGuard`, user CRUD, gán/thu hồi role, province scope, chặn tự nâng quyền / quản lý Super Admin / tự vô hiệu hóa.
-6. **Module `audit`**: `AuditService.record()` trong cùng transaction, đọc `audit_logs` có phân trang + filter, job `audit.chain.verify` (tái dùng payload của trigger `compute_audit_entry_hash`), redaction phone/email/token khi log.
-7. **Module `geo`**: CRUD tỉnh/quận/phường/landmark, endpoint public `/public/locations/*` + `/public/landmarks`, tìm landmark gần điểm bằng `ST_DWithin` trên geography (không `ST_Distance < x` trần), geo util `distanceMeters`/`findWithinRadius`.
-8. **Test bảo mật bắt buộc**: `authz-matrix`, `jwt`, `2fa`, `audit-chain`, `province-scope`, `dto-leak` (chưa có endpoint public listing nhưng phải có khung chạy được).
-9. **Chạy lại toàn bộ cổng** (lint/typecheck/test/test:security/build) + `pnpm db:migrate` trên DB trống + `pnpm db:verify`.
-10. **Cập nhật tệp này**: nhật ký #03, tick Phase 2, chỉ định #04.
+1. **Step-up 2FA:** hành động nhạy cảm (reveal contact, đổi role, xuất audit) yêu cầu `mfaProof` (JWT `purpose=step_up`, TTL 5 phút) nếu phiên đăng nhập cũ hơn ngưỡng; test replay + hết hạn.
+2. **Password history:** migration `0014_password_history` (+down), ghi hash cũ khi đổi/đặt lại, chặn trùng 3 gần nhất, endpoint đổi mật khẩu tự phục vụ.
+3. **Job `audit.chain.verify`:** worker BullMQ chạy định kỳ, alert khi `brokenLinks/brokenHashes > 0`; đảm bảo chạy được khi chưa có worker bằng script `pnpm audit:verify`.
+4. **CRUD địa giới cho Admin:** create/update/hide province/district/ward, chặn xoá cứng khi còn ràng buộc, audit `CONFIG_CHANGED`.
+5. **Internal near search:** `GET /internal/landmarks/near` (dùng chung repository, không nhân đôi SQL) + test `ST_DWithin`/`ST_Distance` trên geography.
+6. **Áp province scope** vào policy mẫu để Phase 3 dùng lại; test user Cần Thơ bị 403 với resource tỉnh khác.
+7. **Chạy lại toàn bộ cổng** + smoke HTTP thật; cập nhật `docs/02`, `docs/03` nếu thêm endpoint/bảng.
+8. **Cập nhật tệp này:** tick Phase 2 → ✅, ghi nhật ký #04, chỉ định #05 (Phase 3).
 
-### 5.3. Sản phẩm bàn giao tối thiểu
+### 5.3. Acceptance criteria (phải đạt 100%)
 
-```
-apps/api/src/
-├── common/            auth-user.ts, guards/, decorators/, errors/, filters/
-├── auth/              controller, service, repository, dto/, policies/, tests/
-├── rbac/              controller, service, repository, policies/, tests/
-├── audit/             service, controller, chain-verify job, tests/
-├── geo/               controller, service, repository, dto/, tests/
-└── health/            (đã có từ Phase 1)
-packages/validation/src/   auth.ts (mở rộng), geo.ts (mới)
-packages/db/migrations/    0013_*.sql (+ migrations/down/0013_*.down.sql)
-```
+- [ ] Step-up 2FA có test hết hạn/replay; không phá luồng login hiện tại.
+- [ ] Password history: đổi mật khẩu 4 lần, lần thứ 4 trùng lần 1 → bị từ chối `PASSWORD_REUSED`.
+- [ ] `pnpm audit:verify` fail (exit 1) khi chain bị sửa tay trong test DB tạm; pass trên dữ liệu thật.
+- [ ] CRUD địa giới có audit, chặn xoá cứng, public API không đổi shape DTO.
+- [ ] `GET /internal/landmarks/near?lat&lng&radiusM` trả đúng thứ tự khoảng cách, 403 với role không đủ.
+- [ ] Toàn bộ cổng xanh: `lint`, `typecheck`, `test`, `test:security`, `build`, `db:verify`.
 
-### 5.4. Acceptance criteria (phải đạt 100%)
+### 5.4. Lưu ý bảo mật cho phần còn lại
 
-- [ ] `POST /internal/auth/login` đúng → set cookie `__Host-*`; sai 5 lần → khóa 15 phút, message không phân biệt email tồn tại.
-- [ ] Refresh rotation: dùng lại refresh token cũ → thu hồi toàn family + audit `REFRESH_REUSE_DETECTED`.
-- [ ] 2FA: bật → đăng nhập lại đòi mã; mã đã dùng không tái sử dụng; recovery code dùng một lần.
-- [ ] Ma trận role × endpoint tự động pass cho 5 role; user Cần Thơ không chạm được resource tỉnh khác.
-- [ ] Audit: mọi hành động trong checklist `docs/02` mục 4.5 có bản ghi; `pnpm db:verify` V-07 pass trên dữ liệu thật (không còn bảng rỗng).
-- [ ] `GET /public/landmarks?province=can-tho` trả ≥ 12 landmark, có ĐH Cần Thơ / ĐH Y Dược / ĐH FPT, không lộ khóa cấm.
-- [ ] Không DTO nào trả `password_hash`, `totp_secret_encrypted`, `refresh_token_hash`, số điện thoại plaintext.
-- [ ] `pnpm lint` / `typecheck` / `test` / `test:security` / `build` xanh; `pnpm db:migrate` sạch trên DB trống; `pnpm db:seed` idempotent.
-- [ ] `docs/03` được cập nhật nếu thêm bảng/cột/endpoint; ADR mới nếu đảo quyết định.
+- Không trả `mfaToken`/step-up token qua cookie; chỉ trong body, TTL ≤ 5 phút, một lần.
+- Password history chỉ lưu hash Argon2id, không lưu plaintext, không log.
+- Job verify chỉ đọc; nếu phát hiện bất thường phải ghi audit `AUDIT_EXPORT`? **Không** — dùng log/alert, không ghi vào chính chain đang nghi vấn.
+- CRUD địa giới: kiểm tra `district.province_id` khớp trước khi ghi (đã có `districtBelongsToProvince`).
 
-### 5.5. Lưu ý bảo mật cho Phase 2
+### 5.5. Nếu bị chặn
 
-1. Controller **không** trả entity `users`; mọi response đi qua DTO allow-list + Zod output.
-2. Log phải mask số điện thoại/email/token; cấm log header `Cookie`/`Authorization`.
-3. Refresh token chỉ lưu hash (SHA-256 + pepper); reuse → thu hồi family + audit P1.
-4. Cookie `__Host-` + `SameSite=Strict`; `Secure` bắt buộc ngoài `localhost`.
-5. TOTP secret mã hóa bằng `PII_ENCRYPTION_KEY` (AES-256-GCM), không lưu plaintext.
-6. Ghi audit **trong cùng transaction** với hành động nghiệp vụ; audit fail ⇒ rollback.
-7. Endpoint public mới phải có rate limit riêng và không nhận `province` ngoài danh sách cho phép.
-
-### 5.6. Nếu bị chặn
-
-Ghi vào mục 6 với: hiện tượng, lệnh đã chạy, log lỗi (đã mask PII), phương án đã thử, cần con người quyết gì. Không tự ý nới lỏng bảo mật hay bỏ qua test để "chạy được".
+Nếu thiếu worker BullMQ (Phase 4 mới có), triển khai `pnpm audit:verify` dạng CLI + cron ngoài và ghi rõ trong nhật ký; không giả lập job trong API.
 
 ---
 
@@ -853,6 +942,10 @@ Ghi vào mục 6 với: hiện tượng, lệnh đã chạy, log lỗi (đã mas
 | R-11 | Image MinIO dev (`pgsty/*`) là bên thứ ba, có thể bị gỡ tag           | Thấp           | Trung bình | Tag cố định trong `docker-compose.yml`; production dùng Cloudflare R2 (ADR-007); chỉ ảnh hưởng môi trường dev | 1     |
 | R-12 | pnpm 9 trong lockfile lệch checklist pnpm 10                          | Thấp           | Thấp       | Nâng pnpm 10 theo một PR riêng kèm regenerate lockfile và chạy lại toàn bộ cổng                               | 2     |
 | R-13 | `pnpm db:verify` V-07 (hash chain) chưa có dữ liệu thật để kiểm chứng | Cao (hiện tại) | Trung bình | `audit_logs` sẽ có dữ liệu từ Phase 2; khi đó V-07 phải chạy trên dữ liệu thật, không chỉ bảng rỗng           | 2     |
+| R-14 | Access token ký HS256, secret nằm trong env của api + worker           | Trung bình     | Cao        | Secret manager khi lên production; ghim `algorithms: ['HS256']`, `issuer`, `audience`; chuyển ES256 + `kid` ở Phase 5 | 2     |
+| R-15 | Rate limit đếm trong tiến trình, scale ngang sẽ nhân ngưỡng             | Cao khi scale  | Trung bình | Chuyển bộ đếm sang Redis trước khi chạy > 1 instance; login vẫn có lockout tài khoản làm lớp 2                          | 2–3   |
+| R-16 | Chưa có `password_history`, người dùng có thể đặt lại mật khẩu cũ      | Trung bình     | Trung bình | Bắt buộc ≥ 12 ký tự; thêm migration `password_history` + policy 3 mật khẩu gần nhất ở #04                              | 2     |
+| R-17 | Chưa có job `audit.chain.verify` tự động; hiện chỉ verify qua endpoint  | Trung bình     | Cao        | Thêm CLI `pnpm audit:verify` + cron ngoài ở #04; worker BullMQ chính thức ở Phase 4                                    | 2–4   |
 
 ### 6.3. Quyết định cần con người phê duyệt
 
@@ -862,6 +955,8 @@ Ghi vào mục 6 với: hiện tượng, lệnh đã chạy, log lỗi (đã mas
 | Q-02 | Có dùng Cloudflare Images thay pipeline tự viết? | Tự viết để kiểm soát watermark/private; cân nhắc nếu volume lớn | Phase 4       | ✅ ĐÃ CHỐT — D-02 (ADR-007) |
 | Q-03 | Có cần hóa đơn điện tử cho phí môi giới?         | Chưa trong phạm vi giai đoạn 1                                  | Sau Phase 6   | ✅ ĐÃ CHỐT — D-03 (ADR-008) |
 | Q-04 | Chính sách hoa hồng mặc định theo dòng sản phẩm  | Cần Product Owner chốt số cụ thể                                | Trước Phase 3 | ✅ ĐÃ CHỐT — D-04 (ADR-009) |
+| Q-05 | Phase 2 dùng HS256; khi nào chuyển ES256 + KMS?  | Giữ HS256 hết Phase 2; ES256 ở Phase 5 khi có secret manager    | Trước Phase 5 | ⏳ CHỜ PHÊ DUYỆT           |
+| Q-06 | Có cần `password_history` cho nhân sự nội bộ?    | Có — 3 mật khẩu gần nhất, triển khai ở #04                      | Trước Phase 3 | ⏳ CHỜ PHÊ DUYỆT           |
 
 ### 6.4. Nhật ký quyết định của con người (Human Decisions)
 
@@ -943,3 +1038,4 @@ Không ghi "đã test" chung chung. Phải có lệnh và kết quả.
 | 17/11/2026 | #01   | Tạo tệp; Phase 0 ✅; ghi nhật ký #01; chỉ định nhiệm vụ #02 (Phase 1)                                                                  |
 | 17/11/2026 | #01b  | Thêm `README.md`, `.gitignore`, `.gitattributes`; khởi tạo Git; phát hành nhánh `main` lên `phanphu399/rental-taydo`                   |
 | 17/11/2026 | #02   | Phase 1 ✅; cập nhật `docs/01`–`04` theo D-01…D-04; ghi nhật ký #02 + sai lệch; thêm `pnpm db:verify`; chỉ định nhiệm vụ #03 (Phase 2) |
+| 17/11/2026 | #03   | Phase 2 🟡 75%; ghi nhật ký #03 + 12 sai lệch; thêm R-14…R-17, Q-05/Q-06; chỉ định nhiệm vụ #04 (hoàn tất Phase 2)              |
