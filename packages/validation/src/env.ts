@@ -50,6 +50,11 @@ export const apiEnvSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET tối thiểu 32 ký tự'),
   JWT_ISSUER: z.string().min(1).default('rental-taydo-api'),
   JWT_AUDIENCE: z.string().min(1).default('rental-taydo-admin'),
+  /** Thời hạn access/refresh; hỗ trợ dạng `900`, `15m`, `7d` (xem `parseDurationSeconds`). */
+  JWT_ACCESS_TTL: z.string().min(1).default('15m'),
+  JWT_REFRESH_TTL: z.string().min(1).default('7d'),
+  /** Giới hạn số phiên hoạt động trên mỗi user (docs/02 mục 4.3.2). */
+  SESSION_MAX_PER_USER: z.coerce.number().int().min(1).max(50).default(5),
 
   PHONE_HASH_PEPPER: z.string().min(32, 'PHONE_HASH_PEPPER tối thiểu 32 ký tự'),
   PII_ENCRYPTION_KEY: encryptionKeySchema,

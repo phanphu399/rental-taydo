@@ -492,6 +492,20 @@ PK `(user_id, province_id)`. Nếu user không có dòng nào và không phải 
 
 **Index:** unique `token_hash`; `idx_refresh_tokens_family (family_id)`; `idx_refresh_tokens_session (session_id)`; `idx_refresh_tokens_expires (expires_at)` để job dọn.
 
+### 3.7. `user_recovery_codes` — Mã dự phòng TOTP (Phase 2)
+
+| Cột         | Kiểu          | Null  | Ghi chú                                        |
+| ----------- | ------------- | ----- | ---------------------------------------------- |
+| `id`        | `uuid`        | Không | PK                                             |
+| `user_id`   | `uuid`        | Không | FK `users(id)`                                 |
+| `code_hash` | `text`        | Không | HMAC-SHA256 mã chuẩn hóa; unique               |
+| `used_at`   | `timestamptz` | Có    | Chỉ dùng một lần; khác `NULL` là đã dùng       |
+| `created_at`| `timestamptz` | Không | `now()`                                        |
+
+**Index:** `idx_user_recovery_codes_user (user_id) WHERE used_at IS NULL`.
+
+**Quy tắc:** sinh 10 mã khi bật 2FA, chỉ hiển thị một lần; dùng mã hợp lệ thì đặt `used_at` trong cùng transaction với việc tạo phiên. Không log plaintext.
+
 **Bất biến:** token chỉ lưu hash; không lưu plaintext. Khi reuse phát hiện: `UPDATE ... SET revoked_at = now(), reuse_detected = true WHERE family_id = $1 AND revoked_at IS NULL`, đồng thời revoke session, tăng `users.token_version`, ghi audit.
 
 ---
@@ -569,6 +583,7 @@ Unique `(district_id, slug)`, unique `code`. Index `(province_id, district_id, s
 | `address`     | `text`                    | Có    | Địa chỉ công khai của landmark          |
 | `description` | `text`                    | Có    |                                         |
 | `is_featured` | `boolean`                 | Không | `false`                                 |
+| `is_active`   | `boolean`                 | Không | `true`; Admin ẩn điểm mốc thay vì xóa   |
 | `sort_order`  | `integer`                 | Không | `0`                                     |
 | `created_at`  | `timestamptz`             | Không |                                         |
 | `updated_at`  | `timestamptz`             | Không |                                         |
@@ -581,6 +596,7 @@ Unique `(district_id, slug)`, unique `code`. Index `(province_id, district_id, s
 CREATE UNIQUE INDEX uq_landmarks_province_slug ON landmarks (province_id, slug);
 CREATE INDEX idx_landmarks_location ON landmarks USING GIST (location);
 CREATE INDEX idx_landmarks_province_category ON landmarks (province_id, category, is_featured);
+CREATE INDEX idx_landmarks_active ON landmarks (province_id, category, is_featured) WHERE is_active;
 CREATE INDEX idx_landmarks_aliases ON landmarks USING GIN (aliases);
 CREATE INDEX idx_landmarks_name_trgm ON landmarks USING GIN (name gin_trgm_ops);
 ```

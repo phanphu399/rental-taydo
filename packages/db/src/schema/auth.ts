@@ -134,6 +134,21 @@ export const refreshTokens = pgTable(
   ],
 );
 
+/** Mã dự phòng TOTP dùng một lần; chỉ lưu hash, không lưu plaintext. */
+export const userRecoveryCodes = pgTable(
+  'user_recovery_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    codeHash: text('code_hash').notNull().unique(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_user_recovery_codes_user').on(table.userId)],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   roles: many(userRoles),
   scopes: many(userProvinceScopes),
@@ -154,3 +169,4 @@ export type NewUserRow = typeof users.$inferInsert;
 export type RoleRow = typeof roles.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
+export type RecoveryCodeRow = typeof userRecoveryCodes.$inferSelect;
