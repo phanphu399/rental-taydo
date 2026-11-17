@@ -1,4 +1,3 @@
-# rental-taydo
 
 Nền tảng trưng bày và vận hành bất động sản cho thuê & chuyển nhượng có kiểm duyệt, khởi đầu tại **Cần Thơ** và thiết kế sẵn để mở rộng đa tỉnh thành qua `province_code`.
 
