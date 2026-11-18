@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { ShieldCheck, Eye, MapPin } from 'lucide-react';
 import { UnifiedFilterBar } from './unified-filter-bar';
 import type { PublicLandmarkDto } from '../lib/api';
 
@@ -9,17 +9,9 @@ interface HeroAsymmetricProps {
   landmarks?: PublicLandmarkDto[] | undefined;
 }
 
-const POPULAR_SEARCH_TAGS = [
-  { label: 'Cổng ĐH Cần Thơ', href: '/phong-tro?q=Xuân Khánh' },
-  { label: 'Gần ĐH Y Dược', href: '/phong-tro?q=Y Dược' },
-  { label: 'Dưới 2 triệu', href: '/phong-tro?maxPrice=2000000' },
-  { label: 'Có máy lạnh', href: '/phong-tro?q=máy lạnh' },
-  { label: 'Hẻm 51 Bờ hồ Bún Xáng', href: '/phong-tro?q=Bún Xáng' },
-];
-
 export function HeroAsymmetric({ landmarks }: HeroAsymmetricProps = {}) {
   return (
-    <section className="relative overflow-hidden pt-8 pb-10 sm:pt-12 sm:pb-14 bg-white border-b border-slate-100">
+    <section className="relative overflow-hidden pt-10 pb-12 sm:pt-14 sm:pb-16 bg-gradient-to-b from-slate-50/70 via-white to-white border-b border-slate-100">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {/* Tiêu đề & Thông điệp Trung Tâm Chuẩn PropTech */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
@@ -39,7 +31,7 @@ export function HeroAsymmetric({ landmarks }: HeroAsymmetricProps = {}) {
             transition={{ duration: 0.4, delay: 0.05 }}
             className="font-display text-3xl sm:text-4xl lg:text-5xl font-black tracking-[-0.025em] text-slate-900 leading-[1.18]"
           >
-            Thuê phòng trọ & Căn hộ Cần Thơ
+            Tìm phòng trọ & Căn hộ Cần Thơ
           </motion.h1>
 
           <motion.p
@@ -48,7 +40,7 @@ export function HeroAsymmetric({ landmarks }: HeroAsymmetricProps = {}) {
             transition={{ duration: 0.4, delay: 0.1 }}
             className="text-xs sm:text-sm text-slate-500 max-w-2xl mx-auto leading-relaxed"
           >
-            Hệ thống phòng trọ sinh viên, mini house và căn hộ dịch vụ quanh các trường Đại học Cần Thơ. Giá thuê minh bạch, đo kiểm điện nước thực tế, bảo vệ quyền riêng tư 150m.
+            Hơn 200+ phòng trọ sinh viên, mini house và căn hộ dịch vụ quanh các trường Đại học Cần Thơ. Giá thuê minh bạch, đo kiểm điện nước thực tế, bảo vệ quyền riêng tư 150m.
           </motion.p>
         </div>
 
@@ -57,34 +49,30 @@ export function HeroAsymmetric({ landmarks }: HeroAsymmetricProps = {}) {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15 }}
-          className="mt-6 max-w-4xl mx-auto w-full"
+          className="mt-7 max-w-4xl mx-auto w-full"
         >
           <UnifiedFilterBar landmarks={landmarks} />
         </motion.div>
 
-        {/* Quick Suggestion Tags & Quick Calculator Jump */}
+        {/* Reassurance Micro-Proof (3 clean, understated trust items, no noisy buttons) */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, delay: 0.2 }}
-          className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-xs"
+          className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-500 font-medium"
         >
-          <span className="text-[11px] font-bold text-slate-400 mr-1 hidden sm:inline">Gợi ý tìm nhanh:</span>
-          {POPULAR_SEARCH_TAGS.map((tag, idx) => (
-            <Link
-              key={idx}
-              href={tag.href}
-              className="rounded-lg bg-slate-100/90 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200/70 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition-colors"
-            >
-              {tag.label}
-            </Link>
-          ))}
-          <a
-            href="#bang-tinh-chi-phi"
-            className="rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300/80 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition-colors inline-flex items-center gap-1"
-          >
-            <span>⚡ Ước tính tổng chi phí sinh hoạt/tháng ↓</span>
-          </a>
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            <span>Đo kiểm điện nước tận phòng</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Eye className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            <span>Dẫn xem phòng miễn phí 0đ</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            <span>Bán kính an toàn 150m</span>
+          </span>
         </motion.div>
       </div>
     </section>

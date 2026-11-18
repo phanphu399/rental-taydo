@@ -12,7 +12,7 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   const [listingsRes, landmarks] = await Promise.all([
-    fetchPublicListings({ pageSize: 16 }),
+    fetchPublicListings({ pageSize: 32 }),
     fetchLandmarks(),
   ]);
 
@@ -25,20 +25,17 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col">
-      {/* ─── 1. Màn Hình Đầu Tiên: Hero & Thanh Tìm Kiếm Trọng Tâm ─────────────── */}
+      {/* ─── 1. Màn Hình Đầu Tiên: Hero & Thanh Tìm Kiếm Trọng Tâm (PropTech Centerpiece) ─── */}
       <HeroAsymmetric landmarks={landmarks} />
 
-      {/* ─── 2. Bảng Tính Tổng Chi Phí Sinh Hoạt Thực Tế Tại Cần Thơ ──────────── */}
-      <RentCostCalculator />
-
-      {/* ─── 3. Danh Sách Phòng Nổi Bật Với Bộ Lọc Danh Mục Nhanh ──────────────── */}
+      {/* ─── 2. Danh Sách Phòng Trọ & Căn Hộ Nổi Bật (Lọc Ngay Trên Bộ Nhớ 0ms) ─────────── */}
       <HomeScrollSections
         boardingRooms={boardingRooms}
         apartments={apartments}
         commercialAndSales={commercialAndSales}
       />
 
-      {/* ─── 4. Khám Phá Vị Trí Theo Cự Ly Trường ĐH Cần Thơ (Campus Explorer) ── */}
+      {/* ─── 3. Khám Phá Vị Trí Theo Cự Ly Trường ĐH Cần Thơ (Campus Explorer) ─────────── */}
       <section id="khu-vuc-sinh-vien" className="py-12 sm:py-16 bg-slate-50/70 border-t border-slate-200/80 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-8">
@@ -57,10 +54,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ─── 5. Bộ 6 Tiêu Chuẩn Khảo Sát Thực Địa Tận Phòng Cần Thơ ────────────── */}
+      {/* ─── 4. Bảng Tính Tổng Chi Phí Sinh Hoạt Thực Tế Tại Cần Thơ ───────────────────── */}
+      <RentCostCalculator />
+
+      {/* ─── 5. Bộ 6 Tiêu Chuẩn Khảo Sát Thực Địa Tận Phòng Cần Thơ ─────────────────────── */}
       <FieldInspectionStandards />
 
-      {/* ─── 6. Banner Ký Gửi Dành Cho Chủ Nhà Cần Thơ ────────────────────────── */}
+      {/* ─── 6. Banner Ký Gửi Dành Cho Chủ Nhà Cần Thơ ─────────────────────────────────── */}
       <section className="py-12 sm:py-16 bg-white border-t border-slate-100">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 p-8 sm:p-12 text-white shadow-xl">
@@ -99,7 +99,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ─── 7. Hỏi Đáp Thường Gặp Khi Thuê Trọ Cần Thơ (FAQ) ─────────────────── */}
+      {/* ─── 7. Hỏi Đáp Thường Gặp Khi Thuê Trọ Cần Thơ (FAQ) ──────────────────────────── */}
       <FaqSection />
     </div>
   );

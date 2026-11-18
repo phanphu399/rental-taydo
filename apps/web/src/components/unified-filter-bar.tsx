@@ -735,142 +735,59 @@ function UnifiedFilterBarInner({
         </form>
       </div>
 
-      {/* ─── HÀNG CHIP GỢI Ý 1-CLICK & CHIP TIÊU CHÍ ĐANG CHỌN ─── */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 text-xs">
-        <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
-            <Sparkles className="h-3 w-3 text-amber-500" />
-            Gợi ý nhanh:
-          </span>
-
-          {/* Chip đang kích hoạt (có thể xóa nhanh) */}
-          {selectedCategory && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900">
-              <span>{CATEGORIES.find((c) => c.id === selectedCategory)?.label}</span>
-              <button
-                type="button"
-                onClick={() => applyAllFilters({ category: '' })}
-                className="hover:text-emerald-700"
-              >
-                <X className="h-3 w-3" />
-              </button>
+      {/* ─── HÀNG CHIP TIÊU CHÍ ĐANG CHỌN (CHỈ HIỂN THỊ KHI CÓ BỘ LỌC ĐƯỢC CHỌN) ─── */}
+      {(selectedCategory || currentLandmarkObj || selectedDistrict || activeFilterCount > 0 || query) && (
+        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 text-xs animate-in fade-in-0 duration-150">
+          <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+              Đang lọc:
             </span>
-          )}
 
-          {currentLandmarkObj && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900">
-              <span>🎓 {currentLandmarkObj.name}</span>
-              <button
-                type="button"
-                onClick={() => applyAllFilters({ landmark: '' })}
-                className="hover:text-emerald-700"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
+            {/* Chip đang kích hoạt (có thể xóa nhanh) */}
+            {selectedCategory && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900">
+                <span>{CATEGORIES.find((c) => c.id === selectedCategory)?.label}</span>
+                <button
+                  type="button"
+                  onClick={() => applyAllFilters({ category: '' })}
+                  className="hover:text-emerald-700 cursor-pointer"
+                  aria-label="Xóa lọc loại hình"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
 
-          {selectedDistrict && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-900">
-              <span>📍 {DISTRICTS.find((d) => d.slug === selectedDistrict)?.label}</span>
-              <button
-                type="button"
-                onClick={() => applyAllFilters({ district: '' })}
-                className="hover:text-blue-700"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
+            {currentLandmarkObj && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900">
+                <span>🎓 {currentLandmarkObj.name}</span>
+                <button
+                  type="button"
+                  onClick={() => applyAllFilters({ landmark: '' })}
+                  className="hover:text-emerald-700 cursor-pointer"
+                  aria-label="Xóa lọc trường ĐH"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
 
-          {/* Chip gợi ý phổ biến có sẵn */}
-          <button
-            type="button"
-            onClick={() => applyAllFilters({ landmark: 'dai-hoc-can-tho' })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer active:scale-95 whitespace-nowrap ${
-              selectedLandmark === 'dai-hoc-can-tho'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'border-slate-200 bg-white/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
-            }`}
-          >
-            🎓 ĐH Cần Thơ Khu II
-          </button>
+            {selectedDistrict && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-900">
+                <span>📍 {DISTRICTS.find((d) => d.slug === selectedDistrict)?.label}</span>
+                <button
+                  type="button"
+                  onClick={() => applyAllFilters({ district: '' })}
+                  className="hover:text-blue-700 cursor-pointer"
+                  aria-label="Xóa lọc quận"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+          </div>
 
-          <button
-            type="button"
-            onClick={() => applyAllFilters({ landmark: 'dai-hoc-y-duoc-can-tho' })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer active:scale-95 whitespace-nowrap ${
-              selectedLandmark === 'dai-hoc-y-duoc-can-tho'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'border-slate-200 bg-white/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
-            }`}
-          >
-            🏥 ĐH Y Dược
-          </button>
-
-          <button
-            type="button"
-            onClick={() => applyAllFilters({ district: 'ninh-kieu' })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer active:scale-95 whitespace-nowrap ${
-              selectedDistrict === 'ninh-kieu'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'border-slate-200 bg-white/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
-            }`}
-          >
-            📍 Q. Ninh Kiều
-          </button>
-
-          <button
-            type="button"
-            onClick={() => applyAllFilters({ maxPrice: '2000000', minPrice: '' })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer active:scale-95 whitespace-nowrap ${
-              maxPrice === '2000000' && !minPrice
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'border-slate-200 bg-white/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
-            }`}
-          >
-            💰 Dưới 2 triệu
-          </button>
-
-          <button
-            type="button"
-            onClick={() => applyAllFilters({ q: 'gác lửng' })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer active:scale-95 whitespace-nowrap ${
-              query === 'gác lửng'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'border-slate-200 bg-white/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
-            }`}
-          >
-            ✨ Có gác lửng
-          </button>
-
-          <button
-            type="button"
-            onClick={() => applyAllFilters({ q: 'máy lạnh' })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer active:scale-95 whitespace-nowrap ${
-              query === 'máy lạnh'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'border-slate-200 bg-white/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
-            }`}
-          >
-            ❄️ Có máy lạnh
-          </button>
-
-          <button
-            type="button"
-            onClick={() => applyAllFilters({ q: 'tự do' })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer active:scale-95 whitespace-nowrap ${
-              query === 'tự do'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'border-slate-200 bg-white/80 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900'
-            }`}
-          >
-            🛵 Giờ tự do
-          </button>
-        </div>
-
-        {/* Nút đặt lại toàn bộ bộ lọc nếu có tiêu chí đang chọn */}
-        {(activeFilterCount > 0 || query) && (
+          {/* Nút đặt lại toàn bộ bộ lọc nếu có tiêu chí đang chọn */}
           <button
             type="button"
             onClick={handleResetFilters}
@@ -879,8 +796,8 @@ function UnifiedFilterBarInner({
             <RotateCcw className="h-3 w-3" />
             <span>Xóa lọc</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* ─── MODAL BỘ LỌC NÂNG CAO (SLIDE-OVER / MODAL CHI TIẾT) ─── */}
       {isAdvancedModalOpen && (
