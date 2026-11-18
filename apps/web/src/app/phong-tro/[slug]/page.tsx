@@ -188,41 +188,41 @@ export default async function ListingDetailPage({ params }: PageProps) {
           {/* Khối Thông số nổi bật & Giá */}
           <div className="rounded-2xl border border-ink-100 bg-white p-6 shadow-xs">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div className="border-r border-ink-100 pr-4">
+              <div className="border-r border-ink-100 pr-4 min-w-0">
                 <span className="text-xs text-ink-500">Mức giá niêm yết</span>
-                <div className="mt-1 text-2xl font-black text-accent-600">{formattedPrice}</div>
+                <div className="mt-1 text-lg sm:text-2xl font-black text-accent-600 break-words">{formattedPrice}</div>
                 {listing.depositAmount && (
-                  <span className="text-[11px] text-ink-400">
+                  <span className="text-[11px] text-ink-400 block truncate">
                     Cọc: {formatPrice(listing.depositAmount, 'TOTAL')}
                   </span>
                 )}
               </div>
 
-              <div className="border-r border-ink-100 pr-4">
+              <div className="border-r border-ink-100 pr-4 min-w-0">
                 <span className="text-xs text-ink-500">Diện tích sử dụng</span>
-                <div className="mt-1 text-2xl font-bold text-ink-900">
+                <div className="mt-1 text-lg sm:text-2xl font-bold text-ink-900 truncate">
                   {formatArea(listing.areaM2)}
                 </div>
-                <span className="text-[11px] text-ink-400">Đo thực địa</span>
+                <span className="text-[11px] text-ink-400 block">Đo thực địa</span>
               </div>
 
-              <div className="border-r border-ink-100 pr-4">
+              <div className="border-r border-ink-100 pr-4 min-w-0">
                 <span className="text-xs text-ink-500">Phòng ngủ / Tầng</span>
-                <div className="mt-1 text-2xl font-bold text-ink-900">
+                <div className="mt-1 text-lg sm:text-2xl font-bold text-ink-900 truncate">
                   {listing.bedrooms ? `${listing.bedrooms} PN` : '1 phòng'}
                 </div>
-                <span className="text-[11px] text-ink-400">
+                <span className="text-[11px] text-ink-400 block truncate">
                   {listing.bathrooms ? `${listing.bathrooms} WC riêng` : 'WC riêng'}
                 </span>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <span className="text-xs text-ink-500">Tình trạng phòng</span>
-                <div className="mt-1 flex items-center gap-1 text-lg font-bold text-emerald-600">
-                  <IconCheck className="h-5 w-5" />
-                  Đang còn phòng
+                <div className="mt-1 flex items-center gap-1 text-base sm:text-lg font-bold text-emerald-600 truncate">
+                  <IconCheck className="h-5 w-5 shrink-0" />
+                  <span>Đang còn phòng</span>
                 </div>
-                <span className="text-[11px] text-ink-400">Cập nhật hôm nay</span>
+                <span className="text-[11px] text-ink-400 block">Cập nhật hôm nay</span>
               </div>
             </div>
           </div>
@@ -238,36 +238,36 @@ export default async function ListingDetailPage({ params }: PageProps) {
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4 text-xs">
-                <div className="rounded-xl bg-ink-50/70 p-3.5">
-                  <div className="flex items-center gap-1.5 font-semibold text-ink-600">
-                    <IconBolt className="h-4 w-4 text-amber-500" />
-                    Tiền điện
+                <div className="rounded-xl bg-ink-50/70 p-3.5 min-w-0">
+                  <div className="flex items-center gap-1.5 font-semibold text-ink-600 truncate">
+                    <IconBolt className="h-4 w-4 text-amber-500 shrink-0" />
+                    <span className="truncate">Tiền điện</span>
                   </div>
-                  <div className="mt-1 text-base font-bold text-ink-900">
+                  <div className="mt-1 text-sm sm:text-base font-bold text-ink-900 truncate">
                     {listing.rentalDetails.electricityPrice
                       ? `${listing.rentalDetails.electricityPrice.toLocaleString()} đ/kWh`
                       : 'Đồng hồ riêng'}
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-ink-50/70 p-3.5">
-                  <div className="flex items-center gap-1.5 font-semibold text-ink-600">
-                    <IconHome className="h-4 w-4 text-blue-500" />
-                    Tiền nước
+                <div className="rounded-xl bg-ink-50/70 p-3.5 min-w-0">
+                  <div className="flex items-center gap-1.5 font-semibold text-ink-600 truncate">
+                    <IconHome className="h-4 w-4 text-blue-500 shrink-0" />
+                    <span className="truncate">Tiền nước</span>
                   </div>
-                  <div className="mt-1 text-base font-bold text-ink-900">
+                  <div className="mt-1 text-sm sm:text-base font-bold text-ink-900 truncate">
                     {listing.rentalDetails.waterPrice
                       ? `${listing.rentalDetails.waterPrice.toLocaleString()} đ`
                       : 'Nước máy'}
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-ink-50/70 p-3.5">
-                  <div className="flex items-center gap-1.5 font-semibold text-ink-600">
-                    <IconWifi className="h-4 w-4 text-brand-600" />
-                    Internet / Wifi
+                <div className="rounded-xl bg-ink-50/70 p-3.5 min-w-0">
+                  <div className="flex items-center gap-1.5 font-semibold text-ink-600 truncate">
+                    <IconWifi className="h-4 w-4 text-brand-600 shrink-0" />
+                    <span className="truncate">Internet / Wifi</span>
                   </div>
-                  <div className="mt-1 text-base font-bold text-ink-900">
+                  <div className="mt-1 text-sm sm:text-base font-bold text-ink-900 truncate">
                     {listing.rentalDetails.internetFee === 0
                       ? 'Miễn phí'
                       : `${listing.rentalDetails.internetFee?.toLocaleString()} đ/tháng`}

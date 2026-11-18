@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { ArrowRight, Sparkles, Building2, Store } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowRight, Building2, Store, Layers, DoorOpen } from 'lucide-react';
 import type { PublicListingDto } from '../lib/api';
 import { ListingCardProptech } from './listing-card-proptech';
 
@@ -12,128 +13,145 @@ interface HomeScrollSectionsProps {
   commercialAndSales: PublicListingDto[];
 }
 
+type CategoryTabKey = 'ALL' | 'BOARDING_ROOM' | 'APARTMENT_HOUSE' | 'COMMERCIAL_SPACE';
+
 export function HomeScrollSections({
   boardingRooms,
   apartments,
   commercialAndSales,
 }: HomeScrollSectionsProps) {
+  const [activeTab, setActiveTab] = useState<CategoryTabKey>('ALL');
+
+  const totalCount = boardingRooms.length + apartments.length + commercialAndSales.length;
+
+  const TABS = [
+    {
+      key: 'ALL' as const,
+      label: 'Tất cả',
+      count: totalCount,
+      icon: Layers,
+    },
+    {
+      key: 'BOARDING_ROOM' as const,
+      label: 'Phòng trọ sinh viên',
+      count: boardingRooms.length,
+      icon: DoorOpen,
+    },
+    {
+      key: 'APARTMENT_HOUSE' as const,
+      label: 'Căn hộ mini & Studio',
+      count: apartments.length,
+      icon: Building2,
+    },
+    {
+      key: 'COMMERCIAL_SPACE' as const,
+      label: 'Mặt bằng & Nhà bán',
+      count: commercialAndSales.length,
+      icon: Store,
+    },
+  ];
+
+  // Danh sách hiển thị theo tab hiện tại (tối đa 8 phòng để trang thoáng đãng)
+  const currentListings =
+    activeTab === 'BOARDING_ROOM'
+      ? boardingRooms.slice(0, 8)
+      : activeTab === 'APARTMENT_HOUSE'
+      ? apartments.slice(0, 8)
+      : activeTab === 'COMMERCIAL_SPACE'
+      ? commercialAndSales.slice(0, 8)
+      : [...boardingRooms.slice(0, 4), ...apartments.slice(0, 2), ...commercialAndSales.slice(0, 2)];
+
+  const viewAllHref =
+    activeTab === 'BOARDING_ROOM'
+      ? '/phong-tro?category=BOARDING_ROOM'
+      : activeTab === 'APARTMENT_HOUSE'
+      ? '/phong-tro?category=APARTMENT_HOUSE'
+      : activeTab === 'COMMERCIAL_SPACE'
+      ? '/phong-tro?category=COMMERCIAL_SPACE'
+      : '/phong-tro';
+
   return (
-    <div className="space-y-16 sm:space-y-24 py-12 sm:py-16">
-      {/* ─── SECTION 1: PHÒNG TRỌ SINH VIÊN NỔI BẬT ─────────────────────────── */}
-      <motion.section
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-        className="mx-auto max-w-7xl px-4 sm:px-6"
-      >
-        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end mb-8">
+    <section id="danh-sach-noi-bat" className="py-12 sm:py-16 bg-white border-t border-slate-100">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        {/* Header hàng ngang: Tiêu đề bên trái, Tabs bên phải */}
+        <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end border-b border-slate-100 pb-5">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 mb-2">
-              <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-              <span>Dành cho sinh viên & tân sinh viên Cần Thơ</span>
-            </div>
-            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-[-0.02em] text-slate-900">
-              Phòng trọ sinh viên giá tốt & an ninh
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+              Khảo sát thực tế · Cập nhật mới nhất
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900 mt-1 tracking-tight">
+              Phòng trọ & Căn hộ mới đăng
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-              Mức giá từ 1.6 - 2.8 triệu/tháng, có gác lửng đúc, máy lạnh, khóa vân tay và camera 24/7.
-              Đã đo đạc công tơ điện và áp lực nước thực tế.
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 max-w-xl">
+              100% tin đăng được đo kiểm điện nước, kiểm tra cao độ ngập triều cường và bảo mật số nhà 150m.
             </p>
           </div>
-          <Link
-            href="/phong-tro?category=BOARDING_ROOM"
-            className="group flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 transition shrink-0"
+
+          {/* Interactive Category Tabs (Cuộn ngang êm ái trên mobile chống tràn) */}
+          <div className="flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 overflow-x-auto max-w-full scrollbar-none shrink-0">
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.key;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`relative flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all duration-150 cursor-pointer ${
+                    isActive
+                      ? 'text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 relative z-10" />
+                  <span className="relative z-10">{tab.label}</span>
+                  <span
+                    className={`relative z-10 rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-200/90 text-slate-600'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeCategoryHomeTab"
+                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-emerald-800 to-teal-700"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Lưới hiển thị danh sách phòng (Gọn gàng, thoáng đãng, 3 cột) */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           >
-            <span>Xem thêm 120+ phòng trọ</span>
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            {currentListings.map((listing, idx) => (
+              <ListingCardProptech key={listing.id} listing={listing} index={idx} />
+            ))}
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Nút Xem tất cả danh sách */}
+        <div className="mt-10 text-center">
+          <Link
+            href={viewAllHref}
+            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-3 text-xs font-bold text-slate-800 shadow-xs hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-900 transition-all group"
+          >
+            <span>Khám phá toàn bộ {totalCount} bất động sản tại Cần Thơ</span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 text-emerald-700" />
           </Link>
         </div>
-
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {boardingRooms.slice(0, 6).map((listing, idx) => (
-            <ListingCardProptech key={listing.id} listing={listing} index={idx} />
-          ))}
-        </div>
-      </motion.section>
-
-      {/* ─── SECTION 2: CĂN HỘ MINI & CĂN HỘ DỊCH VỤ ───────────────────────── */}
-      {apartments.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="mx-auto max-w-7xl px-4 sm:px-6"
-        >
-          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end mb-8">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-teal-300/60 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-900 mb-2">
-                <Building2 className="h-3.5 w-3.5 text-teal-600" />
-                <span>Dành cho người đi làm, chuyên gia & gia đình trẻ</span>
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-[-0.02em] text-slate-900">
-                Căn hộ mini & Căn hộ dịch vụ tiện nghi
-              </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-                Đầy đủ nội thất cao cấp: giường nệm, tủ lạnh, máy giặt riêng, bếp nấu ăn và giờ giấc tự do tại Ninh Kiều & Cái Răng.
-              </p>
-            </div>
-            <Link
-              href="/phong-tro?category=APARTMENT_HOUSE"
-              className="group flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 transition shrink-0"
-            >
-              <span>Xem tất cả căn hộ</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-          </div>
-
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {apartments.slice(0, 3).map((listing, idx) => (
-              <ListingCardProptech key={listing.id} listing={listing} index={idx + 6} />
-            ))}
-          </div>
-        </motion.section>
-      )}
-
-      {/* ─── SECTION 3: MẶT BẰNG KINH DOANH & BĐS MUA BÁN ───────────────────── */}
-      {commercialAndSales.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="mx-auto max-w-7xl px-4 sm:px-6"
-        >
-          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end mb-8">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-300/60 bg-purple-50 px-3 py-1 text-xs font-bold text-purple-900 mb-2">
-                <Store className="h-3.5 w-3.5 text-purple-600" />
-                <span>Cơ hội khởi nghiệp F&B & Đầu tư BĐS Cần Thơ</span>
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-[-0.02em] text-slate-900">
-                Mặt bằng kinh doanh & Nhà nguyên căn chuyển nhượng
-              </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-                Vị trí mặt tiền đắc địa, lưu lượng sinh viên và cư dân đông đúc, pháp lý rõ ràng được đối chiếu trực tiếp.
-              </p>
-            </div>
-            <Link
-              href="/phong-tro?category=COMMERCIAL_SPACE"
-              className="group flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 transition shrink-0"
-            >
-              <span>Xem mặt bằng & Nhà bán</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-          </div>
-
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {commercialAndSales.slice(0, 3).map((listing, idx) => (
-              <ListingCardProptech key={listing.id} listing={listing} index={idx + 9} />
-            ))}
-          </div>
-        </motion.section>
-      )}
-    </div>
+      </div>
+    </section>
   );
 }

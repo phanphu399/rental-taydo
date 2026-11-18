@@ -1,8 +1,13 @@
 import type { MetadataRoute } from 'next';
-import { SAMPLE_LANDMARKS, SAMPLE_LISTINGS } from '@/lib/api';
+import { fetchLandmarks, fetchPublicListings } from '@/lib/api';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const siteUrl = process.env['NEXT_PUBLIC_SITE_URL'] ?? 'https://taydorental.vn';
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const siteUrl = process.env['NEXT_PUBLIC_SITE_URL'] ?? 'http://localhost:3002';
+
+  const [landmarks, listingsRes] = await Promise.all([
+    fetchLandmarks().catch(() => []),
+    fetchPublicListings({ pageSize: 100 }).catch(() => ({ data: [] })),
+  ]);
 
   // Các trang tĩnh
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -27,7 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   // Các trang điểm mốc trường ĐH
-  const landmarkRoutes: MetadataRoute.Sitemap = SAMPLE_LANDMARKS.map((lm) => ({
+  const landmarkRoutes: MetadataRoute.Sitemap = landmarks.map((lm) => ({
     url: `${siteUrl}/dia-diem/${lm.slug}`,
     lastModified: new Date(),
     changeFrequency: 'weekly',
@@ -35,7 +40,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   // Các trang tin đăng chi tiết
-  const listingRoutes: MetadataRoute.Sitemap = SAMPLE_LISTINGS.map((listing) => ({
+  const listingRoutes: MetadataRoute.Sitemap = listingsRes.data.map((listing) => ({
     url: `${siteUrl}/phong-tro/${listing.slug}`,
     lastModified: listing.publishedAt ? new Date(listing.publishedAt) : new Date(),
     changeFrequency: 'weekly',

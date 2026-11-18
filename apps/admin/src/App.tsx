@@ -45,80 +45,26 @@ function AppShell() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           
-          {/* Protected Admin Routes */}
+          {/* Protected Admin Shell with persistent Layout (no remounting on route switch) */}
           <Route
-            path="/dashboard"
             element={
               <ProtectedRoute>
-                <AdminLayout>
-                  <DashboardPage />
-                </AdminLayout>
+                <AdminLayout />
               </ProtectedRoute>
             }
-          />
-          <Route
-            path="/leads"
-            element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <LeadsPage />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/moderation"
-            element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <ModerationQueuePage />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/field-collection"
-            element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <FieldCollectionPage />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+          >
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/leads" element={<LeadsPage />} />
+            <Route path="/moderation" element={<ModerationQueuePage />} />
+            <Route path="/field-collection" element={<FieldCollectionPage />} />
+            <Route path="/partners" element={<PartnersPage />} />
+            <Route path="/properties" element={<PropertiesPage />} />
+            <Route path="/audit-logs" element={<AuditLogsPage />} />
+          </Route>
+
           <Route
             path="/listings"
             element={<Navigate to="/moderation" replace />}
-          />
-          <Route
-            path="/partners"
-            element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <PartnersPage />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/properties"
-            element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <PropertiesPage />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/audit-logs"
-            element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <AuditLogsPage />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
           />
 
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

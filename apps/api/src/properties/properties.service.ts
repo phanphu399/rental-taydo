@@ -26,10 +26,21 @@ import type {
 } from './properties.types.js';
 
 export function maskAddress(exactAddress: string): string {
-  // Loại bỏ số nhà / số hẻm ở đầu (ví dụ: "123/4B Đường 3/2" -> "Đường 3/2")
-  const cleaned = exactAddress
-    .replace(/^[\d\s\/\,\.\-A-Za-z]+(?=(Đường|Phố|Đ\.|Ấp|Khu|KDC|Quốc lộ|Tỉnh lộ|Hẻm|Ngõ|Đoạn))/i, '')
-    .trim();
+  // 1. Bỏ tiền tố số nhà/số hẻm ở đầu cho cả địa chỉ có dấu và không dấu.
+  //    Ví dụ: "123/4B Đường 3/2" -> "Đường 3/2"; "So 100/22 Duong Mau Than" -> "Duong Mau Than".
+  const withoutHouseNumber = exactAddress.replace(
+    /^\s*(?:s[ốo]|nh[àa]\s+s[ốo]|h[ẻe]m|ng[õo]|ki[ệe]t)\s*[\dA-Za-z/.,\-\s]*?(?=(?:đường|duong|phố|pho|đ\.|ấp|ap|khu|kdc|quốc lộ|quoc lo|tỉnh lộ|tinh lo|hẻm|hem|ngõ|ngo)\b)/iu,
+    '',
+  );
+
+  // 2. Bỏ cụm số nhà đứng ngay trước tên đường khi không có tiền tố.
+  //    Ví dụ: "100/22 Duong Mau Than" -> "Duong Mau Than".
+  const withoutLeadingNumbers = withoutHouseNumber.replace(
+    /^\s*\d+[0-9A-Za-z/.,\-\s]*?(?=(?:đường|duong|phố|pho|đ\.|ấp|ap|khu|kdc|quốc lộ|quoc lo|tỉnh lộ|tinh lo|hẻm|hem|ngõ|ngo)\b)/iu,
+    '',
+  );
+
+  const cleaned = withoutLeadingNumbers.trim();
 
   if (cleaned.length >= 5) {
     return cleaned;

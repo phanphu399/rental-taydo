@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
+import { Outlet } from 'react-router-dom';
 
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
-export function AdminLayout({ children }: { children: ReactNode }) {
+export function AdminLayout({ children }: { children?: ReactNode }) {
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem('td_sidebar_collapsed') === 'true';
@@ -36,7 +37,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         }`}
       >
         <Topbar onToggleSidebar={toggleCollapse} />
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">{children ?? <Outlet />}</main>
       </div>
     </div>
   );

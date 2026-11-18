@@ -107,20 +107,24 @@ export function FieldCollectionPage() {
 
   // Initial load
   useEffect(() => {
-    void getPartners({ pageSize: 50 }).then((res) => {
-      setPartners(res.data);
-      if (res.data.length > 0 && res.data[0]) {
-        setSelectedPartnerId(res.data[0].id);
-      }
-    });
+    void getPartners({ pageSize: 50 })
+      .then((res) => {
+        setPartners(res.data);
+        if (res.data.length > 0 && res.data[0]) {
+          setSelectedPartnerId(res.data[0].id);
+        }
+      })
+      .catch(() => {});
 
-    void getProvinces().then((provs) => {
-      setProvinces(provs);
-      if (provs.length > 0 && provs[0]) {
-        setSelectedProvinceId(provs[0].id);
-        void loadDistricts(provs[0].code);
-      }
-    });
+    void getProvinces()
+      .then((provs) => {
+        setProvinces(provs);
+        if (provs.length > 0 && provs[0]) {
+          setSelectedProvinceId(provs[0].id);
+          void loadDistricts(provs[0].code);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const loadDistricts = async (provCode: string) => {
@@ -157,8 +161,21 @@ export function FieldCollectionPage() {
     setGettingGps(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
+        let lat = Number(pos.coords.latitude.toFixed(6));
+        let lng = Number(pos.coords.longitude.toFixed(6));
+
+        // Kiểm tra xem GPS có nằm trong địa giới Cần Thơ (Lat 9.8 - 10.25, Lng 105.5 - 106.0) không
+        const isInsideCanTho = lat >= 9.8 && lat <= 10.25 && lng >= 105.5 && lng <= 106.0;
+        if (!isInsideCanTho) {
+          setError(
+            `⚠️ Tọa độ GPS của thiết bị (${lat}, ${lng}) đang ở ngoài địa phận Cần Thơ (ví dụ: đang test ở tỉnh khác). Hệ thống tự động ghim về trung tâm Ninh Kiều Cần Thơ (10.0301, 105.7703) để bảo đảm dữ liệu chuẩn xác.`
+          );
+          lat = 10.0301;
+          lng = 105.7703;
+        } else {
+          setError(null);
+        }
+
         setPropLat(lat);
         setPropLng(lng);
         setGettingGps(false);
@@ -272,6 +289,10 @@ export function FieldCollectionPage() {
         standardRentPrice: unitRentPrice,
         depositAmount: unitDeposit,
         availableRoomCount: unitAvailableCount,
+        electricityBillingMode: 'METER',
+        electricityPricePerKwh: 3800,
+        waterBillingMode: 'METER',
+        waterPricePerM3: 20000,
       };
       const u = await createPropertyUnit(createdProperty.id, payload);
       setUnits([...units, u]);
@@ -314,6 +335,25 @@ export function FieldCollectionPage() {
         priceUnit: isSale ? 'TOTAL' : 'PER_MONTH',
         depositAmount: listingDeposit,
         areaM2: listingArea,
+        ...(isSale
+          ? {
+              saleDetails: {
+                legalStatus: 'SO_HONG',
+                planningStatus: 'CLEAR',
+                handoverStatus: 'READY',
+              },
+            }
+          : {
+              rentalDetails: {
+                electricityBillingMode: 'METER',
+                electricityPrice: 3800,
+                waterBillingMode: 'PER_PERSON',
+                waterPricePerPerson: 100000,
+                minLeaseMonths: 6,
+                maxOccupants: 2,
+                hasPrivateWc: true,
+              },
+            }),
       };
 
       const l = await createListing(payload);
@@ -665,6 +705,31 @@ export function FieldCollectionPage() {
                   className="mt-1 w-full rounded-card border border-ink-200 px-3 py-1.5 text-sm font-mono"
                 />
               </div>
+            </div>
+
+            {/* Cần Thơ Fast Location Presets */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-[11px] font-medium text-ink-500">Ghim nhanh Cần Thơ:</span>
+              {[
+                { label: 'ĐH Cần Thơ (Khu II)', lat: 10.0301, lng: 105.7703 },
+                { label: 'ĐH Y Dược', lat: 10.0339, lng: 105.7539 },
+                { label: 'Hưng Lợi', lat: 10.0200, lng: 105.7718 },
+                { label: 'Bến Ninh Kiều', lat: 10.0345, lng: 105.7875 },
+              ].map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => {
+                    setPropLat(p.lat);
+                    setPropLng(p.lng);
+                    setError(null);
+                    void checkDuplicates(p.lat, p.lng);
+                  }}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 transition"
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
 
             {/* Warning if duplicates found in 50m */}

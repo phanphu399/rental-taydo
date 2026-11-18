@@ -28,6 +28,7 @@
     "migrate": "tsx scripts/migrate.ts",
     "rollback": "tsx scripts/rollback.ts",
     "seed": "tsx scripts/seed.ts",
+    "seed:bulk": "tsx scripts/seed-bulk-listings.ts",
     "verify": "tsx scripts/verify.ts",
     "audit:verify": "tsx scripts/audit-verify.ts",
     "reset": "tsx scripts/reset.ts",

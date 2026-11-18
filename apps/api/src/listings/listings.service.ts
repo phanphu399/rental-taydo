@@ -17,7 +17,83 @@ import type {
 import type {
   InternalListingDto,
   PublicListingDto,
+  PublicRentalDetailsDto,
+  PublicSaleDetailsDto,
 } from './listings.types.js';
+
+/** Chuẩn hóa jsonb tiện ích: chỉ giữ cặp khóa → boolean, chống rò rỉ cấu trúc lạ. */
+function toBooleanRecord(value: unknown): Record<string, boolean> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return {};
+  const record: Record<string, boolean> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof raw === 'boolean') record[key] = raw;
+  }
+  return record;
+}
+
+function toNumberOrNull(value: string | number | null): number | null {
+  if (value === null) return null;
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** Allow-list công khai cho chi tiết cho thuê (BR-07, Luật 2). */
+function toPublicRentalDetails(
+  row: NonNullable<ListingCompleteRow['rentalDetails']>,
+): PublicRentalDetailsDto {
+  return {
+    electricityPrice: row.electricityPrice,
+    electricityBillingMode: row.electricityBillingMode,
+    waterPrice: row.waterPrice,
+    waterBillingMode: row.waterBillingMode,
+    waterPricePerPerson: row.waterPricePerPerson,
+    internetFee: row.internetFee,
+    parkingFee: row.parkingFee,
+    serviceFee: row.serviceFee,
+    garbageFee: row.garbageFee,
+    depositMonths: toNumberOrNull(row.depositMonths),
+    minLeaseMonths: row.minLeaseMonths,
+    maxOccupants: row.maxOccupants,
+    curfewTime: row.curfewTime,
+    allowForeigners: row.allowForeigners,
+    allowPets: row.allowPets,
+    allowCooking: row.allowCooking,
+    allowBusinessRegistration: row.allowBusinessRegistration,
+    hasPrivateWc: row.hasPrivateWc,
+    hasBalcony: row.hasBalcony,
+    hasWindow: row.hasWindow,
+    hasMezzanine: row.hasMezzanine,
+    parkingType: row.parkingType,
+    roomCondition: row.roomCondition,
+    amenities: toBooleanRecord(row.amenities),
+    furniture: toBooleanRecord(row.furniture),
+  };
+}
+
+/** Allow-list công khai cho chi tiết mua bán — không bao giờ có hoa hồng/ghi chú nội bộ. */
+function toPublicSaleDetails(
+  row: NonNullable<ListingCompleteRow['saleDetails']>,
+): PublicSaleDetailsDto {
+  return {
+    landAreaM2: toNumberOrNull(row.landAreaM2),
+    floorAreaM2: toNumberOrNull(row.floorAreaM2),
+    frontageM: toNumberOrNull(row.frontageM),
+    alleyWidthM: toNumberOrNull(row.alleyWidthM),
+    direction: row.direction,
+    legalStatus: row.legalStatus,
+    planningStatus: row.planningStatus,
+    floors: row.floors,
+    bedrooms: row.bedrooms,
+    bathrooms: row.bathrooms,
+    handoverStatus: row.handoverStatus,
+    coBrokerage: row.coBrokerage,
+    transferFeeBearer: row.transferFeeBearer,
+    remainingLeaseMonths: row.remainingLeaseMonths,
+    includesEquipment: row.includesEquipment,
+    includesInventory: row.includesInventory,
+    pricePerM2: toNumberOrNull(row.pricePerM2),
+  };
+}
 
 @Injectable()
 export class ListingsService {
@@ -76,8 +152,18 @@ export class ListingsService {
             distanceM: row.landmarkDistanceM ?? null,
           }
         : null,
-      rentalDetails: row.rentalDetails ? (row.rentalDetails as Record<string, unknown>) : null,
-      saleDetails: row.saleDetails ? (row.saleDetails as Record<string, unknown>) : null,
+      rentalDetails: row.rentalDetails ? toPublicRentalDetails(row.rentalDetails) : null,
+      saleDetails: row.saleDetails ? toPublicSaleDetails(row.saleDetails) : null,
+      units: row.units ?? [],
+      mediaAssets: row.mediaAssets?.map((m) => ({
+        id: m.id,
+        url: m.cdnUrl,
+        thumbUrl: m.thumbUrl,
+        role: m.role,
+        mimeType: m.mimeType,
+        sortOrder: m.sortOrder,
+      })) ?? null,
+      coverImageUrl: row.coverImageUrl ?? null,
       isFeatured: l.isFeatured,
       publishedAt: l.publishedAt ? l.publishedAt.toISOString() : null,
       verifiedAt: l.verifiedAt ? l.verifiedAt.toISOString() : null,
@@ -100,6 +186,7 @@ export class ListingsService {
       version: l.version,
       createdAt: l.createdAt.toISOString(),
       updatedAt: l.updatedAt.toISOString(),
+      createdByUserId: l.createdBy,
     };
   }
 

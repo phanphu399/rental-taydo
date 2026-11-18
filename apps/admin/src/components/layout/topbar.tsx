@@ -1,7 +1,17 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useAuthContext } from '../../contexts/auth-context';
-import { IconBell, IconLogOut, IconSearch } from '../ui/icons';
+import { getInternalListings, getLeads } from '../../lib/api';
+import {
+  IconAudit,
+  IconBell,
+  IconCheck,
+  IconLeads,
+  IconLogOut,
+  IconModeration,
+  IconSearch,
+} from '../ui/icons';
 
 const ROUTE_NAMES: Record<string, string> = {
   '/dashboard': 'Bàn làm việc Tổng quan',
@@ -52,6 +62,54 @@ export function Topbar({
         .toUpperCase()
     : 'TD';
 
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [pendingListings, setPendingListings] = useState(0);
+  const [newLeads, setNewLeads] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let isMounted = true;
+    const fetchCounts = async () => {
+      try {
+        const [listingsRes, leadsRes] = await Promise.all([
+          getInternalListings({ status: 'PENDING_REVIEW', pageSize: 1 }).catch(() => null),
+          getLeads({ status: 'NEW', pageSize: 1 }).catch(() => null),
+        ]);
+        if (isMounted) {
+          const p = listingsRes?.meta?.total ?? 0;
+          const l = leadsRes?.meta?.total ?? 0;
+          setPendingListings(p);
+          setNewLeads(l);
+          setUnreadCount(p + l);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    void fetchCounts();
+    const interval = setInterval(() => { void fetchCounts(); }, 30000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [user]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
+        setNotificationsOpen(false);
+      }
+    }
+    if (notificationsOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [notificationsOpen]);
+
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white/95 px-6 backdrop-blur">
       <div className="flex items-center gap-4">
@@ -97,14 +155,133 @@ export function Topbar({
           <span>Hệ thống trực tuyến (Cần Thơ)</span>
         </div>
 
-        {/* Notification Bell */}
-        <button
-          className="relative rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          title="Thông báo"
-        >
-          <IconBell />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-600" />
-        </button>
+        {/* Notification Bell & Dropdown */}
+        <div className="relative" ref={popoverRef}>
+          <button
+            onClick={() => setNotificationsOpen((prev) => !prev)}
+            className={`relative rounded-lg p-2 transition ${
+              notificationsOpen
+                ? 'bg-slate-100 text-slate-800'
+                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+            }`}
+            title="Thông báo hệ thống"
+            aria-label="Thông báo hệ thống"
+            aria-expanded={notificationsOpen}
+          >
+            <IconBell />
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+              </span>
+            )}
+          </button>
+
+          {notificationsOpen && (
+            <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-xl border border-slate-200 bg-white shadow-2xl ring-1 ring-slate-900/5 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-800">Thông báo vận hành</span>
+                  {unreadCount > 0 && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                      {unreadCount} mới
+                    </span>
+                  )}
+                </div>
+                {unreadCount > 0 && (
+                  <button
+                    onClick={() => setUnreadCount(0)}
+                    className="flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-emerald-700 transition"
+                  >
+                    <IconCheck />
+                    <span>Đã đọc tất cả</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="max-h-[380px] divide-y divide-slate-100 overflow-y-auto">
+                <Link
+                  to="/moderation"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="flex items-start gap-3 p-3.5 hover:bg-slate-50 transition group"
+                >
+                  <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-700 border border-amber-200/60 group-hover:scale-105 transition-transform">
+                    <IconModeration />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs font-semibold text-slate-900 truncate">Hàng đợi kiểm duyệt</p>
+                      {pendingListings > 0 && (
+                        <span className="rounded-full bg-amber-100 text-amber-900 font-bold px-1.5 py-0.2 text-[10px] shrink-0">
+                          {pendingListings} tin
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-2">
+                      {pendingListings > 0
+                        ? `Có ${pendingListings} tin phòng trọ cần rà soát 5 tiêu chuẩn thực địa và dual-approval.`
+                        : 'Không có tin đăng nào đang chờ duyệt. Đã xử lý toàn bộ.'}
+                    </p>
+                  </div>
+                </Link>
+
+                <Link
+                  to="/leads?tab=NEW"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="flex items-start gap-3 p-3.5 hover:bg-slate-50 transition group"
+                >
+                  <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 border border-blue-200/60 group-hover:scale-105 transition-transform">
+                    <IconLeads />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs font-semibold text-slate-900 truncate">Lead khách thuê (CRM)</p>
+                      {newLeads > 0 && (
+                        <span className="rounded-full bg-blue-100 text-blue-900 font-bold px-1.5 py-0.2 text-[10px] shrink-0">
+                          {newLeads} mới
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-2">
+                      {newLeads > 0
+                        ? `Có ${newLeads} lead khách hàng mới cần nhận claim và liên hệ tư vấn trong 15 phút.`
+                        : 'Không có lead mới chờ nhận. Toàn bộ lead đang được chăm sóc.'}
+                    </p>
+                  </div>
+                </Link>
+
+                <Link
+                  to="/audit-logs"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="flex items-start gap-3 p-3.5 hover:bg-slate-50 transition group"
+                >
+                  <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 group-hover:scale-105 transition-transform">
+                    <IconAudit />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs font-semibold text-slate-900 truncate">Chuỗi Audit SHA-256 an toàn</p>
+                      <span className="text-[10px] text-slate-400 shrink-0">1h</span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-2">
+                      Đã ghi nhận toàn bộ truy vết thao tác Contact Reveal và phê duyệt tin, không có lỗ hổng.
+                    </p>
+                  </div>
+                </Link>
+              </div>
+
+              <div className="border-t border-slate-100 bg-slate-50/50 p-2.5 text-center">
+                <Link
+                  to="/moderation"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="inline-block text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition"
+                >
+                  Xem tất cả nhiệm vụ chờ xử lý →
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="h-5 w-px bg-slate-200" />
 

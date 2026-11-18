@@ -1,6 +1,9 @@
 import base from '@rental-taydo/config/eslint';
 
 export default [
+  {
+    ignores: ['public/**', '.next/**', 'node_modules/**', '**/*.mjs'],
+  },
   ...base,
   {
     files: ['**/*.{ts,tsx}'],

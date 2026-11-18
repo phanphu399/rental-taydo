@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
-  IconChevronDown,
   IconSearch,
 } from '@/components/icons';
-import { ListingFilterSidebar } from '@/components/listing-filter-sidebar';
 import { ListingViewContainer } from '@/components/listing-view-container';
+import { SortSelect } from '@/components/sort-select';
+import { UnifiedFilterBar } from '@/components/unified-filter-bar';
 import type { ListingType, PropertyCategory } from '@/lib/api';
 import { categoryLabel, fetchLandmarks, fetchPublicListings } from '@/lib/api';
 
@@ -117,58 +117,41 @@ export default async function ListingsPage({ searchParams }: PageProps) {
         </div>
 
         {/* Thanh sắp xếp */}
-        <div className="flex items-center gap-2 text-xs">
-          <span className="shrink-0 text-slate-500">Sắp xếp theo:</span>
-          <div className="relative">
-            <select
-              defaultValue={sort ?? 'published_desc'}
-              className="appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-slate-800 shadow-2xs focus:border-emerald-600 focus:outline-none cursor-pointer"
-            >
-              <option value="published_desc">Mới nhất</option>
-              <option value="price_asc">Giá: Thấp đến cao</option>
-              <option value="price_desc">Giá: Cao đến thấp</option>
-              <option value="area_desc">Diện tích: Lớn nhất</option>
-              <option value="distance_asc">Khoảng cách: Gần nhất</option>
-            </select>
-            <IconChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-          </div>
+        <div className="flex items-center gap-2 text-xs shrink-0">
+          <span className="shrink-0 text-slate-500">Sắp xếp:</span>
+          <SortSelect currentSort={sort ?? 'published_desc'} />
         </div>
       </div>
 
-      {/* Bố cục 2 cột: Sidebar Lọc Sticky + Container Xem Grid/Map */}
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-4">
-        {/* Cột trái: Bộ lọc Desktop Sticky */}
-        <aside className="hidden lg:block lg:col-span-1">
-          <div className="sticky top-20">
-            <ListingFilterSidebar />
-          </div>
-        </aside>
-
-        {/* Cột phải: Danh sách tin đăng kết hợp Grid & Split Map */}
-        <main className="lg:col-span-3">
-          {listings.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">
-              <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-700">
-                <IconSearch className="h-8 w-8" />
-              </div>
-              <h3 className="mt-4 text-base font-bold text-slate-900">
-                Không tìm thấy phòng trọ phù hợp
-              </h3>
-              <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-                Hãy thử nới rộng khoảng giá, thay đổi trường đại học hoặc bỏ bớt các tiêu chí lọc.
-              </p>
-              <Link
-                href="/phong-tro"
-                className="mt-5 inline-block rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800"
-              >
-                Xem tất cả phòng trọ
-              </Link>
-            </div>
-          ) : (
-            <ListingViewContainer listings={listings} landmarks={landmarks} />
-          )}
-        </main>
+      {/* THANH TÌM KIẾM & BỘ LỌC HỢP NHẤT TOÀN DIỆN (UNIFIED SEARCH & FILTER BAR) */}
+      <div className="mt-5">
+        <UnifiedFilterBar landmarks={landmarks} />
       </div>
+
+      {/* Bố cục Toàn Chiều Rộng 100%: Lưới Tin Đăng & Bản Đồ Thực Địa Thoáng Đãng */}
+      <main className="mt-6 w-full">
+        {listings.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-12 text-center shadow-xs">
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+              <IconSearch className="h-8 w-8" />
+            </div>
+            <h3 className="mt-4 text-base font-bold text-slate-900">
+              Không tìm thấy phòng trọ phù hợp
+            </h3>
+            <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+              Hãy thử nới rộng khoảng giá, thay đổi trường đại học hoặc xóa bớt các tiêu chí lọc.
+            </p>
+            <Link
+              href="/phong-tro"
+              className="mt-5 inline-block rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800 shadow"
+            >
+              Xem tất cả phòng trọ Cần Thơ
+            </Link>
+          </div>
+        ) : (
+          <ListingViewContainer listings={listings} landmarks={landmarks} />
+        )}
+      </main>
     </div>
   );
 }

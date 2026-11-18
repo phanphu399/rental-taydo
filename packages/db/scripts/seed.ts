@@ -60,6 +60,7 @@ const listingId = (n: number): string => seedUuid(0x0104, n);
 const leadId = (n: number): string => seedUuid(0x0105, n);
 const activityId = (n: number): string => seedUuid(0x0106, n);
 const revealId = (n: number): string => seedUuid(0x0107, n);
+const mediaId = (n: number): string => seedUuid(0x0108, n);
 
 const NK = districtId(1);
 const CR = districtId(2);
@@ -1334,6 +1335,16 @@ async function seedUsers(sql: SeedTx, passwordHash: string): Promise<void> {
     INSERT INTO user_roles ${sql(roleRows, 'user_id', 'role_id', 'granted_by')}
     ON CONFLICT DO NOTHING
   `;
+
+  const scopeRows = USERS.map((user) => ({
+    user_id: user.id,
+    province_id: PROVINCE_ID,
+  }));
+
+  await sql`
+    INSERT INTO user_province_scopes ${sql(scopeRows, 'user_id', 'province_id')}
+    ON CONFLICT DO NOTHING
+  `;
 }
 
 async function seedPartners(sql: SeedTx, secrets: PiiSecrets): Promise<void> {
@@ -1727,6 +1738,109 @@ async function seedListings(sql: SeedTx): Promise<void> {
   `;
 }
 
+async function seedMediaAssets(sql: SeedTx): Promise<void> {
+  const UNSPLASH_COVERS = [
+    'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=800&q=80',
+    'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80',
+    'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=80',
+    'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&q=80',
+    'https://images.unsplash.com/photo-1484154218962-a197022b5858?w=800&q=80',
+    'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800&q=80',
+    'https://images.unsplash.com/photo-1459767129954-1b1c1f9b9ace?w=800&q=80',
+    'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=80',
+    'https://images.unsplash.com/photo-1544984243-ec57ea16fe25?w=800&q=80',
+    'https://images.unsplash.com/photo-1536376072261-38c75010e6c9?w=800&q=80',
+    'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
+    'https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=800&q=80',
+    'https://images.unsplash.com/photo-1507089947368-19c1da9775ae?w=800&q=80',
+    'https://images.unsplash.com/photo-1523217582562-09d0def993a6?w=800&q=80',
+    'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800&q=80',
+  ];
+
+  const UNSPLASH_THUMBS = UNSPLASH_COVERS.map((url) => url.replace('w=800', 'w=400'));
+
+  // 15 Cover images cho 15 listings
+  for (let i = 1; i <= 15; i++) {
+    const coverUrl = UNSPLASH_COVERS[(i - 1) % UNSPLASH_COVERS.length]!;
+    const thumbUrl = UNSPLASH_THUMBS[(i - 1) % UNSPLASH_THUMBS.length]!;
+    const variants = {
+      thumb: { cdnUrl: thumbUrl, width: 400, height: 300 },
+      detail: { cdnUrl: coverUrl, width: 800, height: 600 },
+    };
+    await sql`
+      INSERT INTO media_assets (
+        id, owner_id, owner_type, bucket, is_private, storage_key, cdn_url,
+        kind, role, mime_type, size_bytes, width, height,
+        checksum_sha256, variants, watermark_applied, status, sort_order, created_by
+      ) VALUES (
+        ${mediaId(i)},
+        ${listingId(i)},
+        'LISTING',
+        'PUBLIC',
+        false,
+        ${'listings/' + listingId(i) + '/cover-' + i + '.webp'},
+        ${coverUrl},
+        'IMAGE',
+        'COVER',
+        'image/webp',
+        250000,
+        800,
+        600,
+        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        ${JSON.stringify(variants)},
+        true,
+        'READY',
+        0,
+        ${userId(1)}
+      )
+      ON CONFLICT (id) DO NOTHING
+    `;
+  }
+
+  // 2 gallery images per listing cho 5 listings đầu tiên
+  let gCount = 0;
+  for (let i = 1; i <= 5; i++) {
+    for (let j = 1; j <= 2; j++) {
+      gCount++;
+      const idx = (i * 2 + j) % UNSPLASH_COVERS.length;
+      const galleryUrl = UNSPLASH_COVERS[idx]!;
+      const thumbUrl = UNSPLASH_THUMBS[idx]!;
+      const variants = {
+        thumb: { cdnUrl: thumbUrl, width: 400, height: 300 },
+        detail: { cdnUrl: galleryUrl, width: 800, height: 600 },
+      };
+      await sql`
+        INSERT INTO media_assets (
+          id, owner_id, owner_type, bucket, is_private, storage_key, cdn_url,
+          kind, role, mime_type, size_bytes, width, height,
+          checksum_sha256, variants, watermark_applied, status, sort_order, created_by
+        ) VALUES (
+          ${mediaId(15 + gCount)},
+          ${listingId(i)},
+          'LISTING',
+          'PUBLIC',
+          false,
+          ${'listings/' + listingId(i) + '/gallery-' + j + '.webp'},
+          ${galleryUrl},
+          'IMAGE',
+          'GALLERY',
+          'image/webp',
+          200000,
+          800,
+          600,
+          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+          ${JSON.stringify(variants)},
+          true,
+          'READY',
+          ${j},
+          ${userId(1)}
+        )
+        ON CONFLICT (id) DO NOTHING
+      `;
+    }
+  }
+}
+
 async function seedLeads(sql: SeedTx, secrets: PiiSecrets): Promise<void> {
   const listingById = new Map(LISTINGS.map((listing) => [listing.id, listing]));
 
@@ -1975,6 +2089,7 @@ async function main(): Promise<void> {
       await seedProperties(tx, obfuscationSalt);
       await seedUnits(tx);
       await seedListings(tx);
+      await seedMediaAssets(tx);
       await seedLeads(tx, secrets);
       await seedContactReveals(tx);
     });
@@ -1986,6 +2101,7 @@ async function main(): Promise<void> {
         properties: number;
         units: number;
         listings: number;
+        media: number;
         leads: number;
       }[]
     >`
@@ -1995,6 +2111,7 @@ async function main(): Promise<void> {
         (SELECT count(*)::int FROM properties) AS properties,
         (SELECT count(*)::int FROM property_units) AS units,
         (SELECT count(*)::int FROM listings) AS listings,
+        (SELECT count(*)::int FROM media_assets) AS media,
         (SELECT count(*)::int FROM leads) AS leads
     `;
 
@@ -2006,6 +2123,7 @@ async function main(): Promise<void> {
         `  properties ${row?.properties ?? 0}\n` +
         `  units      ${row?.units ?? 0}\n` +
         `  listings   ${row?.listings ?? 0}\n` +
+        `  media      ${row?.media ?? 0}\n` +
         `  leads      ${row?.leads ?? 0}\n` +
         `Tài khoản dev: ${USERS[0]?.email ?? ''} / mật khẩu trong SEED_ADMIN_PASSWORD\n`,
     );

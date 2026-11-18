@@ -2,8 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import type { PropertyCategory } from '../lib/api';
-import { SAMPLE_LANDMARKS } from '../lib/api';
+import type { PropertyCategory, PublicLandmarkDto } from '../lib/api';
 import {
   IconChevronDown,
   IconSearch,
@@ -35,7 +34,7 @@ const QUICK_TAGS = [
   { label: 'Dưới 2 triệu', maxPrice: '2000000' },
 ];
 
-export function HeroSearch() {
+export function HeroSearch({ landmarks = [] }: { landmarks?: PublicLandmarkDto[] }) {
   const router = useRouter();
 
   const [category, setCategory] = useState<PropertyCategory>('BOARDING_ROOM');
@@ -112,7 +111,7 @@ export function HeroSearch() {
             >
               <option value="" className="text-slate-800">Tất cả Cần Thơ</option>
               <optgroup label="Trường Đại học lớn">
-                {SAMPLE_LANDMARKS.map((lm) => (
+                {landmarks.map((lm) => (
                   <option key={lm.id} value={lm.slug} className="text-slate-800">
                     {lm.name}
                   </option>

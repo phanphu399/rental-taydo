@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidVietnamesePhone } from '@rental-taydo/shared-types';
 import { DomainErrors } from '../common/errors/domain-error.js';
 
 export const publicLeadCreateSchema = z.object({
@@ -6,8 +7,13 @@ export const publicLeadCreateSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^(0|\+84)[35789]\d{8}$/, 'Số điện thoại Việt Nam không hợp lệ'),
-  listingId: z.string().uuid('listingId phải là UUID').optional(),
+    .refine((val) => isValidVietnamesePhone(val), 'Số điện thoại Việt Nam không hợp lệ'),
+  listingId: z
+    .string()
+    .uuid('listingId phải là UUID')
+    .optional()
+    .or(z.literal(''))
+    .transform((v) => v || undefined),
   message: z.string().trim().max(1000).optional(),
   desiredViewingAt: z.string().datetime({ offset: true }).optional(),
   preferredContactChannel: z.enum(['PHONE', 'ZALO', 'SMS']).default('PHONE'),

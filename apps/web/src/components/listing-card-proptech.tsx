@@ -16,15 +16,15 @@ interface ListingCardProptechProps {
 // Bộ ảnh chất lượng cao phân loại theo dòng sản phẩm thực tế Cần Thơ
 const CATEGORY_IMAGES: Record<string, string[]> = {
   BOARDING_ROOM: [
-    'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1536376072261-38c75010e6c9?auto=format&fit=crop&w=700&q=80',
+    'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=700&q=80',
+    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=700&q=80',
+    'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=700&q=80',
     'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=700&q=80',
   ],
   APARTMENT_HOUSE: [
+    'https://images.unsplash.com/photo-1540518614846-7ede433c4ef4?auto=format&fit=crop&w=700&q=80',
+    'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=700&q=80',
     'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=700&q=80',
   ],
   COMMERCIAL_SPACE: [
     'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=700&q=80',
@@ -68,9 +68,9 @@ export function ListingCardProptech({ listing, index = 0 }: ListingCardProptechP
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
 
         {/* Badge: Đã xác thực thực địa */}
-        <div className="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-emerald-950/85 px-2.5 py-1 text-[10px] font-bold text-emerald-200 shadow-sm backdrop-blur-md">
-          <Check className="h-3 w-3 text-emerald-400 stroke-[3]" />
-          <span>Đã xác thực thực địa</span>
+        <div className="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-emerald-950/85 px-2.5 py-1 text-[10px] font-bold text-emerald-200 shadow-sm backdrop-blur-md max-w-[calc(100%-48px)] truncate">
+          <Check className="h-3 w-3 text-emerald-400 stroke-[3] shrink-0" />
+          <span className="truncate">Đã xác thực thực địa</span>
         </div>
 
         {/* Nút Tim Yêu Thích Với Hiệu Ứng Bouncing Spring */}
@@ -94,13 +94,13 @@ export function ListingCardProptech({ listing, index = 0 }: ListingCardProptechP
         </motion.button>
 
         {/* Badge Khoảng Cách Cổng Trường */}
-        <div className="absolute bottom-2.5 left-3 flex items-center gap-1 rounded-xl bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+        <div className="absolute bottom-2.5 left-3 flex items-center gap-1 rounded-xl bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md max-w-[calc(100%-110px)]">
           <MapPin className="h-3 w-3 text-amber-400 shrink-0" />
-          <span className="truncate max-w-[200px]">{distanceText}</span>
+          <span className="truncate">{distanceText}</span>
         </div>
 
         {/* Badge Số Phòng Trống */}
-        <div className="absolute bottom-2.5 right-3 rounded-xl bg-emerald-800/90 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+        <div className="absolute bottom-2.5 right-3 rounded-xl bg-emerald-800/90 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md shrink-0">
           Còn {((index * 3) % 4) + 1} phòng
         </div>
       </div>

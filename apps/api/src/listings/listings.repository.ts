@@ -37,6 +37,25 @@ export interface ListingCompleteRow {
   landmarkName?: string | null;
   landmarkSlug?: string | null;
   landmarkDistanceM?: number | null;
+  coverImageUrl?: string | null;
+  mediaAssets?: Array<{
+    id: string;
+    cdnUrl: string;
+    thumbUrl: string | null;
+    role: string;
+    mimeType: string;
+    sortOrder: number;
+  }>;
+  units?: Array<{
+    id: string;
+    code: string;
+    name: string;
+    areaM2: number;
+    standardRentPrice: number | null;
+    availableRoomCount: number;
+    furnishedLevel: string;
+    amenities: Record<string, boolean>;
+  }>;
   rentalDetails?: RentalListingDetailsRow | null;
   saleDetails?: SaleListingDetailsRow | null;
 }
@@ -335,7 +354,10 @@ export class ListingsRepository {
       JOIN provinces p ON p.id = l.province_id
       JOIN districts d ON d.id = l.district_id
       LEFT JOIN wards w ON w.id = l.ward_id
-      WHERE l.slug = ${slug} AND l.status = 'PUBLISHED' AND l.deleted_at IS NULL
+      WHERE l.slug = ${slug}
+        AND l.status = 'PUBLISHED'
+        AND l.deleted_at IS NULL
+        AND (l.expires_at IS NULL OR l.expires_at > now())
     `);
 
     const row = result[0];
@@ -353,6 +375,82 @@ export class ListingsRepository {
         .where(eq(saleListingDetails.listingId, row.id))
         .then((res) => res[0] ?? null),
     ]);
+
+    const listingId = row.id;
+    const publicLat = Number(row.public_lat);
+    const publicLng = Number(row.public_lng);
+
+    const [mediaRows, unitRows, landmarkRows] = await Promise.all([
+      this.db.execute<{
+        id: string;
+        cdn_url: string;
+        thumb_url: string | null;
+        role: string;
+        mime_type: string;
+        sort_order: number;
+      }>(sql`
+        SELECT id, cdn_url, COALESCE(variants->'thumb'->>'cdnUrl', cdn_url) as thumb_url, role, mime_type, sort_order
+        FROM media_assets
+        WHERE owner_id = ${listingId}
+          AND owner_type = 'LISTING'
+          AND is_private = false
+          AND status = 'READY'
+          AND deleted_at IS NULL
+        ORDER BY
+          CASE role WHEN 'COVER' THEN 0 WHEN 'GALLERY' THEN 1 ELSE 2 END,
+          sort_order ASC
+      `),
+      this.db.execute<{
+        id: string;
+        code: string;
+        name: string;
+        area_m2: string;
+        standard_rent_price: string | null;
+        available_room_count: string;
+        furnished_level: string;
+        amenities: Record<string, boolean>;
+      }>(sql`
+        SELECT
+          pu.id,
+          pu.code,
+          pu.name,
+          pu.area_m2,
+          pu.standard_rent_price,
+          pu.amenities,
+          pu.furnished_level,
+          (CASE WHEN pu.status = 'AVAILABLE' THEN pu.available_room_count ELSE 0 END)::text as available_room_count
+        FROM property_units pu
+        WHERE pu.property_id = (
+          SELECT property_id FROM listings WHERE id = ${listingId} AND deleted_at IS NULL
+        )
+        AND pu.deleted_at IS NULL
+        ORDER BY pu.sort_order ASC, pu.created_at ASC
+      `),
+      this.db.execute<{
+        id: string;
+        name: string;
+        slug: string;
+        distance_m: number;
+      }>(sql`
+        SELECT
+          lm.id,
+          lm.name,
+          lm.slug,
+          ROUND(ST_Distance(
+            ST_SetSRID(ST_MakePoint(${publicLng}, ${publicLat}), 4326)::geography,
+            lm.location
+          )::numeric, 0)::double precision as distance_m
+        FROM landmarks lm
+        WHERE lm.is_active = true
+        ORDER BY ST_Distance(
+          ST_SetSRID(ST_MakePoint(${publicLng}, ${publicLat}), 4326)::geography,
+          lm.location
+        ) ASC
+        LIMIT 1
+      `),
+    ]);
+
+    const nearestLandmark = landmarkRows[0];
 
     return {
       listing: {
@@ -417,6 +515,30 @@ export class ListingsRepository {
       wardSlug: row.ward_slug,
       rentalDetails: rental,
       saleDetails: sale,
+      mediaAssets: mediaRows.map((m) => ({
+        id: m.id,
+        cdnUrl: m.cdn_url,
+        thumbUrl: m.thumb_url,
+        role: m.role,
+        mimeType: m.mime_type,
+        sortOrder: m.sort_order,
+      })),
+      units: unitRows.map((u) => ({
+        id: u.id,
+        code: u.code,
+        name: u.name,
+        areaM2: Number(u.area_m2),
+        standardRentPrice: u.standard_rent_price ? Number(u.standard_rent_price) : null,
+        availableRoomCount: Number(u.available_room_count),
+        furnishedLevel: u.furnished_level,
+        amenities: u.amenities as Record<string, boolean>,
+      })),
+      landmarkId: nearestLandmark?.id ?? null,
+      landmarkName: nearestLandmark?.name ?? null,
+      landmarkSlug: nearestLandmark?.slug ?? null,
+      landmarkDistanceM: nearestLandmark?.distance_m ? Number(nearestLandmark.distance_m) : null,
+      coverImageUrl:
+        mediaRows.find((m) => m.role === 'COVER')?.cdn_url ?? mediaRows[0]?.cdn_url ?? null,
     };
   }
 
@@ -582,7 +704,10 @@ export class ListingsRepository {
   }
 
   async listPublic(filter: ListingFilterInput): Promise<{ rows: ListingCompleteRow[]; total: number }> {
-    const conditions: SQL[] = [sql`l.status = 'PUBLISHED' AND l.deleted_at IS NULL`];
+    // Tin hết hạn TTL không được xuất hiện ở bất kỳ truy vấn công khai nào (BR-07).
+    const conditions: SQL[] = [
+      sql`l.status = 'PUBLISHED' AND l.deleted_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > now())`,
+    ];
 
     if (filter.provinceSlug) conditions.push(sql`p.slug = ${filter.provinceSlug}`);
     if (filter.districtSlug) conditions.push(sql`d.slug = ${filter.districtSlug}`);
@@ -595,23 +720,51 @@ export class ListingsRepository {
     if (filter.maxArea !== undefined) conditions.push(sql`l.area_m2 <= ${filter.maxArea}`);
     if (filter.bedrooms !== undefined) conditions.push(sql`l.bedrooms >= ${filter.bedrooms}`);
 
-    // Bán kính quanh Landmark (PostGIS)
-    let landmarkJoin = sql``;
-    let distanceSelect = sql`NULL::double precision as landmark_distance_m`;
+    // Bán kính quanh Landmark (PostGIS tối ưu qua LATERAL JOIN)
+    let landmarkJoin = sql`
+      LEFT JOIN LATERAL (
+        SELECT
+          lm.id::text as landmark_id,
+          lm.name as landmark_name,
+          lm.slug as landmark_slug,
+          ROUND(ST_Distance(l.public_location, lm.location)::numeric, 0)::double precision as landmark_distance_m
+        FROM landmarks lm
+        WHERE lm.is_active = true
+        ORDER BY ST_Distance(l.public_location, lm.location) ASC
+        LIMIT 1
+      ) nearest_lm ON true
+    `;
+    let distanceSelect = sql`nearest_lm.landmark_distance_m`;
+    let landmarkSelect = sql`
+      nearest_lm.landmark_id,
+      nearest_lm.landmark_name,
+      nearest_lm.landmark_slug
+    `;
+    let countLandmarkJoin = sql``;
+
     if (filter.landmarkSlug) {
       landmarkJoin = sql`
         CROSS JOIN landmarks lm
       `;
-      conditions.push(sql`lm.slug = ${filter.landmarkSlug}`);
+      countLandmarkJoin = sql`
+        CROSS JOIN landmarks lm
+      `;
+      conditions.push(sql`lm.slug = ${filter.landmarkSlug} AND lm.is_active = true`);
       const radius = filter.radiusM ?? 5000;
       conditions.push(sql`ST_DWithin(l.public_location, lm.location, ${radius})`);
       distanceSelect = sql`ROUND(ST_Distance(l.public_location, lm.location)::numeric, 0)::double precision as landmark_distance_m`;
+      landmarkSelect = sql`
+        lm.id::text as landmark_id,
+        lm.name as landmark_name,
+        lm.slug as landmark_slug
+      `;
     }
 
-    // FTS tiếng Việt
+    // FTS tiếng Việt (dùng to_tsquery_vi để unaccent chuẩn hóa tương thích search_vector)
     if (filter.q) {
+      const searchTerm = `%${filter.q.trim()}%`;
       conditions.push(
-        sql`(l.search_vector @@ websearch_to_tsquery('simple', ${filter.q}) OR l.title ILIKE ${`%${filter.q}%`})`,
+        sql`(l.search_vector @@ to_tsquery_vi(${filter.q.trim()}) OR l.title ILIKE ${searchTerm} OR l.public_address ILIKE ${searchTerm} OR d.name ILIKE ${searchTerm} OR w.name ILIKE ${searchTerm})`,
       );
     }
 
@@ -619,12 +772,19 @@ export class ListingsRepository {
     const offset = (filter.page - 1) * filter.pageSize;
 
     // Sắp xếp
-    let orderClause = sql`l.is_featured DESC, l.published_at DESC`;
-    if (filter.sort === 'newest') orderClause = sql`l.published_at DESC`;
+    let orderClause = sql`l.is_featured DESC, l.published_at DESC NULLS LAST, l.created_at DESC`;
+    if (filter.sort === 'newest' || filter.sort === 'published_desc') {
+      orderClause = sql`l.published_at DESC NULLS LAST, l.created_at DESC`;
+    }
     if (filter.sort === 'price_asc') orderClause = sql`l.price_amount ASC NULLS LAST`;
     if (filter.sort === 'price_desc') orderClause = sql`l.price_amount DESC NULLS LAST`;
     if (filter.sort === 'area_asc') orderClause = sql`l.area_m2 ASC`;
     if (filter.sort === 'area_desc') orderClause = sql`l.area_m2 DESC`;
+    if (filter.sort === 'distance_asc') {
+      orderClause = filter.landmarkSlug
+        ? sql`ST_Distance(l.public_location, lm.location) ASC`
+        : sql`nearest_lm.landmark_distance_m ASC NULLS LAST, l.published_at DESC NULLS LAST`;
+    }
 
     const [rows, countResult] = await Promise.all([
       this.db.execute<{
@@ -678,6 +838,10 @@ export class ListingsRepository {
         ward_code: string | null;
         ward_name: string | null;
         ward_slug: string | null;
+        cover_image_url: string | null;
+        landmark_id: string | null;
+        landmark_name: string | null;
+        landmark_slug: string | null;
         landmark_distance_m: number | null;
       }>(sql`
         SELECT
@@ -687,6 +851,20 @@ export class ListingsRepository {
           p.code as province_code, p.name as province_name, p.slug as province_slug,
           d.code as district_code, d.name as district_name, d.slug as district_slug,
           w.code as ward_code, w.name as ward_name, w.slug as ward_slug,
+          (
+            SELECT ma.cdn_url
+            FROM media_assets ma
+            WHERE ma.owner_id = l.id
+              AND ma.owner_type = 'LISTING'
+              AND ma.is_private = false
+              AND ma.status = 'READY'
+              AND ma.deleted_at IS NULL
+            ORDER BY
+              CASE ma.role WHEN 'COVER' THEN 0 WHEN 'GALLERY' THEN 1 ELSE 2 END,
+              ma.sort_order ASC
+            LIMIT 1
+          ) as cover_image_url,
+          ${landmarkSelect},
           ${distanceSelect}
         FROM listings l
         JOIN provinces p ON p.id = l.province_id
@@ -703,7 +881,7 @@ export class ListingsRepository {
         JOIN provinces p ON p.id = l.province_id
         JOIN districts d ON d.id = l.district_id
         LEFT JOIN wards w ON w.id = l.ward_id
-        ${landmarkJoin}
+        ${countLandmarkJoin}
         WHERE ${where}
       `),
     ]);
@@ -769,6 +947,10 @@ export class ListingsRepository {
       wardCode: row.ward_code,
       wardName: row.ward_name,
       wardSlug: row.ward_slug,
+      coverImageUrl: row.cover_image_url ?? null,
+      landmarkId: row.landmark_id ?? null,
+      landmarkName: row.landmark_name ?? null,
+      landmarkSlug: row.landmark_slug ?? null,
       landmarkDistanceM: row.landmark_distance_m ? Number(row.landmark_distance_m) : null,
     }));
 
@@ -795,8 +977,10 @@ export class ListingsRepository {
     id: string,
     status: ListingStatus,
     extra: Partial<typeof listings.$inferInsert> = {},
+    executor?: DbExecutor,
   ): Promise<ListingRow | null> {
-    const [updated] = await this.db
+    const exec = executor ?? this.db;
+    const [updated] = await exec
       .update(listings)
       .set({
         status,

@@ -14,8 +14,25 @@ Write-Host "        KHỞI ĐỘNG HỆ THỐNG RENTAL TÂY ĐÔ (MONOREPO)     
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host ""
 
+# 1. Giải phóng các cổng nếu có tiến trình cũ & dọn dẹp cache dev
+Write-Host "[0/4] Dọn dẹp các cổng ứng dụng (3001, 3002, 5173)..." -ForegroundColor Cyan
+$ports = @(3001, 3002, 5173)
+$connections = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in $ports }
+if ($connections) {
+    $pids = $connections | Select-Object -ExpandProperty OwningProcess -Unique
+    foreach ($p in $pids) {
+        Stop-Process -Id $p -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# Dọn dẹp cache .next cũ tránh xung đột chunk webpack khi chuyển đổi giữa dev và build
+$nextCache = Join-Path $projectRoot "apps\web\.next"
+if (Test-Path $nextCache) {
+    Remove-Item -Recurse -Force $nextCache -ErrorAction SilentlyContinue
+}
+
 # 1. Kiểm tra Docker Daemon
-Write-Host "[1/4] Kiểm tra dịch vụ Docker..." -ForegroundColor Cyan
+Write-Host "`n[1/4] Kiểm tra dịch vụ Docker..." -ForegroundColor Cyan
 $dockerRunning = $false
 try {
     $null = docker info 2>&1

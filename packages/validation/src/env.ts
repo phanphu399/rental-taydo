@@ -76,6 +76,12 @@ export const apiEnvSchema = z.object({
   MEDIA_MAX_IMAGE_MB: z.coerce.number().int().min(1).max(100).default(15),
   MEDIA_MAX_VIDEO_MB: z.coerce.number().int().min(1).max(1000).default(150),
   MEDIA_WATERMARK_TEXT: z.string().min(1).default('TayDo Rental'),
+
+  /**
+   * Chu kỳ quét TTL tin đăng trong tiến trình API (mili-giây).
+   * `0` = tắt bộ quét tự động (dùng endpoint admin thủ công).
+   */
+  TTL_SCAN_INTERVAL_MS: z.coerce.number().int().min(0).max(86_400_000).default(900_000),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

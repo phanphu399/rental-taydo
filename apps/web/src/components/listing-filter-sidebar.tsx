@@ -2,12 +2,12 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import type { PropertyCategory } from '../lib/api';
-import { SAMPLE_LANDMARKS } from '../lib/api';
+import type { PropertyCategory, PublicLandmarkDto } from '../lib/api';
 import { IconCheck, IconFilter } from './icons';
 
 interface FilterSidebarProps {
   onCloseMobile?: () => void;
+  landmarks?: PublicLandmarkDto[];
 }
 
 const CATEGORIES: { id: PropertyCategory; label: string }[] = [
@@ -40,7 +40,7 @@ const AREA_RANGES = [
   { label: 'Trên 50 m²', min: 50, max: 999 },
 ];
 
-export function ListingFilterSidebar({ onCloseMobile }: FilterSidebarProps) {
+export function ListingFilterSidebar({ onCloseMobile, landmarks = [] }: FilterSidebarProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -153,7 +153,7 @@ export function ListingFilterSidebar({ onCloseMobile }: FilterSidebarProps) {
           className="mt-1.5 w-full rounded-xl border border-ink-200 bg-ink-50/50 px-3 py-2 text-xs text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
         >
           <option value="">Tất cả điểm mốc</option>
-          {SAMPLE_LANDMARKS.map((lm) => (
+          {(landmarks ?? []).map((lm) => (
             <option key={lm.id} value={lm.slug}>
               {lm.name}
             </option>

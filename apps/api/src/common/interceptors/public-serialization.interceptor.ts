@@ -34,6 +34,8 @@ const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(
     'commission_value',
     'commission_min_amount',
     'internal_note',
+    'listing_id',
+    'note',
     'owner_id_card',
     'contract_url',
     'legal_document_url',

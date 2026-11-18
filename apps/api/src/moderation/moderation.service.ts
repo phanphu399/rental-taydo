@@ -58,12 +58,17 @@ export class ModerationService {
     const expiresAt = new Date(now.getTime() + ttlDays * 24 * 60 * 60 * 1000);
 
     await this.db.transaction(async (tx: DbTransaction) => {
-      await this.listingsRepository.updateStatus(listingId, 'PUBLISHED', {
-        publishedAt: now,
-        verifiedAt: now,
-        verifiedBy: actor.id,
-        expiresAt,
-      });
+      await this.listingsRepository.updateStatus(
+        listingId,
+        'PUBLISHED',
+        {
+          publishedAt: now,
+          verifiedAt: now,
+          verifiedBy: actor.id,
+          expiresAt,
+        },
+        tx,
+      );
 
       await this.repository.insertLog(tx, {
         listingId,
@@ -120,10 +125,15 @@ export class ModerationService {
     }
 
     await this.db.transaction(async (tx: DbTransaction) => {
-      await this.listingsRepository.updateStatus(listingId, 'REJECTED', {
-        rejectionReasonCode: reasonCode,
-        rejectionNote: note ?? null,
-      });
+      await this.listingsRepository.updateStatus(
+        listingId,
+        'REJECTED',
+        {
+          rejectionReasonCode: reasonCode,
+          rejectionNote: note ?? null,
+        },
+        tx,
+      );
 
       await this.repository.insertLog(tx, {
         listingId,
@@ -171,9 +181,14 @@ export class ModerationService {
     }
 
     await this.db.transaction(async (tx: DbTransaction) => {
-      await this.listingsRepository.updateStatus(listingId, 'DRAFT', {
-        rejectionNote: note,
-      });
+      await this.listingsRepository.updateStatus(
+        listingId,
+        'DRAFT',
+        {
+          rejectionNote: note,
+        },
+        tx,
+      );
 
       await this.repository.insertLog(tx, {
         listingId,
@@ -203,9 +218,14 @@ export class ModerationService {
     assertProvinceScope(actor, listing.provinceId);
 
     await this.db.transaction(async (tx: DbTransaction) => {
-      await this.listingsRepository.updateStatus(listingId, 'ARCHIVED', {
-        archivedReason: reasonCode,
-      });
+      await this.listingsRepository.updateStatus(
+        listingId,
+        'ARCHIVED',
+        {
+          archivedReason: reasonCode,
+        },
+        tx,
+      );
 
       await this.repository.insertLog(tx, {
         listingId,

@@ -203,7 +203,16 @@ export const listingFilterSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   sort: z
-    .enum(['relevance', 'newest', 'price_asc', 'price_desc', 'area_asc', 'area_desc'])
+    .enum([
+      'relevance',
+      'newest',
+      'published_desc',
+      'price_asc',
+      'price_desc',
+      'area_asc',
+      'area_desc',
+      'distance_asc',
+    ])
     .default('relevance'),
 });
 export type ListingFilterInput = z.infer<typeof listingFilterSchema>;

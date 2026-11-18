@@ -13,7 +13,10 @@ function extractToken(request: AuthenticatedRequest): { token: string; source: '
     const token = header.slice(7).trim();
     if (token.length > 0) return { token, source: 'bearer' };
   }
-  const cookieToken = request.cookies[ACCESS_COOKIE];
+  const cookieToken =
+    request.cookies[ACCESS_COOKIE] ??
+    request.cookies['rental_at'] ??
+    request.cookies['__Host-rental_at'];
   if (typeof cookieToken === 'string' && cookieToken.length > 0) {
     return { token: cookieToken, source: 'cookie' };
   }

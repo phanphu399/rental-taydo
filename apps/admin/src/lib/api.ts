@@ -58,7 +58,17 @@ export type {
 
 export type * from '@rental-taydo/api-client';
 
-const API_BASE = import.meta.env['VITE_API_URL'] ?? 'http://localhost:3001';
+export function getApiBase(): string {
+  if (typeof window !== 'undefined' && window.location.hostname) {
+    // Luôn ưu tiên dùng hostname hiện tại của trình duyệt (localhost hoặc 127.0.0.1)
+    // để cùng site tuyệt đối, đảm bảo cookie HttpOnly SameSite=Lax được gửi trọn vẹn.
+    const protocol = window.location.protocol;
+    const hostname = window.location.hostname;
+    return `${protocol}//${hostname}:3001/api/v1`;
+  }
+  const rawApiUrl = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://localhost:3001/api/v1';
+  return rawApiUrl.endsWith('/api/v1') ? rawApiUrl.replace(/\/+$/, '') : `${rawApiUrl.replace(/\/+$/, '')}/api/v1`;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -71,14 +81,97 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}/api/v1${path}`, {
+let refreshPromise: Promise<boolean> | null = null;
+let inMemoryCsrf: string | null = null;
+
+export function getCsrfToken(): string | null {
+  if (inMemoryCsrf) return inMemoryCsrf;
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(/(?:^|;\s*)rental_csrf=([^;]+)/);
+    if (match && match[1]) {
+      inMemoryCsrf = decodeURIComponent(match[1]);
+      return inMemoryCsrf;
+    }
+    try {
+      const stored = sessionStorage.getItem('rental_csrf');
+      if (stored) return stored;
+    } catch {
+      // ignore
+    }
+  }
+  return null;
+}
+
+export function setCsrfToken(token: string): void {
+  inMemoryCsrf = token;
+  try {
+    sessionStorage.setItem('rental_csrf', token);
+  } catch {
+    // ignore
+  }
+}
+
+async function tryRefreshToken(): Promise<boolean> {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    try {
+      const refreshUrl = `${getApiBase()}/internal/auth/refresh`;
+      const csrf = getCsrfToken();
+      const res = await fetch(refreshUrl, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrf ? { 'x-csrf-token': csrf } : {}),
+        },
+        body: JSON.stringify({}),
+      });
+      // Đọc lại CSRF token mới sau khi refresh
+      inMemoryCsrf = null;
+      getCsrfToken();
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
+}
+
+async function rawFetch(path: string, init?: RequestInit, isRetry = false): Promise<{ res: Response; json: unknown }> {
+  const url = `${getApiBase()}${path.startsWith('/') ? path : `/${path}`}`;
+  const csrf = getCsrfToken();
+  const headers: Record<string, string> = {
+    ...(init?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    ...(csrf ? { 'x-csrf-token': csrf } : {}),
+    ...((init?.headers as Record<string, string>) ?? {}),
+  };
+
+  const res = await fetch(url, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers,
     ...init,
   });
 
-  const json = (await res.json()) as unknown;
+  // Tự động gia hạn phiên khi token hết hạn (silent refresh)
+  if (res.status === 401 && !isRetry && !path.includes('/auth/')) {
+    const refreshed = await tryRefreshToken();
+    if (refreshed) {
+      return rawFetch(path, init, true);
+    }
+    // Refresh thất bại (phiên đã hết hạn hoặc cookie không hợp lệ)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('rental:session-expired'));
+    }
+  }
+
+  const json = (await res.json().catch(() => ({}))) as unknown;
+  return { res, json };
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const { res, json } = await rawFetch(path, init);
 
   if (!res.ok) {
     const err = json as { error?: { code?: string; message?: string } };
@@ -90,6 +183,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return (json as { data: T }).data;
+}
+
+async function requestFull<T>(path: string, init?: RequestInit): Promise<T> {
+  const { res, json } = await rawFetch(path, init);
+
+  if (!res.ok) {
+    const err = json as { error?: { code?: string; message?: string } };
+    throw new ApiError(
+      err.error?.code ?? 'FETCH_FAILED',
+      err.error?.message ?? `HTTP ${res.status.toString()}`,
+      res.status,
+    );
+  }
+
+  return json as T;
 }
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
@@ -113,7 +221,15 @@ export async function login(input: LoginInput): Promise<LoginResult> {
 }
 
 export async function logout(): Promise<void> {
-  await request<void>('/internal/auth/logout', { method: 'POST' });
+  try {
+    await request<void>('/internal/auth/logout', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  } catch (err) {
+    // Session may have already expired or network issue; client state should still be cleared
+    console.warn('Logout API notice:', err);
+  }
 }
 
 // ─── Listings (Internal) ─────────────────────────────────────────────────────
@@ -129,13 +245,7 @@ export async function getInternalListings(params: {
   if (params.pageSize !== undefined) sp.set('pageSize', String(params.pageSize));
 
   const qs = sp.toString();
-  const path = `/internal/listings${qs ? `?${qs}` : ''}`;
-  const res = await fetch(`${API_BASE}/api/v1${path}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  if (!res.ok) throw new ApiError('FETCH_FAILED', 'Failed to fetch listings', res.status);
-  return (await res.json()) as ListingListResponse;
+  return requestFull<ListingListResponse>(`/internal/listings${qs ? `?${qs}` : ''}`);
 }
 
 export async function getInternalListing(id: string): Promise<InternalListingDto> {
@@ -175,12 +285,7 @@ export async function getPartners(params: {
   if (params.provinceId !== undefined) sp.set('provinceId', params.provinceId);
 
   const qs = sp.toString();
-  const res = await fetch(`${API_BASE}/api/v1/internal/partners${qs ? `?${qs}` : ''}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  if (!res.ok) throw new ApiError('FETCH_FAILED', 'Failed to fetch partners', res.status);
-  return (await res.json()) as PartnerListResponse;
+  return requestFull<PartnerListResponse>(`/internal/partners${qs ? `?${qs}` : ''}`);
 }
 
 export async function createPartner(input: CreatePartnerInput): Promise<PartnerDto> {
@@ -219,12 +324,9 @@ export async function getProperties(params: {
   if (params.search !== undefined) sp.set('search', params.search);
 
   const qs = sp.toString();
-  const res = await fetch(`${API_BASE}/api/v1/internal/properties${qs ? `?${qs}` : ''}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  if (!res.ok) throw new ApiError('FETCH_FAILED', 'Failed to fetch properties', res.status);
-  return (await res.json()) as { data: PropertyDto[]; meta: { total: number; totalPages: number; page: number; pageSize: number } };
+  return requestFull<{ data: PropertyDto[]; meta: { total: number; totalPages: number; page: number; pageSize: number } }>(
+    `/internal/properties${qs ? `?${qs}` : ''}`,
+  );
 }
 
 // ─── Property Units ───────────────────────────────────────────────────────────
@@ -342,12 +444,9 @@ export async function getAuditLogs(params: {
   if (params.resourceType !== undefined) sp.set('resourceType', params.resourceType);
 
   const qs = sp.toString();
-  const res = await fetch(`${API_BASE}/api/v1/admin/audit-logs${qs ? `?${qs}` : ''}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  if (!res.ok) throw new ApiError('FETCH_FAILED', 'Failed to fetch audit logs', res.status);
-  return (await res.json()) as { data: AuditLogDto[]; meta: { total: number; totalPages: number; page: number; pageSize: number } };
+  return requestFull<{ data: AuditLogDto[]; meta: { total: number; totalPages: number; page: number; pageSize: number } }>(
+    `/admin/audit-logs${qs ? `?${qs}` : ''}`,
+  );
 }
 
 export async function verifyAuditChain(): Promise<AuditChainVerificationResult> {
@@ -382,15 +481,9 @@ export async function getLeads(params: GetLeadsParams): Promise<{
   if (params.search) sp.set('search', params.search);
 
   const qs = sp.toString();
-  const res = await fetch(`${API_BASE}/api/v1/internal/leads${qs ? `?${qs}` : ''}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
-    throw new ApiError(err.error?.code ?? 'FETCH_FAILED', err.error?.message ?? 'Lỗi tải danh sách lead', res.status);
-  }
-  return (await res.json()) as { data: LeadDto[]; meta: { total: number; totalPages: number; page: number; pageSize: number } };
+  return requestFull<{ data: LeadDto[]; meta: { total: number; totalPages: number; page: number; pageSize: number } }>(
+    `/internal/leads${qs ? `?${qs}` : ''}`,
+  );
 }
 
 export async function getLead(id: string): Promise<LeadDetailDto> {

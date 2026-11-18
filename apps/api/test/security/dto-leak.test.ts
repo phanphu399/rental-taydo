@@ -37,6 +37,14 @@ describe('Public DTO leak guard', () => {
     );
     expect(findForbiddenKey({ phone_hash: 'abc' })).toBe('$.phone_hash');
     expect(findForbiddenKey({ passwordHash: 'x' })).toBe('$.passwordHash');
+    // Chi tiết mua bán từng làm 500 mọi tin SALE: allow-list mapper phải bỏ các khóa này.
+    expect(findForbiddenKey({ saleDetails: { commissionType: null } })).toBe(
+      '$.saleDetails.commissionType',
+    );
+    expect(findForbiddenKey({ rentalDetails: { listingId: 'x', note: 'nội bộ' } })).toBe(
+      '$.rentalDetails.listingId',
+    );
+    expect(findForbiddenKey({ note: 'nội bộ' })).toBe('$.note');
   });
 
   it('không chặn payload công khai hợp lệ', () => {

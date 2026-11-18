@@ -31,6 +31,13 @@ export function useAuth() {
 
   useEffect(() => {
     void fetchMe();
+    const handleSessionExpired = () => {
+      setState({ user: null, loading: false, error: null });
+    };
+    window.addEventListener('rental:session-expired', handleSessionExpired);
+    return () => {
+      window.removeEventListener('rental:session-expired', handleSessionExpired);
+    };
   }, [fetchMe]);
 
   const handleLogin = useCallback(
@@ -61,8 +68,11 @@ export function useAuth() {
   );
 
   const handleLogout = useCallback(async () => {
-    await logout();
-    setState({ user: null, loading: false, error: null });
+    try {
+      await logout();
+    } finally {
+      setState({ user: null, loading: false, error: null });
+    }
   }, []);
 
   return {

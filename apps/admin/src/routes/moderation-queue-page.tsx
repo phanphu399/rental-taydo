@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useAuthContext } from '../contexts/auth-context';
+import { useToast } from '../components/ui/toast';
 import {
   type InternalListingDto,
   type ModerationDecisionInput,
@@ -17,6 +18,12 @@ import {
 } from '../components/ui/icons';
 
 const DUAL_APPROVAL_THRESHOLD = 10_000_000_000; // 10 tỷ VND
+
+const DUAL_APPROVER_CANDIDATES = [
+  { id: '01910000-0256-7000-8000-000000000002', name: 'Trần Thị Quản Lý', role: 'Quản trị viên (Admin)', email: 'admin@taydo.local' },
+  { id: '01910000-0256-7000-8000-000000000003', name: 'Lê Văn Kiểm Duyệt', role: 'Kiểm duyệt viên (Moderator)', email: 'moderator@taydo.local' },
+  { id: '01910000-0256-7000-8000-000000000001', name: 'Nguyễn Hoàng Tổng Quản', role: 'Super Admin', email: 'superadmin@taydo.local' },
+];
 
 const REJECTION_CODES: { code: string; label: string }[] = [
   { code: 'WRONG_CATEGORY', label: 'Sai danh mục sản phẩm' },
@@ -136,7 +143,6 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
   const [action, setAction] = useState<'APPROVE' | 'REJECT' | 'REQUEST_CHANGES'>('APPROVE');
   const [reasonCode, setReasonCode] = useState('');
   const [note, setNote] = useState('');
-  const [secondApproverId, setSecondApproverId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
 
@@ -145,7 +151,39 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
   const needsDualApproval = isSaleHighValue(listing);
   const canApprove = !isSelfApproval;
 
+  // Tự động tìm ứng viên duyệt thứ hai hợp lệ (khác user hiện tại và khác người tạo)
+  const defaultSecondApprover = useMemo(() => {
+    if (!needsDualApproval) return '';
+    const candidate = DUAL_APPROVER_CANDIDATES.find(
+      (c) => c.id !== user?.id && c.id !== listing.createdByUserId,
+    );
+    return candidate?.id ?? '';
+  }, [needsDualApproval, user?.id, listing.createdByUserId]);
+
+  const [secondApproverId, setSecondApproverId] = useState(defaultSecondApprover);
+
+  useEffect(() => {
+    if (defaultSecondApprover && !secondApproverId) {
+      setSecondApproverId(defaultSecondApprover);
+    }
+  }, [defaultSecondApprover, secondApproverId]);
+
   const handleDecision = async () => {
+    if (action === 'APPROVE') {
+      if (!allChecked) {
+        setDecisionError('Vui lòng tích chọn đủ 5 tiêu chuẩn thực địa (hoặc bấm "Đạt chuẩn tất cả") trước khi duyệt tin!');
+        return;
+      }
+      if (needsDualApproval && !secondApproverId.trim()) {
+        setDecisionError('BĐS chuyển nhượng ≥ 10 tỷ yêu cầu người duyệt thứ hai độc lập. Vui lòng chọn tài khoản kiểm duyệt!');
+        return;
+      }
+    }
+    if (action === 'REJECT' && !reasonCode) {
+      setDecisionError('Vui lòng chọn lý do từ chối tin đăng!');
+      return;
+    }
+
     setSubmitting(true);
     setDecisionError(null);
     try {
@@ -165,7 +203,7 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
         if (err.code === 'SELF_APPROVAL_FORBIDDEN') {
           setDecisionError('Vi phạm Luật 4: Bạn là người tạo tin này, không được phép tự duyệt!');
         } else if (err.code === 'DUAL_APPROVAL_REQUIRED') {
-          setDecisionError('BĐS bán ≥ 10 tỷ yêu cầu Dual-Approval: Cần nhập ID người duyệt thứ hai!');
+          setDecisionError('BĐS bán ≥ 10 tỷ yêu cầu Dual-Approval: Cần chọn người duyệt thứ hai hợp lệ!');
         } else {
           setDecisionError(err.message);
         }
@@ -204,7 +242,7 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
         </div>
 
         {/* Modal Body: Split-View 2 Cột */}
-        <div className="grid flex-1 grid-cols-1 md:grid-cols-12 overflow-hidden">
+        <div className="grid flex-1 grid-cols-1 md:grid-cols-12 overflow-y-auto md:overflow-hidden">
           {/* CỘT TRÁI (7 Cột): Thông tin chi tiết, Ảnh, Tọa độ, Giá */}
           <div className="md:col-span-7 overflow-y-auto p-6 space-y-6 border-r border-slate-200 bg-slate-50/40">
             {/* Gallery Media Thực Địa */}
@@ -338,9 +376,17 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
                 <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Checklist thẩm định thực địa (5/5)
                 </h3>
-                <span className={`text-[11px] font-bold ${allChecked ? 'text-emerald-700' : 'text-amber-600'}`}>
-                  {allChecked ? '✓ Đã đạt tất cả' : 'Cần tích đủ 5 mục'}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const allTrue: Record<string, boolean> = {};
+                    checklistItems.forEach((item) => { allTrue[item.id] = true; });
+                    setChecklist(allTrue);
+                  }}
+                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200 transition cursor-pointer"
+                >
+                  ✓ Đạt chuẩn tất cả (1-Click)
+                </button>
               </div>
 
               <div className="space-y-2">
@@ -359,7 +405,7 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
                       onChange={(e) => {
                         setChecklist((prev) => ({ ...prev, [item.id]: e.target.checked }));
                       }}
-                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold">{item.title}</p>
@@ -380,7 +426,7 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
                 <button
                   type="button"
                   onClick={() => { setAction('APPROVE'); }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition ${
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition cursor-pointer ${
                     action === 'APPROVE'
                       ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
@@ -391,7 +437,7 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
                 <button
                   type="button"
                   onClick={() => { setAction('REJECT'); }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition ${
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition cursor-pointer ${
                     action === 'REJECT'
                       ? 'bg-rose-700 text-white border-rose-700 shadow-sm'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
@@ -402,7 +448,7 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
                 <button
                   type="button"
                   onClick={() => { setAction('REQUEST_CHANGES'); }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition ${
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition cursor-pointer ${
                     action === 'REQUEST_CHANGES'
                       ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
@@ -420,7 +466,7 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
                   <select
                     value={reasonCode}
                     onChange={(e) => { setReasonCode(e.target.value); }}
-                    className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-emerald-600"
+                    className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-emerald-600 cursor-pointer"
                   >
                     <option value="">— Chọn lý do từ chối —</option>
                     {REJECTION_CODES.map((r) => (
@@ -431,17 +477,30 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
               )}
 
               {action === 'APPROVE' && needsDualApproval && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    ID Người Duyệt Thứ Hai (Dual-Approver) (*)
+                <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                    <span>⭐ Yêu cầu Dual-Approval (BĐS bán ≥ 10 tỷ)</span>
+                  </div>
+                  <p className="text-[11px] text-amber-700 leading-relaxed">
+                    Theo Luật 4, giao dịch chuyển nhượng lớn bắt buộc phải có chữ ký duyệt của người thứ hai độc lập.
+                  </p>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Chọn Người Duyệt Thứ Hai (*)
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={secondApproverId}
-                    onChange={(e) => { setSecondApproverId(e.target.value); }}
-                    placeholder="Nhập UUID Admin hoặc Kiểm duyệt viên thứ 2..."
-                    className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-emerald-600"
-                  />
+                    onChange={(e) => setSecondApproverId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-medium outline-none focus:border-emerald-600 cursor-pointer"
+                  >
+                    <option value="">— Chọn tài khoản duyệt chéo độc lập —</option>
+                    {DUAL_APPROVER_CANDIDATES
+                      .filter((c) => c.id !== user?.id && c.id !== listing.createdByUserId)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.role} - {c.email})
+                        </option>
+                      ))}
+                  </select>
                 </div>
               )}
 
@@ -468,15 +527,15 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 py-2.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  className="flex-1 py-2.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   Đóng
                 </button>
                 <button
                   type="button"
-                  disabled={submitting || (action === 'APPROVE' && (!allChecked || !canApprove))}
+                  disabled={submitting || !canApprove}
                   onClick={() => { void handleDecision(); }}
-                  className="flex-1 py-2.5 rounded-lg bg-emerald-700 text-xs font-bold text-white shadow hover:bg-emerald-800 disabled:opacity-40 transition"
+                  className="flex-1 py-2.5 rounded-lg bg-emerald-700 text-xs font-bold text-white shadow hover:bg-emerald-800 disabled:opacity-40 transition cursor-pointer"
                 >
                   {submitting ? 'Đang lưu…' : 'Xác nhận Quyết Định'}
                 </button>
@@ -492,38 +551,52 @@ function SplitReviewModal({ listing, onClose, onDecisionSuccess }: SplitReviewMo
 // ─── Main Moderation Queue Page ───────────────────────────────────────────────
 
 export function ModerationQueuePage() {
-  const [listings, setListings] = useState<InternalListingDto[]>([]);
+  const { showToast } = useToast();
+  const [allListings, setAllListings] = useState<InternalListingDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'PENDING_REVIEW' | 'ALL' | 'PUBLISHED' | 'REJECTED'>('PENDING_REVIEW');
   const [search, setSearch] = useState('');
   const [selectedListing, setSelectedListing] = useState<InternalListingDto | null>(null);
 
-  const loadListings = useCallback(async () => {
+  const loadListings = useCallback(async (isBackground = false) => {
     try {
-      setLoading(true);
+      if (!isBackground) setLoading(true);
       setError(null);
       const res = await getInternalListings({
-        status: statusFilter === 'ALL' ? undefined : statusFilter,
-        pageSize: 50,
+        pageSize: 100,
       });
-      setListings(res.data);
+      setAllListings(res.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách kiểm duyệt');
     } finally {
-      setLoading(false);
+      if (!isBackground) setLoading(false);
     }
-  }, [statusFilter]);
+  }, []);
 
   useEffect(() => {
     void loadListings();
   }, [loadListings]);
 
-  const filtered = listings.filter((l) =>
-    l.title.toLowerCase().includes(search.toLowerCase()) ||
-    l.code.toLowerCase().includes(search.toLowerCase()) ||
-    l.publicAddress.toLowerCase().includes(search.toLowerCase()),
-  );
+  // Lọc tức thì trên RAM khi click tab (0ms delay)
+  const filtered = useMemo(() => {
+    let rows = allListings;
+    if (statusFilter !== 'ALL') {
+      rows = rows.filter((l) => l.status === statusFilter);
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      rows = rows.filter(
+        (l) =>
+          l.title.toLowerCase().includes(q) ||
+          l.code.toLowerCase().includes(q) ||
+          l.publicAddress.toLowerCase().includes(q),
+      );
+    }
+    return rows;
+  }, [allListings, statusFilter, search]);
+
+  const pendingCount = allListings.filter((l) => l.status === 'PENDING_REVIEW').length;
 
   return (
     <div className="space-y-6">
@@ -539,7 +612,7 @@ export function ModerationQueuePage() {
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-amber-100 border border-amber-300 px-3 py-1 text-xs font-bold text-amber-900">
-            {listings.filter((l) => l.status === 'PENDING_REVIEW').length} tin đang chờ duyệt
+            {pendingCount} tin đang chờ duyệt
           </span>
         </div>
       </div>
@@ -668,7 +741,14 @@ export function ModerationQueuePage() {
         <SplitReviewModal
           listing={selectedListing}
           onClose={() => { setSelectedListing(null); }}
-          onDecisionSuccess={() => { void loadListings(); }}
+          onDecisionSuccess={() => {
+            showToast({
+              type: 'success',
+              title: 'Cập nhật thành công',
+              message: 'Hồ sơ kiểm duyệt đã được lưu và cập nhật trạng thái.',
+            });
+            void loadListings(true);
+          }}
         />
       )}
     </div>

@@ -1,4 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
 import {
   moderationLogs,
   type Database,
@@ -9,6 +15,7 @@ import { DB, type DbTransaction } from '../common/database.module.js';
 import { DomainErrors } from '../common/errors/domain-error.js';
 import { assertProvinceScope } from '../common/security/province-scope.js';
 import type { RequestContext, RequestUser } from '../common/security/request-user.js';
+import { getApiEnv } from '../config/env.js';
 import { ListingsRepository } from './listings.repository.js';
 import { ListingsService } from './listings.service.js';
 import type { InternalListingDto } from './listings.types.js';
@@ -29,13 +36,61 @@ export interface TtlScanResult {
 }
 
 @Injectable()
-export class ListingsTtlService {
+export class ListingsTtlService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger(ListingsTtlService.name);
+  private timer: NodeJS.Timeout | null = null;
+  private scanInFlight = false;
+
   constructor(
     @Inject(ListingsRepository) private readonly repository: ListingsRepository,
     @Inject(ListingsService) private readonly listingsService: ListingsService,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(DB) private readonly db: Database,
   ) {}
+
+  /**
+   * Bộ quét TTL chạy nền trong tiến trình API (BR-07).
+   * Không dùng cron ngoài để tránh phụ thuộc hạ tầng mới; `TTL_SCAN_INTERVAL_MS=0` để tắt.
+   * Test environment không bật để tránh truy vấn DB ngoài ý muốn.
+   */
+  onApplicationBootstrap(): void {
+    const env = getApiEnv();
+    if (env.NODE_ENV === 'test' || env.TTL_SCAN_INTERVAL_MS <= 0) return;
+
+    this.timer = setInterval(() => {
+      void this.runScheduledScan();
+    }, env.TTL_SCAN_INTERVAL_MS);
+    // Không giữ tiến trình sống chỉ vì bộ quét.
+    this.timer.unref();
+    this.logger.log(`Bộ quét TTL đã bật, chu kỳ ${env.TTL_SCAN_INTERVAL_MS}ms.`);
+  }
+
+  onApplicationShutdown(): void {
+    if (this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  private async runScheduledScan(): Promise<void> {
+    // Chống chồng chéo nếu một lượt quét kéo dài hơn chu kỳ.
+    if (this.scanInFlight) return;
+    this.scanInFlight = true;
+    try {
+      const result = await this.scanTtl();
+      if (result.expiredCount > 0 || result.archivedCount > 0) {
+        this.logger.log(
+          `Quét TTL: ${result.expiredCount} tin hết hạn, ${result.archivedCount} tin lưu trữ.`,
+        );
+      }
+    } catch (error) {
+      this.logger.error(
+        `Quét TTL thất bại: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      this.scanInFlight = false;
+    }
+  }
 
   /**
    * Quét TTL tin đăng:
@@ -62,6 +117,7 @@ export class ListingsTtlService {
           {
             needsVerificationSince: now,
           },
+          tx,
         );
 
         await tx.insert(moderationLogs).values({
@@ -104,6 +160,7 @@ export class ListingsTtlService {
           {
             archivedReason: 'TTL_EXPIRED',
           },
+          tx,
         );
 
         await tx.insert(moderationLogs).values({

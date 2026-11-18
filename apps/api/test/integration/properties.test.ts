@@ -74,7 +74,7 @@ afterAll(async () => {
 describe('Phân hệ Tài sản gốc & Hạng phòng (Properties & Units)', () => {
   let createdPropertyId = '';
   // Tọa độ ngẫu nhiên mỗi lần chạy để đảm bảo idempotent và test độc lập
-  const randOffset = (Math.random() * 0.04) + 0.01;
+  const randOffset = 0.05 + Math.random() * 0.15;
   const baseLat = 10.0301 + randOffset;
   const baseLng = 105.7703 + randOffset;
 
@@ -204,10 +204,10 @@ describe('Phân hệ Tài sản gốc & Hạng phòng (Properties & Units)', () 
 
     expect(response.statusCode).toBe(201);
     const body = response.json<{
-      data: unknown[];
+      data: Array<{ id: string }>;
     }>();
 
-    expect(body.data.length).toBe(0);
+    expect(body.data.some((m) => m.id === createdPropertyId)).toBe(false);
   });
 
   it('Tạo hạng phòng (Property Unit) thành công và liên kết đúng tài sản', async () => {

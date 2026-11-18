@@ -46,6 +46,7 @@ export function Sidebar({
 
   // Fetch real-time count for badges
   useEffect(() => {
+    if (!user) return;
     let isMounted = true;
     const fetchCounts = async () => {
       try {
@@ -68,7 +69,7 @@ export function Sidebar({
       isMounted = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [user]);
 
   const navGroups: NavGroup[] = [
     {

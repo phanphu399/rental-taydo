@@ -87,11 +87,13 @@ describe('Listing TTL Scanner & Lifecycle (BR-07, BR-08)', () => {
       'listing-expired-1',
       'NEEDS_VERIFICATION',
       expect.objectContaining({ needsVerificationSince: expect.any(Date) }),
+      expect.anything(),
     );
     expect(updateStatusSpy).toHaveBeenCalledWith(
       'listing-stale-1',
       'ARCHIVED',
       expect.objectContaining({ archivedReason: 'TTL_EXPIRED' }),
+      expect.anything(),
     );
 
     // Kiểm tra audit_logs và moderation_logs được ghi

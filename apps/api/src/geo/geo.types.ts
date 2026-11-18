@@ -45,6 +45,8 @@ export interface LandmarkDto {
   readonly district: LandmarkRef;
   readonly ward: LandmarkRef | null;
   readonly distanceM: number | null;
+  /** Số tin PUBLISHED còn hạn trong bán kính 5km quanh landmark. */
+  readonly listingCount: number;
 }
 
 export interface LandmarkListFilters {

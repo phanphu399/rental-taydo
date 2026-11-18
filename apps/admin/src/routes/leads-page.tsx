@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   claimLead,
@@ -74,7 +74,7 @@ export function LeadsPage() {
   const [searchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as 'ALL' | 'NEW' | 'PROCESSING' | 'CLOSED_WON' | 'CLOSED_LOST') ?? 'ALL';
 
-  const [leads, setLeads] = useState<LeadDto[]>([]);
+  const [allLeads, setAllLeads] = useState<LeadDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'ALL' | 'NEW' | 'PROCESSING' | 'CLOSED_WON' | 'CLOSED_LOST'>(initialTab);
@@ -110,39 +110,55 @@ export function LeadsPage() {
   const [_scanResult, setScanResult] = useState<TtlScanResult | null>(null);
   const [scanningTtl, setScanningTtl] = useState(false);
 
-  const fetchLeads = async () => {
+  const fetchLeads = async (isBackground = false) => {
     try {
-      setLoading(true);
+      if (!isBackground) setLoading(true);
       setError(null);
-      let statusParam: string | undefined = undefined;
-      if (activeTab === 'NEW') statusParam = 'NEW';
-      else if (activeTab === 'CLOSED_WON') statusParam = 'CLOSED_WON';
-      else if (activeTab === 'CLOSED_LOST') statusParam = 'CLOSED_LOST';
 
       const res = await getLeads({
         page: 1,
-        pageSize: 50,
-        status: statusParam,
-        search: search.trim() || undefined,
+        pageSize: 100,
       });
 
-      let rows = res.data;
-      if (activeTab === 'PROCESSING') {
-        rows = rows.filter((r) =>
-          ['CLAIMED', 'CONTACTED', 'VIEWING_SCHEDULED', 'VIEWING_DONE'].includes(r.status),
-        );
-      }
-      setLeads(rows);
+      setAllLeads(res.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi tải danh sách lead');
     } finally {
-      setLoading(false);
+      if (!isBackground) setLoading(false);
     }
   };
 
   useEffect(() => {
     void fetchLeads();
-  }, [activeTab]);
+  }, []);
+
+  // Chuyển tab & lọc tìm kiếm tức thì trên RAM (0ms delay)
+  const displayLeads = useMemo(() => {
+    let rows = allLeads;
+    if (activeTab === 'NEW') {
+      rows = rows.filter((r) => r.status === 'NEW');
+    } else if (activeTab === 'PROCESSING') {
+      rows = rows.filter((r) =>
+        ['CLAIMED', 'CONTACTED', 'VIEWING_SCHEDULED', 'VIEWING_DONE'].includes(r.status),
+      );
+    } else if (activeTab === 'CLOSED_WON') {
+      rows = rows.filter((r) => r.status === 'CLOSED_WON');
+    } else if (activeTab === 'CLOSED_LOST') {
+      rows = rows.filter((r) => r.status === 'CLOSED_LOST');
+    }
+
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      rows = rows.filter(
+        (r) =>
+          r.code.toLowerCase().includes(q) ||
+          r.customerName.toLowerCase().includes(q) ||
+          (r.customerPhoneMasked && r.customerPhoneMasked.includes(q)) ||
+          (r.listingTitle && r.listingTitle.toLowerCase().includes(q)),
+      );
+    }
+    return rows;
+  }, [allLeads, activeTab, search]);
 
   const handleOpenDetail = async (leadId: string) => {
     try {
@@ -290,12 +306,12 @@ export function LeadsPage() {
     }
   };
 
-  // KPIs
-  const newCount = leads.filter((l) => l.status === 'NEW').length;
-  const processingCount = leads.filter((l) =>
+  // KPIs tính trên allLeads
+  const newCount = allLeads.filter((l) => l.status === 'NEW').length;
+  const processingCount = allLeads.filter((l) =>
     ['CLAIMED', 'CONTACTED', 'VIEWING_SCHEDULED', 'VIEWING_DONE'].includes(l.status),
   ).length;
-  const wonCount = leads.filter((l) => l.status === 'CLOSED_WON').length;
+  const wonCount = allLeads.filter((l) => l.status === 'CLOSED_WON').length;
 
   return (
     <div className="space-y-6">
@@ -402,7 +418,7 @@ export function LeadsPage() {
           <div className="p-8 text-center text-sm text-ink-500">Đang tải danh sách lead…</div>
         ) : error ? (
           <div className="p-8 text-center text-sm text-rose-600">{error}</div>
-        ) : leads.length === 0 ? (
+        ) : displayLeads.length === 0 ? (
           <div className="p-8 text-center text-sm text-ink-500">Không tìm thấy yêu cầu nào.</div>
         ) : (
           <div className="overflow-x-auto">
@@ -418,7 +434,7 @@ export function LeadsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
-                {leads.map((lead) => {
+                {displayLeads.map((lead) => {
                   const statusInfo = getStatusBadge(lead.status);
                   const remaining = getTimeRemaining(lead.claimExpiresAt);
                   const isClaimedByMe = user?.id === lead.claimedBy;

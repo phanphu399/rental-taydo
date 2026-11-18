@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Heart,
@@ -14,21 +14,40 @@ import {
   Building2,
   Search,
   Sparkles,
+  Compass,
+  GraduationCap,
+  BadgePercent,
+  Home,
 } from 'lucide-react';
 import { useWishlist } from '../contexts/wishlist-context';
 
 export function Navbar() {
   const pathname = usePathname();
+  const [optimisticPath, setOptimisticPath] = useState(pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { savedIds, setDrawerOpen } = useWishlist();
 
+  // Đồng bộ lại khi Next.js hoàn tất điều hướng trang
+  useEffect(() => {
+    setOptimisticPath(pathname);
+  }, [pathname]);
+
   const NAV_LINKS = [
-    { label: 'Trang chủ', href: '/' },
-    { label: 'Phòng trọ', href: '/phong-tro' },
-    { label: 'Căn hộ mini', href: '/phong-tro?category=APARTMENT_HOUSE' },
-    { label: 'Mặt bằng & Bán', href: '/phong-tro?category=COMMERCIAL_SPACE' },
-    { label: 'Gần trường ĐH', href: '/#dai-hoc' },
+    { label: 'Trang chủ', href: '/', icon: Home },
+    { label: 'Khám phá phòng', href: '/phong-tro', icon: Compass },
+    { label: 'Khu vực trường học', href: '/#khu-vuc-sinh-vien', icon: GraduationCap },
+    { label: 'Bảng giá sinh viên', href: '/#bang-gia-du-kien', icon: BadgePercent },
   ];
+
+  const isLinkActive = (href: string) => {
+    if (href === '/') {
+      return optimisticPath === '/';
+    }
+    if (href.startsWith('/#')) {
+      return false;
+    }
+    return optimisticPath === href || optimisticPath.startsWith(`${href}/`);
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/85 backdrop-blur-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
@@ -86,31 +105,30 @@ export function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Menu: Dùng whitespace-nowrap, căn giữa */}
-        <nav className="hidden items-center gap-1 xl:gap-2 lg:flex whitespace-nowrap">
+        {/* Desktop Menu: Chuyển tab mượt mà, phản hồi lập tức 0ms */}
+        <nav className="hidden items-center gap-1.5 xl:gap-2 lg:flex whitespace-nowrap">
           {NAV_LINKS.map((link) => {
-            const currentSearch = typeof window !== 'undefined' ? window.location.search : '';
-            const isActive =
-              link.href === '/'
-                ? pathname === '/'
-                : pathname === link.href || (link.href.includes('?') && `${pathname}${currentSearch}` === link.href);
+            const isActive = isLinkActive(link.href);
+            const Icon = link.icon;
 
             return (
               <Link
                 key={link.label}
                 href={link.href}
-                className={`relative rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-200 ${
+                onClick={() => setOptimisticPath(link.href)}
+                className={`relative flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-150 ${
                   isActive
-                    ? 'bg-emerald-50 text-emerald-800 shadow-sm shadow-emerald-100/50'
+                    ? 'bg-emerald-50/90 text-emerald-800 shadow-sm shadow-emerald-100/50'
                     : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
                 }`}
               >
-                {link.label}
+                <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-emerald-700' : 'text-slate-400'}`} />
+                <span>{link.label}</span>
                 {isActive && (
                   <motion.div
                     layoutId="activeNavIndicator"
-                    className="absolute bottom-1 left-3.5 right-3.5 h-0.5 rounded-full bg-emerald-600"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="absolute bottom-0.5 left-3 right-3 h-0.5 rounded-full bg-emerald-600 shadow-sm shadow-emerald-500/50"
+                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
                   />
                 )}
               </Link>
@@ -173,22 +191,36 @@ export function Navbar() {
             className="overflow-hidden border-b border-slate-200 bg-white/95 backdrop-blur-xl px-4 py-4 lg:hidden"
           >
             <div className="flex flex-col gap-1">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {NAV_LINKS.map((link) => {
+                const isActive = isLinkActive(link.href);
+                const Icon = link.icon;
+                return (
+                  <Link
+                    key={link.label}
+                    href={link.href}
+                    onClick={() => {
+                      setOptimisticPath(link.href);
+                      setMobileOpen(false);
+                    }}
+                    className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
+                      isActive
+                        ? 'bg-emerald-50 font-bold text-emerald-800'
+                        : 'text-slate-800 hover:bg-emerald-50 hover:text-emerald-700'
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 ${isActive ? 'text-emerald-700' : 'text-slate-400'}`} />
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
+
               <Link
                 href="/tra-cuu"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition"
+                className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition"
               >
-                🔍 Tra cứu tiến độ hồ sơ đặt lịch
+                <Search className="h-4 w-4 text-slate-400" />
+                <span>Tra cứu hồ sơ & lịch hẹn</span>
               </Link>
 
               <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3">

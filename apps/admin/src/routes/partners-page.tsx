@@ -66,12 +66,14 @@ export function PartnersPage() {
 
   useEffect(() => {
     void loadData();
-    void getProvinces().then((provs) => {
-      setProvinces(provs);
-      if (provs.length > 0 && !provinceId) {
-        setProvinceId(provs[0]?.id ?? '');
-      }
-    });
+    void getProvinces()
+      .then((provs) => {
+        setProvinces(provs);
+        if (provs.length > 0 && !provinceId) {
+          setProvinceId(provs[0]?.id ?? '');
+        }
+      })
+      .catch(() => {});
   }, [filterType]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {

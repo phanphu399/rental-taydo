@@ -17,6 +17,34 @@ interface ImageGalleryProps {
   title: string;
 }
 
+function GalleryImageItem({
+  src,
+  alt,
+  priority,
+  sizes,
+  className,
+}: {
+  src: string;
+  alt: string;
+  priority?: boolean;
+  sizes?: string;
+  className?: string;
+}) {
+  const [currentSrc, setCurrentSrc] = useState(src);
+
+  return (
+    <Image
+      src={currentSrc}
+      alt={alt}
+      fill
+      {...(priority ? { priority: true } : {})}
+      {...(sizes ? { sizes } : {})}
+      {...(className ? { className } : {})}
+      onError={() => setCurrentSrc('/images/placeholder.svg')}
+    />
+  );
+}
+
 export function ImageGallery({ mediaAssets, title }: ImageGalleryProps) {
   const [activeModalIndex, setActiveModalIndex] = useState<number | null>(null);
 
@@ -55,14 +83,12 @@ export function ImageGallery({ mediaAssets, title }: ImageGalleryProps) {
             onClick={() => setActiveModalIndex(0)}
           >
             {primaryImage && (
-              <Image
+              <GalleryImageItem
                 src={primaryImage.url}
                 alt={primaryImage.title ?? title}
-                fill
                 priority
                 sizes="(max-width: 768px) 100vw, 66vw"
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
-                unoptimized
               />
             )}
             <div className="absolute inset-0 bg-black/10 transition group-hover:bg-black/0" />
@@ -79,13 +105,11 @@ export function ImageGallery({ mediaAssets, title }: ImageGalleryProps) {
                 className="group relative aspect-[16/10] cursor-pointer overflow-hidden rounded-xl bg-ink-100 sm:aspect-[16/11]"
                 onClick={() => setActiveModalIndex(idx + 1)}
               >
-                <Image
+                <GalleryImageItem
                   src={img.url}
                   alt={img.title ?? `${title} - ảnh ${idx + 2}`}
-                  fill
                   sizes="33vw"
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  unoptimized
                 />
                 <div className="absolute inset-0 bg-black/15 transition group-hover:bg-black/0" />
                 {img.isVideo && (
@@ -133,7 +157,6 @@ export function ImageGallery({ mediaAssets, title }: ImageGalleryProps) {
                   alt={assets[activeModalIndex].title ?? title}
                   fill
                   className="object-contain"
-                  unoptimized
                 />
               </div>
             )}

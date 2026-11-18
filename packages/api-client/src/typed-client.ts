@@ -182,6 +182,15 @@ export interface CreateUnitInput {
   depositAmount?: number | null | undefined;
   availableRoomCount?: number | undefined;
   totalRoomCount?: number | undefined;
+  electricityBillingMode?: 'METER' | 'STATE_RATE' | 'INCLUDED' | 'PER_PERSON' | undefined;
+  electricityPricePerKwh?: number | null | undefined;
+  waterBillingMode?: 'METER' | 'PER_PERSON' | 'INCLUDED' | undefined;
+  waterPricePerM3?: number | null | undefined;
+  waterPricePerPerson?: number | null | undefined;
+  internetFee?: number | undefined;
+  parkingFee?: number | undefined;
+  serviceFee?: number | undefined;
+  garbageFee?: number | undefined;
 }
 
 export interface PropertyUnitDto {
@@ -254,6 +263,38 @@ export interface ListingListResponse {
   meta: PaginationMeta;
 }
 
+export interface RentalDetailsPayload {
+  electricityPrice?: number | null | undefined;
+  electricityBillingMode?: 'METER' | 'STATE_RATE' | 'INCLUDED' | 'PER_PERSON' | undefined;
+  waterPrice?: number | null | undefined;
+  waterBillingMode?: 'METER' | 'PER_PERSON' | 'INCLUDED' | undefined;
+  waterPricePerPerson?: number | null | undefined;
+  internetFee?: number | undefined;
+  parkingFee?: number | undefined;
+  serviceFee?: number | undefined;
+  garbageFee?: number | undefined;
+  depositMonths?: number | null | undefined;
+  minLeaseMonths?: number | undefined;
+  maxOccupants?: number | undefined;
+  hasPrivateWc?: boolean | undefined;
+  furniture?: Record<string, boolean> | undefined;
+  note?: string | null | undefined;
+}
+
+export interface SaleDetailsPayload {
+  landAreaM2?: number | null | undefined;
+  floorAreaM2?: number | null | undefined;
+  frontageM?: number | null | undefined;
+  alleyWidthM?: number | null | undefined;
+  direction?: 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW' | 'UNKNOWN' | undefined;
+  legalStatus: 'SO_HONG' | 'SO_DO' | 'GIAY_TAY' | 'DANG_CHO_SO' | 'HOP_DONG_MUA_BAN' | 'VI_BANG' | 'UNKNOWN';
+  planningStatus?: 'CLEAR' | 'PLANNED' | 'CHECKING' | 'UNKNOWN' | undefined;
+  floors?: number | null | undefined;
+  bedrooms?: number | null | undefined;
+  bathrooms?: number | null | undefined;
+  handoverStatus?: 'READY' | 'RENOVATING' | 'BUILT_TO_ORDER' | undefined;
+}
+
 export interface CreateListingInput {
   propertyId: string;
   unitId?: string | null | undefined;
@@ -269,6 +310,8 @@ export interface CreateListingInput {
   areaM2: number;
   bedrooms?: number | null | undefined;
   bathrooms?: number | null | undefined;
+  rentalDetails?: RentalDetailsPayload | null | undefined;
+  saleDetails?: SaleDetailsPayload | null | undefined;
 }
 
 // ─── Moderation ──────────────────────────────────────────────────────────────

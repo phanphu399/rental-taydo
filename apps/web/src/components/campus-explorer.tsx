@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   GraduationCap,
   MapPin,
@@ -161,17 +161,9 @@ export function CampusExplorer({ landmarks: _landmarks, listings }: CampusExplor
         })}
       </div>
 
-      {/* ─── Khung Hiển Thị Mượt Mà Với AnimatePresence ─────────────────────── */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeSlug}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -16 }}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
-          className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-7 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl"
-        >
-          {/* Header Thông Tin Trường & Chỉ Số Nhanh */}
+      {/* ─── Khung Hiển Thị Tức Thì Không Trễ (0ms delay) ─────────────────── */}
+      <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-7 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl transition-all duration-150">
+        {/* Header Thông Tin Trường & Chỉ Số Nhanh */}
           <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 uppercase tracking-wider">
@@ -222,13 +214,13 @@ export function CampusExplorer({ landmarks: _landmarks, listings }: CampusExplor
 
           {/* 3 Phòng Trọ Nổi Bật Nhất Quanh Khu Vực Này */}
           <div className="mt-6">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 truncate">
                 3 Phòng trọ tiêu biểu vừa kiểm duyệt gần {currentConfig.shortName}:
               </span>
               <Link
                 href={`/phong-tro?landmarkSlug=${currentConfig.slug}`}
-                className="group flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition"
+                className="group flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition shrink-0"
               >
                 <span>Xem tất cả {currentConfig.availableCount} phòng quanh đây</span>
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
@@ -239,9 +231,9 @@ export function CampusExplorer({ landmarks: _landmarks, listings }: CampusExplor
               {displayListings.map((listing, index) => {
                 const isItemSaved = isSaved(listing.id);
                 const sampleImages = [
-                  'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=700&q=80',
-                  'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=700&q=80',
-                  'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=700&q=80',
+                  'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=700&q=80',
+                  'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=700&q=80',
+                  'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=700&q=80',
                 ];
                 const cardImg = sampleImages[index % sampleImages.length]!;
 
@@ -335,8 +327,7 @@ export function CampusExplorer({ landmarks: _landmarks, listings }: CampusExplor
               })}
             </div>
           </div>
-        </motion.div>
-      </AnimatePresence>
+        </div>
     </div>
   );
 }

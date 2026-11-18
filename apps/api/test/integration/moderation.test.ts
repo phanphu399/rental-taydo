@@ -75,7 +75,7 @@ beforeAll(async () => {
   });
   partnerId = partnerRes.json<{ data: { id: string } }>().data.id;
 
-  const randOffset = Math.random() * 0.04 + 0.01;
+  const randOffset = 0.25 + Math.random() * 0.1;
   const propRes = await app.inject({
     method: 'POST',
     url: `${PREFIX}/internal/properties`,
@@ -94,6 +94,9 @@ beforeAll(async () => {
       exactLocation: { lat: 10.035 + randOffset, lng: 105.775 + randOffset },
     },
   });
+  if (propRes.statusCode !== 201) {
+    throw new Error(`Tạo property thất bại: ${propRes.statusCode} - ${propRes.body}`);
+  }
   propertyId = propRes.json<{ data: { id: string } }>().data.id;
 
   const unitRes = await app.inject({

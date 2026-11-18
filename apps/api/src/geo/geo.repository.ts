@@ -71,6 +71,7 @@ type LandmarkSqlRow = {
   readonly ward_name: string | null;
   readonly ward_slug: string | null;
   readonly distance_m: number | null;
+  readonly listing_count: number;
 };
 
 /** Không bao giờ SELECT `exact_*`; landmark chỉ có tọa độ công khai ở `location`. */
@@ -97,7 +98,15 @@ const LANDMARK_SELECT = sql`
   w.id AS ward_id,
   w.code AS ward_code,
   w.name AS ward_name,
-  w.slug AS ward_slug
+  w.slug AS ward_slug,
+  (
+    SELECT count(*)::int
+    FROM listings l
+    WHERE l.status = 'PUBLISHED'
+      AND l.deleted_at IS NULL
+      AND (l.expires_at IS NULL OR l.expires_at > now())
+      AND ST_DWithin(l.public_location, lm.location, 5000)
+  ) AS listing_count
 `;
 
 @Injectable()
@@ -660,5 +669,6 @@ function toLandmarkDto(row: LandmarkSqlRow): LandmarkDto {
             slug: row.ward_slug ?? '',
           },
     distanceM: row.distance_m === null ? null : Math.round(row.distance_m),
+    listingCount: Number(row.listing_count ?? 0),
   };
 }
