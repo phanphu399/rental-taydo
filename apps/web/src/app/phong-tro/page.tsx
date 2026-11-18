@@ -124,12 +124,12 @@ export default async function ListingsPage({ searchParams }: PageProps) {
       </div>
 
       {/* THANH TÌM KIẾM & BỘ LỌC HỢP NHẤT TOÀN DIỆN (UNIFIED SEARCH & FILTER BAR) */}
-      <div className="mt-5">
+      <div className="mt-5 relative z-30">
         <UnifiedFilterBar landmarks={landmarks} />
       </div>
 
       {/* Bố cục Toàn Chiều Rộng 100%: Lưới Tin Đăng & Bản Đồ Thực Địa Thoáng Đãng */}
-      <main className="mt-6 w-full">
+      <main className="mt-6 w-full relative z-10">
         {listings.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-12 text-center shadow-xs">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-700">

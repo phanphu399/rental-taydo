@@ -347,9 +347,9 @@ function UnifiedFilterBarInner({
   const currentLandmarkObj = safeLandmarks.find((l) => l.slug === selectedLandmark);
 
   return (
-    <div className={`w-full space-y-3 ${className}`}>
+    <div className={`w-full space-y-3 relative z-30 ${className}`}>
       {/* ─── THANH TÌM KIẾM HỢP NHẤT DẠNG CAPSULE CAO CẤP (AIRBNB STYLE) ─── */}
-      <div className="relative z-30 rounded-3xl border border-slate-200/90 bg-white/95 p-2 shadow-[0_8px_30px_rgb(0,0,0,0.06)] backdrop-blur-xl transition-all duration-200 focus-within:border-emerald-600 focus-within:shadow-[0_10px_35px_rgba(16,185,129,0.12)]">
+      <div className="relative z-40 rounded-3xl border border-slate-200/90 bg-white/95 p-2 shadow-[0_8px_30px_rgb(0,0,0,0.06)] backdrop-blur-xl transition-all duration-200 focus-within:border-emerald-600 focus-within:shadow-[0_10px_35px_rgba(16,185,129,0.12)]">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -358,7 +358,7 @@ function UnifiedFilterBarInner({
           className="flex flex-col md:flex-row items-stretch md:items-center gap-2"
         >
           {/* PHÂN ĐOẠN 1: Ô nhập từ khóa, trường ĐH & Gợi ý tức thì */}
-          <div ref={searchBoxRef} className="relative flex-1 z-30">
+          <div ref={searchBoxRef} className="relative flex-1 z-40">
             <div
               className={`flex items-center rounded-2xl px-3.5 py-2.5 transition cursor-text ${
                 isSearchOpen ? 'bg-slate-50 ring-2 ring-emerald-600/20' : 'hover:bg-slate-50/70'
@@ -399,7 +399,7 @@ function UnifiedFilterBarInner({
 
             {/* POPUP AUTOCOMPLETE GỢI Ý ĐỀ XUẤT THÔNG MINH (Spacious, Zero-Collision) */}
             {isSearchOpen && (
-              <div className="absolute left-0 top-full z-50 mt-2.5 w-full md:w-[620px] max-w-[calc(100vw-32px)] max-h-[500px] overflow-y-auto rounded-3xl border border-slate-200/90 bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,0.15)] ring-1 ring-slate-900/5 animate-in fade-in-0 zoom-in-95 duration-150 divide-y divide-slate-100">
+              <div className="absolute left-0 top-full z-[100] mt-2.5 w-full md:w-[620px] max-w-[calc(100vw-32px)] max-h-[500px] overflow-y-auto rounded-3xl border border-slate-200/90 bg-white p-4 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.25)] ring-1 ring-slate-900/10 animate-in fade-in-0 zoom-in-95 duration-150 divide-y divide-slate-100">
                 {/* Khi ô tìm kiếm rỗng: Hiện gợi ý phổ biến 1-click */}
                 {!cleanQ && (
                   <div className="space-y-4">
@@ -638,7 +638,7 @@ function UnifiedFilterBarInner({
           <div className="hidden md:block h-8 w-px bg-slate-200 my-auto" />
 
           {/* PHÂN ĐOẠN 3: Bộ chọn Mức giá Popover */}
-          <div ref={priceBoxRef} className="relative shrink-0">
+          <div ref={priceBoxRef} className="relative shrink-0 z-40">
             <button
               type="button"
               onClick={() => setIsPriceOpen(!isPriceOpen)}
@@ -655,7 +655,7 @@ function UnifiedFilterBarInner({
 
             {/* POPOVER CHỌN MỨC GIÁ */}
             {isPriceOpen && (
-              <div className="absolute left-0 md:left-auto md:right-0 top-full z-50 mt-2.5 w-72 max-w-[calc(100vw-32px)] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-150 space-y-3">
+              <div className="absolute left-0 md:left-auto md:right-0 top-full z-[100] mt-2.5 w-72 max-w-[calc(100vw-32px)] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-150 space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-900 border-b border-slate-100 pb-2">
                   <span>Khoảng giá thuê tháng</span>
                   {(minPrice || maxPrice) && (

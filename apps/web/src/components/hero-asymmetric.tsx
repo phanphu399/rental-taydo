@@ -11,7 +11,7 @@ interface HeroAsymmetricProps {
 
 export function HeroAsymmetric({ landmarks }: HeroAsymmetricProps = {}) {
   return (
-    <section className="relative overflow-hidden pt-10 pb-12 sm:pt-14 sm:pb-16 bg-gradient-to-b from-slate-50/70 via-white to-white border-b border-slate-100">
+    <section className="relative z-30 pt-10 pb-12 sm:pt-14 sm:pb-16 bg-gradient-to-b from-slate-50/70 via-white to-white border-b border-slate-100">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {/* Tiêu đề & Thông điệp Trung Tâm Chuẩn PropTech */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
@@ -49,7 +49,7 @@ export function HeroAsymmetric({ landmarks }: HeroAsymmetricProps = {}) {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15 }}
-          className="mt-7 max-w-4xl mx-auto w-full"
+          className="mt-7 max-w-4xl mx-auto w-full relative z-40"
         >
           <UnifiedFilterBar landmarks={landmarks} />
         </motion.div>
