@@ -11,7 +11,13 @@ Mọi quyết định về nghiệp vụ, kiến trúc, dữ liệu và bảo m�
 - **Lead do nhân sự xử lý**: khách để lại nhu cầu, sale claim lead trong 24 giờ, mở số điện thoại chủ nhà qua đúng một endpoint có ghi audit log bất biến.
 - **Bảo vệ dữ liệu nhạy cảm**: tọa độ công khai bị làm lệch tất định 100–200 m, số điện thoại chỉ lưu dạng `phone_hash` + `phone_encrypted`, không bao giờ xuất hiện trong DTO public.
 
-## Quickstart (5 lệnh)
+## Quickstart
+
+### Cách 1: 1-Click (Khuyến nghị trên Windows)
+- **Khởi động**: Nhấp đúp chuột vào file `start.bat` tại thư mục gốc. Script sẽ tự động bật Docker, khởi chạy cơ sở dữ liệu (PostGIS, Redis, MinIO), chạy Background Worker, khởi động API + Web + Admin và tự động mở trình duyệt.
+- **Tắt hệ thống**: Nhấp đúp chuột vào file `stop.bat` tại thư mục gốc.
+
+### Cách 2: Bằng dòng lệnh (Terminal)
 
 ```bash
 pnpm install
